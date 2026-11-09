@@ -17,11 +17,12 @@ React + Vite + TS + Tailwind 4 (`frontend/`) · Spring Boot 4.1.2, Java 21 mục
 - Không commit `.env`. Ollama không mở ra Internet.
 
 ## Trạng thái
-- **D1 đã viết xong code**: skeleton backend (Flyway V1–V3, `/api/v1/areas|tags`, SecurityConfig), skeleton frontend, docker-compose, Dockerfile, CI, ADR.
-- Frontend: lint/test/build đã xanh. Backend: `test-compile` xanh.
-- **Đã xác minh (2026-11-09, Docker 29.9.3)**: `mvnw verify` BUILD SUCCESS (4/4 `AreaControllerIT` + context test); Flyway V1–V3 chạy trên Postgres 16.15; `f_unaccent('đ')` = `d`; `search_tsv` là cột generated; `/actuator/health` UP; `/api/v1/areas|tags` trả `[]`.
-- Chưa commit. Chưa cài shadcn/ui (sẽ cài ở D3).
-- Việc tiếp theo: commit D1 (Conventional Commits), kiểm tra CI xanh, rồi sang D2 (Auth BE).
+- **D1 XONG** (2026-11-09, đã commit + push, repo private `hphihungit/smart-travel`, CI xanh cả backend lẫn frontend).
+- Có: skeleton backend (Flyway V1–V3, `/api/v1/areas|tags`, SecurityConfig), skeleton frontend (trang chủ, router, layout), docker-compose, Dockerfile, CI, ADR.
+- Đã xác minh với Postgres thật (Docker 29.9.3): `mvnw verify` 4/4 `AreaControllerIT` + context test; `f_unaccent('đ')` = `d`; `search_tsv` là cột generated; `/actuator/health` UP; `/api/v1/areas|tags` trả `[]`.
+- Chưa làm: shadcn/ui (cài ở D3); chưa xem trang chủ FE trên trình duyệt (chỉ kiểm tra qua proxy Vite).
+- Lưu ý CI: `backend/mvnw` phải giữ bit thực thi trong Git (`git update-index --chmod=+x`), nếu không job backend lỗi exit 126.
+- **Việc tiếp theo: D2 — Auth BE** (register/login/refresh/logout/me, JWT, rate limit, tạo admin, ProblemDetail). Xong khi: test integration auth xanh.
 
 ## Lưu ý môi trường (Windows)
 - Docker Desktop cài ở `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` và chưa nằm trong PATH của shell; thêm đường dẫn này vào PATH (hoặc mở terminal mới) trước khi chạy `docker`.
