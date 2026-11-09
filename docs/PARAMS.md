@@ -1,0 +1,42 @@
+<!-- Tách từ docs/plans/2026-11-09-smart-travel-danang.md -->
+
+## 4. Tham số nghiệp vụ & enum (`PARAMS.md`, nằm trong `application.yml` dưới `app.*`)
+
+**Enum**
+- `category`: `ATTRACTION` (tham quan), `FOOD` (ăn uống), `CAFE`, `HOTEL`, `ACTIVITY` (vui chơi/trải nghiệm), `SHOPPING`.
+- `price_type`: `TICKET_ADULT`, `TICKET_CHILD`, `MEAL_PER_PERSON`, `ROOM_PER_NIGHT`, `SERVICE` (cáp treo, thuê thuyền… có `label` riêng).
+- `place.status`: `DRAFT`, `PUBLISHED`. `review.status`: `VISIBLE`, `HIDDEN`. `role`: `USER`, `ADMIN`. `item_type`: `HOTEL`, `VISIT`, `MEAL`.
+- **Tag** (slug): `bien`, `thien-nhien`, `lich-su`, `van-hoa`, `tam-linh`, `am-thuc`, `check-in`, `gia-dinh`, `mao-hiem`, `ve-dem`, `mua-sam`, `mien-phi`.
+- **Area → zone**:
+
+| Zone (1 ngày) | Area | Ghi chú |
+|---|---|---|
+| `TRUNG_TAM` | Hải Châu, Sơn Trà, Liên Chiểu–Hải Vân | Gồm khu trung tâm và bán đảo Sơn Trà |
+| `NAM` | Ngũ Hành Sơn, Hội An | Tuyến Ngũ Hành Sơn sáng → Hội An chiều tối |
+| `BA_NA` | Bà Nà–Hòa Vang | Một ngày trọn |
+| `MY_SON` | Mỹ Sơn | Nửa ngày, có thể ghép thêm Hội An |
+| `CU_LAO_CHAM` | Cù Lao Chàm | Một ngày trọn, đi tàu |
+
+**Tham số lộ trình**
+| Tham số | Giá trị |
+|---|---|
+| Khung giờ ngày | 08:00–21:00 |
+| Nhịp độ: số giờ tham quan / đệm mỗi điểm | Thư thả 5h/20' · Vừa 7h/15' · Dày 9h/10' |
+| Bữa trưa / tối | 11:30–13:30, ăn 60' · 18:00–20:00, ăn 75' |
+| Hệ số đường vòng (haversine) | 1.3 |
+| Xe máy thuê | 30 km/h, 2.000đ/km + 150.000đ/xe/ngày, 1 xe cho 2 người lớn |
+| Ô tô Grab | 30 km/h, 14.000đ/km (tối thiểu 30.000đ/chặng) |
+| Đi bộ + Grab | đi bộ 4.5 km/h nếu ≤ 1.2km; xa hơn thì tính Grab bike 30 km/h, 6.000đ/km (tối thiểu 15.000đ) |
+| Phòng khách sạn | ceil(người lớn / 2); trẻ em ở chung |
+| Trần ngân sách khách sạn | 40% tổng |
+| Dự phòng | 10% tổng (không phân bổ, nằm trong "còn lại") |
+| Giá có khoảng min–max | Ước tính dùng **max** |
+| Trọng số điểm | Pref 0.45 · Rating 0.25 · Pop 0.15 · Fit 0.15 · λ = 0.2 (tăng lên 0.5 nếu ngân sách tham quan/người/ngày < 300.000đ) |
+| Bayesian rating | C = 5, m = rating trung bình toàn hệ thống |
+| Phạt trùng loại trong ngày | ×0.8 cho mỗi điểm cùng category đã chọn |
+| Số vòng sửa lỗi tối đa | 10 |
+
+**Tham số khác**: access JWT 15 phút, refresh 7 ngày; rate limit đăng nhập 5/phút/IP, đăng ký 3/ngày/IP, review 10/ngày/user, chat 20/giờ khách – 60/giờ user, generate 30/giờ; review tự ẩn khi report ≥ 3; LLM temperature 0.3, num_ctx 8192, lịch sử 6 lượt, top 6 chunk, timeout 60s, tối đa 2 request LLM chạy song song; thời tiết cache 1h; toạ độ Đà Nẵng 16.0544, 108.2022; bounding box seed: lat 15.40–16.25, lng 107.80–108.80.
+
+---
+
