@@ -32,12 +32,18 @@ public class RefreshTokenRepository {
             .param("h", tokenHash).query(Long.class).optional();
     }
 
-    /** Dùng lại token đã thu hồi (nghi bị đánh cắp): thu hồi mọi token của user đó. */
-    public void revokeAllIfReused(String tokenHash) {
+    /**
+     * Dùng lại token đã thu hồi (nghi bị đánh cắp): thu hồi mọi token của user đó.
+     * Chỉ tính là "dùng lại" khi token bị thu hồi từ hơn {@code graceSeconds} giây trước; trong khoảng
+     * grace (ví dụ hai tab cùng refresh một lúc) request thua chỉ nhận 401 mà không đăng xuất các phiên khác.
+     */
+    public void revokeAllIfReused(String tokenHash, long graceSeconds) {
         jdbc.sql("""
                 UPDATE refresh_token SET revoked_at = now()
                 WHERE revoked_at IS NULL AND user_id = (
-                    SELECT user_id FROM refresh_token WHERE token_hash = :h AND revoked_at IS NOT NULL)""")
-            .param("h", tokenHash).update();
+                    SELECT user_id FROM refresh_token
+                    WHERE token_hash = :h AND revoked_at IS NOT NULL
+                      AND revoked_at < now() - make_interval(secs => :grace))""")
+            .param("h", tokenHash).param("grace", (double) graceSeconds).update();
     }
 }

@@ -135,9 +135,19 @@ class AuthControllerIT {
         assertThat(second.getResponse().getStatus()).isEqualTo(200);
         String newToken = refreshCookie(second);
 
-        // Dùng lại token cũ: bị từ chối và thu hồi luôn token mới.
+        // Trong khoảng grace (hai tab refresh cùng lúc): token cũ bị 401 nhưng token mới vẫn dùng được.
         assertThat(refresh(first).getResponse().getStatus()).isEqualTo(401);
-        assertThat(refresh(newToken).getResponse().getStatus()).isEqualTo(401);
+        MvcResult third = refresh(newToken);
+        assertThat(third.getResponse().getStatus()).isEqualTo(200);
+        String latest = refreshCookie(third);
+
+        // Quá grace: dùng lại token cũ bị coi là bị đánh cắp, thu hồi luôn token mới nhất.
+        jdbc.sql("""
+                UPDATE refresh_token SET revoked_at = now() - interval '5 minutes'
+                WHERE revoked_at IS NOT NULL AND user_id = (SELECT id FROM app_user WHERE email = :e)""")
+            .param("e", email).update();
+        assertThat(refresh(first).getResponse().getStatus()).isEqualTo(401);
+        assertThat(refresh(latest).getResponse().getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -178,9 +188,9 @@ class AuthControllerIT {
                     {"email":"khong-phai-email","password":"123","displayName":" "}"""))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-            .andExpect(jsonPath("$.errors.email").exists())
-            .andExpect(jsonPath("$.errors.password").exists())
-            .andExpect(jsonPath("$.errors.displayName").exists());
+            .andExpect(jsonPath("$.errors[?(@.field=='email')]").exists())
+            .andExpect(jsonPath("$.errors[?(@.field=='password')]").exists())
+            .andExpect(jsonPath("$.errors[?(@.field=='displayName')]").exists());
     }
 
     @Test
@@ -274,7 +284,7 @@ class AuthControllerIT {
                     {"email":"%s","password":"%s","displayName":"A"}""".formatted(newEmail(), longVietnamese)))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-            .andExpect(jsonPath("$.errors.password").exists());
+            .andExpect(jsonPath("$.errors[?(@.field=='password')]").exists());
         // 24 ký tự x 3 byte = 72 byte: đúng giới hạn nên được chấp nhận.
         mvc.perform(from(post("/api/v1/auth/register"), newIp()).contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -290,7 +300,7 @@ class AuthControllerIT {
                     {"email":"%s","password":"%s"}""".formatted(newEmail(), longVietnamese)))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-            .andExpect(jsonPath("$.errors.password").exists());
+            .andExpect(jsonPath("$.errors[?(@.field=='password')]").exists());
     }
 
     @Test
@@ -314,7 +324,7 @@ class AuthControllerIT {
         mvc.perform(from(post("/api/v1/auth/login"), newIp()).contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"email":"%s@example.com","password":"x"}""".formatted("a".repeat(300))))
-            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.email").exists());
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[?(@.field=='email')]").exists());
     }
 
     @Test

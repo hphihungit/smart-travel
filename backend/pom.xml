@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Profile mặc định của `spring-boot:run`; ghi đè bằng -Dspring-boot.run.profiles=local,seed. Test/đóng gói không dùng. -->
+		<spring-boot.run.profiles>local</spring-boot.run.profiles>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -139,12 +141,6 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
-				<configuration>
-					<!-- Chỉ ảnh hưởng `spring-boot:run`; test và bản đóng gói không dùng profile này. -->
-					<profiles>
-						<profile>local</profile>
-					</profiles>
-				</configuration>
 			</plugin>
 		</plugins>
 	</build>

@@ -38,6 +38,8 @@ app:
     secret: ${JWT_SECRET:}
     access-ttl: PT15M
     refresh-ttl: P7D
+    # Trong khoảng này, dùng lại refresh token vừa xoay chỉ trả 401, không thu hồi các phiên khác (hai tab refresh cùng lúc).
+    reuse-grace: PT30S
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

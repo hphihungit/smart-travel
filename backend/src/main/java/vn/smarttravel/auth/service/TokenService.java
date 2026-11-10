@@ -27,11 +27,14 @@ public class TokenService {
     private final RefreshTokenRepository refreshTokens;
     private final Duration accessTtl;
     private final Duration refreshTtl;
+    private final Duration reuseGrace;
     private final SecureRandom random = new SecureRandom();
 
     public TokenService(JwtEncoder encoder, RefreshTokenRepository refreshTokens,
                         @Value("${app.jwt.access-ttl:PT15M}") Duration accessTtl,
-                        @Value("${app.jwt.refresh-ttl:P7D}") Duration refreshTtl) {
+                        @Value("${app.jwt.refresh-ttl:P7D}") Duration refreshTtl,
+                        @Value("${app.jwt.reuse-grace:PT30S}") Duration reuseGrace) {
+        this.reuseGrace = reuseGrace;
         this.encoder = encoder;
         this.refreshTokens = refreshTokens;
         this.accessTtl = accessTtl;
@@ -68,7 +71,7 @@ public class TokenService {
         String hash = sha256(token);
         Optional<Long> userId = refreshTokens.revokeActive(hash);
         if (userId.isEmpty()) {
-            refreshTokens.revokeAllIfReused(hash);
+            refreshTokens.revokeAllIfReused(hash, reuseGrace.toSeconds());
         }
         return userId;
     }
