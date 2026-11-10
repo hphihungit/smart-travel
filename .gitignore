@@ -4,3 +4,5 @@
 .vscode/
 .DS_Store
 CLAUDE.md
+
+backend/src/main/resources/application-local.yml

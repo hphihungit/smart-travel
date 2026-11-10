@@ -17,6 +17,9 @@ spring:
 
 server:
   port: 8080
+  # Mặc định không tin X-Forwarded-For (tránh giả IP để né rate limit).
+  # Chạy sau reverse proxy (nginx) thì đặt FORWARD_HEADERS_STRATEGY=native, khi đó chỉ proxy nội bộ được tin.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 management:
   endpoints:
@@ -30,3 +33,11 @@ management:
 
 app:
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  cookie-secure: ${COOKIE_SECURE:true}
+  jwt:
+    secret: ${JWT_SECRET:}
+    access-ttl: PT15M
+    refresh-ttl: P7D
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
