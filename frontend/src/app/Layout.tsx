@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Footer } from '@/components/site/Footer'
 import { Logo } from '@/components/site/Logo'
 import { useAuth } from '@/features/auth/AuthContext'
+import { initials } from '@/features/auth/initials'
 import { vi } from '@/shared/i18n/vi'
 
 const link = ({ isActive }: { isActive: boolean }) =>
@@ -49,6 +51,13 @@ export function Layout() {
           <div className="flex min-h-10 items-center gap-2">
             {ready && user && (
               <>
+                <span
+                  aria-hidden
+                  title={user.email}
+                  className="grid h-9 w-9 place-items-center rounded-full bg-gradient-ocean text-xs font-bold text-primary-foreground"
+                >
+                  {initials(user.displayName)}
+                </span>
                 <span className="hidden text-sm font-medium sm:inline">{user.displayName}</span>
                 <button
                   type="button"
@@ -93,7 +102,7 @@ export function Layout() {
       <main className="container-page flex-1 py-8">
         <Outlet />
       </main>
-      <footer className="border-t bg-background py-4 text-center text-sm text-muted-foreground">{vi.footer}</footer>
+      <Footer />
     </div>
   )
 }

@@ -37,5 +37,11 @@ export const vi = {
     logoutFailed: 'Không đăng xuất được. Vui lòng thử lại.',
   },
   notFound: { title: 'Không tìm thấy trang', back: 'Về trang chủ' },
-  footer: 'Đồ án Smart Travel Đà Nẵng',
+  footer: {
+    about: 'Website du lịch Đà Nẵng: địa điểm, giá cả, đánh giá và lộ trình tối ưu do thuật toán tính, không do AI bịa số.',
+    explore: 'Khám phá',
+    tools: 'Công cụ',
+    rights: 'Đồ án Smart Travel Đà Nẵng.',
+    note: 'Giá và giờ mở cửa mang tính tham khảo, vui lòng kiểm tra lại trước khi đi.',
+  },
 } as const
