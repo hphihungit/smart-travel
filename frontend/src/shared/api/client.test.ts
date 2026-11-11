@@ -40,6 +40,79 @@ function stubFetch(handler: (c: Call) => Response | Promise<Response>) {
   return calls
 }
 
+// Trả về hàm đọc header của lần fetch gần nhất dưới dạng Headers (không phụ thuộc cách viết hoa/thường).
+function stubHeaders() {
+  let last: HeadersInit | undefined
+  vitest.stubGlobal(
+    'fetch',
+    vitest.fn((_url: string, init?: RequestInit) => {
+      last = init?.headers
+      return Promise.resolve(json(200, {}))
+    }),
+  )
+  return () => new Headers(last)
+}
+
+describe('api client: header của caller', () => {
+  afterEach(() => {
+    vitest.unstubAllGlobals()
+    tokenStore.set(null)
+  })
+
+  it.each([
+    ['object', { 'X-Foo': '1' }],
+    ['Headers', new Headers({ 'X-Foo': '1' })],
+    ['mảng cặp', [['X-Foo', '1']] as [string, string][]],
+  ])('giữ header dạng %s và vẫn đính Bearer', async (_name, headers) => {
+    tokenStore.set('tok')
+    const sent = stubHeaders()
+    await api('/x', { headers })
+    expect(sent().get('x-foo')).toBe('1')
+    expect(sent().get('authorization')).toBe('Bearer tok')
+  })
+
+  it('header Authorization của caller ghi đè Bearer mặc định (không phân biệt hoa thường)', async () => {
+    tokenStore.set('tok')
+    const sent = stubHeaders()
+    await api('/x', { headers: { authorization: 'Bearer khac' } })
+    expect(sent().get('authorization')).toBe('Bearer khac')
+  })
+
+  it('header Content-Type của caller ghi đè mặc định application/json', async () => {
+    const sent = stubHeaders()
+    await api('/x', { method: 'POST', body: 'abc', headers: { 'content-type': 'text/plain' } })
+    expect(sent().get('content-type')).toBe('text/plain')
+  })
+
+  it('body FormData: không đặt Content-Type JSON để trình duyệt tự thêm boundary', async () => {
+    const sent = stubHeaders()
+    await api('/x', { method: 'POST', body: new FormData() })
+    expect(sent().get('content-type')).toBeNull()
+  })
+
+  it('gọi lại sau refresh thay Authorization cũ của caller bằng Bearer mới', async () => {
+    tokenStore.set('cu')
+    const auths: (string | null)[] = []
+    vitest.stubGlobal(
+      'fetch',
+      vitest.fn((url: string, init?: RequestInit) => {
+        if (url.endsWith('/auth/refresh')) return Promise.resolve(json(200, { accessToken: 'moi', user }))
+        const a = new Headers(init?.headers).get('authorization')
+        auths.push(a)
+        return Promise.resolve(a === 'Bearer moi' ? json(200, {}) : json(401, {}))
+      }),
+    )
+    await api('/x', { headers: { Authorization: 'Bearer cu' } })
+    expect(auths).toEqual(['Bearer cu', 'Bearer moi'])
+  })
+
+  it('không có header của caller thì vẫn đặt Content-Type JSON khi có body', async () => {
+    const sent = stubHeaders()
+    await api('/x', { method: 'POST', body: '{}' })
+    expect(sent().get('content-type')).toBe('application/json')
+  })
+})
+
 const isRefresh = (c: Call) => c.url.endsWith('/auth/refresh')
 const refreshCalls = (calls: Call[]) => calls.filter(isRefresh)
 

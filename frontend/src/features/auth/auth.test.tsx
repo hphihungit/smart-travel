@@ -231,6 +231,55 @@ describe('auth FE', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  // Dựng app với /auth/logout bị giữ lại (gate) để bấm đúp trong lúc lời gọi đầu còn bay.
+  async function renderWithPendingLogout(logoutStatus: number) {
+    const counts = { logout: 0, refresh: 0 }
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    vitest.stubGlobal(
+      'fetch',
+      vitest.fn((url: string) => {
+        if (isRefresh(url)) {
+          counts.refresh++
+          return Promise.resolve(json(200, { accessToken: 't', user: sampleUser }))
+        }
+        counts.logout++
+        return gate.then(() => (logoutStatus === 204 ? new Response(null, { status: 204 }) : json(logoutStatus, {})))
+      }),
+    )
+    const router = createMemoryRouter(
+      [{ element: <AuthProvider><Layout /></AuthProvider>, children: [{ path: '/', element: <p>trang chủ</p> }] }],
+      { initialEntries: ['/'] },
+    )
+    render(<RouterProvider router={router} />)
+    const btn = await screen.findByRole('button', { name: 'Đăng xuất' })
+    return { btn, counts, release }
+  }
+
+  it('bấm đúp Đăng xuất chỉ gửi một /auth/logout và không refresh thêm trong lúc chờ', async () => {
+    const { btn, counts, release } = await renderWithPendingLogout(204)
+    const refreshBefore = counts.refresh // lần khôi phục phiên lúc mount
+    fireEvent.click(btn)
+    fireEvent.click(btn)
+    release()
+    await screen.findByRole('link', { name: 'Đăng nhập' })
+    expect(counts.logout).toBe(1)
+    expect(counts.refresh).toBe(refreshBefore)
+  })
+
+  it('bấm đúp Đăng xuất khi BE lỗi 500: báo lỗi một lần, phiên còn và bấm lại gửi được', async () => {
+    const { btn, counts, release } = await renderWithPendingLogout(500)
+    fireEvent.click(btn)
+    fireEvent.click(btn)
+    release()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không đăng xuất được')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(counts.logout).toBe(1)
+    expect(tokenStore.get()).toBe('t')
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    await vitest.waitFor(() => expect(counts.logout).toBe(2)) // logoutRef đã được dọn
+  })
+
   it('đăng xuất lỗi thì giữ phiên và báo lỗi', async () => {
     renderApp('/', (url) => (isRefresh(url) ? json(200, { accessToken: 't', user: sampleUser }) : json(500, {})))
     fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))

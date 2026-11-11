@@ -31,19 +31,24 @@ export interface AuthResponse {
   user: AuthUser
 }
 
-async function raw(path: string, init?: RequestInit): Promise<Response> {
+// `retry`: gọi lại sau khi đã có phiên mới. Khi đó Authorization do caller tự truyền (token cũ, đã bị 401)
+// phải bị thay bằng Bearer hiện tại, nếu không lần gọi lại vẫn 401.
+async function raw(path: string, init?: RequestInit, retry = false): Promise<Response> {
   // Không gửi Bearer tới /auth/*: BE (resource server) trả 401 nếu token đính kèm đã hết hạn,
   // kể cả với endpoint permitAll (login/register/refresh/logout). Các endpoint này không cần token.
   const token = path.startsWith('/auth/') ? null : tokenStore.get()
-  return fetch(`${BASE}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init?.headers,
-    },
+  // `headers` của caller có thể là object, Headers hoặc mảng cặp: chuẩn hóa về object (tên chữ thường) rồi
+  // để header của caller ghi đè mặc định, không phân biệt hoa thường.
+  const extra: Record<string, string> = {}
+  new Headers(init?.headers).forEach((v, k) => {
+    extra[k] = v
   })
+  if (retry && token) delete extra.authorization
+  const headers: Record<string, string> = {}
+  // Chỉ mặc định JSON cho body chuỗi; FormData/Blob/URLSearchParams để trình duyệt tự đặt Content-Type (kèm boundary).
+  if (typeof init?.body === 'string' && !('content-type' in extra)) headers['Content-Type'] = 'application/json'
+  if (token && !('authorization' in extra)) headers.Authorization = `Bearer ${token}`
+  return fetch(`${BASE}${path}`, { ...init, credentials: 'include', headers: { ...headers, ...extra } })
 }
 
 async function toError(res: Response): Promise<ApiError> {
@@ -125,12 +130,12 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const current = tokenStore.get()
     if (current && current !== usedToken) {
       // Một request khác đã refresh xong: dùng token mới, không xoay vòng thêm lần nữa.
-      res = await raw(path, init)
+      res = await raw(path, init, true)
     } else {
       const session = await refreshSession()
       const now = tokenStore.get()
       // Có phiên mới (từ refresh này, hoặc người dùng vừa đăng nhập trong lúc chờ) thì gọi lại với token hiện tại.
-      if (session || (now && now !== usedToken)) res = await raw(path, init)
+      if (session || (now && now !== usedToken)) res = await raw(path, init, true)
       else if (!now) onSessionExpired()
     }
   }
