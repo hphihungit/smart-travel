@@ -2,12 +2,61 @@
 
 @theme {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #eff8ff;
-  --color-brand-500: #0ea5e9;
-  --color-brand-600: #0284c7;
-  --color-brand-700: #0369a1;
+
+  /* Token giao diện từ thiết kế Lovable */
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.25 0.06 255);
+  --color-primary: oklch(0.55 0.11 228);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-muted: oklch(0.975 0.008 230);
+  --color-muted-foreground: oklch(0.52 0.03 250);
+  --color-accent: oklch(0.95 0.035 190);
+  --color-turquoise: oklch(0.7 0.13 182);
+  --color-sunset: oklch(0.74 0.17 55);
+  --color-sunset-foreground: oklch(1 0 0);
+  --color-navy: oklch(0.24 0.06 255);
+  --color-ocean-soft: oklch(0.96 0.025 225);
+  --color-destructive: oklch(0.6 0.22 25);
+  --color-border: oklch(0.92 0.012 240);
+  --color-ring: oklch(0.55 0.11 228);
+
+  /* Bí danh cũ, giữ để HomePage không phải sửa */
+  --color-brand-50: oklch(0.96 0.025 225);
+  --color-brand-700: oklch(0.55 0.11 228);
+
+  --shadow-soft: 0 4px 20px -8px oklch(0.25 0.06 255 / 0.12);
+  --shadow-card: 0 12px 32px -14px oklch(0.25 0.06 255 / 0.22);
+  --shadow-float: 0 24px 60px -20px oklch(0.25 0.06 255 / 0.35);
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@utility bg-gradient-ocean {
+  background-image: linear-gradient(135deg, var(--color-primary), var(--color-turquoise));
+}
+@utility bg-gradient-hero {
+  background-image: linear-gradient(90deg, oklch(0.2 0.06 255 / 0.75) 0%, oklch(0.2 0.06 255 / 0.35) 55%, transparent 100%);
+}
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
+  }
+}
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-turquoise);
 }
