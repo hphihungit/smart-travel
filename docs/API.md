@@ -1,32 +1,42 @@
-<!-- Tách từ docs/plans/2026-11-09-smart-travel-danang.md -->
+<!-- Tách từ docs/plans/2026-11-09-smart-travel-danang.md · Cập nhật 2026-11-14 theo PRD mới (khớp Figma). Mục đánh dấu 🆕 là bổ sung; ✏️ là sửa so với bản cũ. -->
 
 ## 5. API contract (`/api/v1`, JSON, OpenAPI tự sinh tại `/api/docs`)
 
 **Quy ước**
 - Lỗi theo ProblemDetail: `{type, title, status, detail, code, errors?: [{field, message}]}`.
-- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE`.
+- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL`.
+- 🆕 Endpoint 🔓 có thể nhận Bearer (không bắt buộc): khi có thì trả thêm các trường riêng của user (vd `favorite`).
 - Phân trang: `?page=0&size=12` → `{items, page, size, total}`.
 - Tiền: số nguyên VND. Ngày: `YYYY-MM-DD`. Giờ: `HH:mm`. Timestamp: ISO-8601 UTC.
 - Auth: header `Authorization: Bearer <access>`; refresh token nằm trong cookie `rt` (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`).
 
 **Kiểu dữ liệu chung (TS)**
 ```
-PlaceCard  { id, slug, name, category, area:{slug,name}, imageUrl, avgRating, reviewCount, priceFrom|null, tags:string[] }
+PlaceCard  { id, slug, name, category, area:{slug,name}, imageUrl, avgRating, reviewCount, priceFrom|null, tags:string[],
+   indoor:boolean 🆕, favorite:boolean|null 🆕 (null khi chưa đăng nhập), wishlisted:boolean|null 🆕 }
 PlaceDetail extends PlaceCard { address, lat, lng, description, avgVisitMinutes,
+   images:string[] 🆕 (gallery, ảnh đầu = imageUrl), highlights:string[] 🆕 (hoạt động nổi bật), tips:string[] 🆕 (mẹo du lịch),
    prices:[{type,label,minVnd,maxVnd,surveyedAt}], openingHours:[{dow:1-7,open,close}] (thiếu ngày = đóng cửa),
-   openNow:boolean, nearby: (PlaceCard & {distanceKm})[] }
+   openNow:boolean, nearby: (PlaceCard & {distanceKm})[], similar:PlaceCard[] 🆕 (đúng 3 nếu đủ dữ liệu: cùng loại hoặc cùng khu vực, không trùng nearby) }
 Review     { id, rating, content, author:{id,displayName}, createdAt, updatedAt, mine:boolean }
-TripRequest{ startDate, days:1-5, adults:1-10, children:0-10, budgetVnd>=500000, interests:tag[1..5],
-   pace:RELAXED|NORMAL|PACKED, transport:MOTORBIKE|CAR|WALK_GRAB,
-   lodging:{mode:AUTO|PLACE|NONE, placeId?}, mustInclude:id[<=5], exclude:id[] }
+TripRequest{ mode:AI|MANUAL 🆕, startDate, days:1-5, adults:1-10, children:0-10, origin?:string(<=80) 🆕 (chỉ hiển thị),
+   budgetVnd>=500000 (MANUAL: không bắt buộc), spendLevel:SAVING|STANDARD|PREMIUM 🆕 (AI: chọn hạng khách sạn/quán ăn, xem PARAMS),
+   interests:tag[1..5] (MANUAL: bỏ qua), pace:RELAXED|NORMAL|PACKED, transport:MOTORBIKE|CAR|WALK_GRAB,
+   lodging:{mode:AUTO|PLACE|NONE, placeId?}, mustInclude:id[<=5], exclude:id[], notes?:string(<=500) 🆕 }
 TripPlan   { request:TripRequest, hotel:PlaceCard|null,
-   days:[{dayIndex, date, zone, items:[ItineraryItem]}],
-   totals:{lodging, meals, tickets, transport, grand}, budgetVnd,
+   days:[{dayIndex, date, zone|null (MANUAL: null), title 🆕, weather:DayWeather|null 🆕, items:[ItineraryItem]}],
+   totals:{lodging, meals, tickets, transport, other 🆕 (hoạt động tự do), grand}, budgetVnd|null,
    warnings:[{code, params}], unscheduled:[{placeId, reason}] }
-ItineraryItem { id?, type:HOTEL|VISIT|MEAL, place:PlaceCard, start, end, travelMinutes, estCostVnd, note? }
+ItineraryItem { id?, type:HOTEL|VISIT|MEAL|FREE 🆕, slot:MORNING|AFTERNOON|EVENING 🆕, place:PlaceCard|null (FREE: null),
+   title? 🆕 (FREE: bắt buộc, 1..80), address? 🆕, start, end, startLocked:boolean 🆕 (true = giờ do user đặt, recompute giữ nguyên),
+   durationMinutes 🆕, travelMinutes, estCostVnd, userCostVnd? 🆕 (FREE: user nhập), costPerPerson? 🆕, note?(<=300) }
+DayWeather 🆕 { source:FORECAST|MONTHLY, code?, tMin?, tMax?, rainProb?, score?(1-5), note? }
 Itinerary  extends TripPlan { id, title, version, shareToken|null, createdAt, updatedAt, narrative|null }
+UserDto  ✏️ { id, email, displayName, role, createdAt }
 ```
-Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE_OPENING_HOURS`, `DAY_UNDERFILLED`, `DAY_OVERFILLED`, `NO_HOTEL_IN_BUDGET`.
+Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE_OPENING_HOURS`, `DAY_UNDERFILLED`, `DAY_OVERFILLED`, `NO_HOTEL_IN_BUDGET`, `TIME_OVERLAP` 🆕 (giờ user đặt chồng nhau), `RAIN_OUTDOOR` 🆕 (ngày dự báo mưa có điểm ngoài trời).
+
+**Nguyên tắc**: mọi trường số trong TripPlan (giờ, tiền, travelMinutes, totals) do Java tính hoặc do user nhập (`startLocked`, `userCostVnd`); không trường nào lấy từ LLM.
 
 **Endpoints** (🔓 public · 👤 USER · 🛡 ADMIN)
 | Method & path | Quyền | Request → Response |
@@ -35,31 +45,47 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | POST /auth/login | 🔓 | `{email,password}` → `{accessToken, user}` + set cookie |
 | POST /auth/refresh | 🔓 cookie | → `{accessToken, user}` (xoay vòng refresh token) |
 | POST /auth/logout | 🔓 cookie | → 204 |
-| GET /me | 👤 | → `{id,email,displayName,role}` |
+| GET /me | 👤 | → UserDto ✏️ (thêm `createdAt`) |
+| PATCH /me 🆕 | 👤 | `{displayName(2..50)}` → UserDto |
+| GET /me/usage 🆕 | 👤 | → `{chat:{used,limit,resetAt}, itineraries, favorites, wishlist}` |
+| GET /me/favorites 🆕 | 👤 | → PlaceCard[] (mới nhất trước) |
+| PUT/DELETE /me/favorites/{placeId} 🆕 | 👤 | → 204 (idempotent) · 409 `LIST_FULL` (> 100) |
+| GET /me/wishlist 🆕 | 👤 | → PlaceCard[] ("Điểm muốn đi", theo thứ tự thêm) |
+| PUT/DELETE /me/wishlist/{placeId} 🆕 | 👤 | → 204 (idempotent) · 409 `LIST_FULL` (> 30) |
+| GET /stats/public 🆕 | 🔓 | → `{places, foodPlaces, categories, tags}` (số liệu trang chủ, cache 10 phút) |
 | GET /areas · GET /tags | 🔓 | → danh sách |
-| GET /places | 🔓 | `q,category,area,tags(csv),priceMax,ratingMin,sort(relevance\|rating\|price),page,size` → Page<PlaceCard> |
+| GET /places | 🔓 | `q,category,area,tags(csv),priceMax,ratingMin,favoritesOnly 🆕(👤),indoor 🆕,sort(relevance\|rating\|price\|price_desc 🆕),page,size` → Page<PlaceCard> |
 | GET /places/autocomplete?q= | 🔓 | → `[{id,slug,name,area}]` (≤ 8) |
-| GET /places/map?category=&area= | 🔓 | → `[{id,slug,name,category,lat,lng,avgRating,priceFrom}]` |
 | GET /places/{slug} | 🔓 | → PlaceDetail |
 | GET /places/{id}/reviews?sort=new\|high\|low&page | 🔓 | → Page<Review> |
 | POST /places/{id}/reviews | 👤 | `{rating,content}` → 201 Review · 409 `ALREADY_REVIEWED` |
 | PUT/DELETE /reviews/{id} | 👤 chủ | → Review / 204 |
 | POST /reviews/{id}/report | 👤 | `{reason?}` → 204 · 409 `ALREADY_REPORTED` |
-| GET /weather/forecast | 🔓 | → `{days:[{date,code,tMin,tMax,rainProb}], bestTime:{month,score,note}}` |
-| GET /weather/best-time | 🔓 | → 12 × `{month,score,note}` |
+| GET /weather/forecast | 🔓 | → `{current 🆕:{temp,feelsLike,code,rainProb,humidity,windKmh,updatedAt}, days:[{date,code,tMin,tMax,rainProb}], bestTime:{month,score,note}}` · Open-Meteo lỗi → 503 (FE vẫn hiện best-time) |
+| GET /weather/best-time | 🔓 | → 12 × `{month,score,note,avgHighC 🆕,rainfallMm 🆕,best 🆕:boolean}` (từ bảng `best_time`, không phụ thuộc Open-Meteo) |
+| GET /weather/suggestions 🆕 | 🔓 | → PlaceCard[3] hợp thời tiết hôm nay (mưa → `indoor=true`; Open-Meteo lỗi → theo tháng) |
 | POST /itineraries/generate | 🔓 | TripRequest → TripPlan · 422 `BUDGET_TOO_LOW {minBudgetVnd}` |
-| POST /itineraries/recompute | 🔓 | `{request, days:[{dayIndex, items:[{type,placeId}]}]}` → TripPlan (giữ nguyên thứ tự) |
+| POST /itineraries/recompute ✏️ | 🔓 | `{request, days:[{dayIndex, items:[{type, slot, placeId?, start?, startLocked?, durationMinutes?, title?, address?, userCostVnd?, costPerPerson?, note?}]}]}` → TripPlan (giữ nguyên thứ tự và giờ khoá; FREE không cần placeId) |
 | POST /itineraries | 👤 | `{title, plan:TripPlan}` → 201 Itinerary |
-| GET /itineraries | 👤 | → `[{id,title,startDate,days,grand,updatedAt}]` |
+| GET /itineraries | 👤 | → `[{id,title,mode 🆕,startDate,days,grand,coverImageUrl 🆕,shared 🆕,updatedAt}]` |
 | GET /itineraries/{id} | 👤 chủ | → Itinerary |
 | PUT /itineraries/{id} | 👤 chủ | `{title, plan, version}` → Itinerary · 409 `VERSION_CONFLICT` |
+| PATCH /itineraries/{id} 🆕 | 👤 chủ | `{title(1..100), version}` → Itinerary · 409 `VERSION_CONFLICT` (đổi tên) |
+| POST /itineraries/{id}/duplicate 🆕 | 👤 chủ | → 201 Itinerary (title "… (bản sao)", không copy shareToken) |
 | DELETE /itineraries/{id} | 👤 chủ | → 204 |
 | POST/DELETE /itineraries/{id}/share | 👤 chủ | → `{shareToken}` / 204 |
 | GET /public/itineraries/{token} | 🔓 | → Itinerary (bỏ các trường riêng tư) |
+| POST /public/itineraries/{token}/copy 🆕 | 👤 | → 201 Itinerary ("Tạo bản sao cho tôi") |
+| POST /itineraries/copilot 🆕 | 🔓 | `{plan:TripPlan, dayIndex, action?:REDUCE_COST\|RAIN\|ADD\|SWAP\|OPTIMIZE_ROUTE, message?(1..300)}` (đúng 1 trong `action`/`message`) → `{plan:TripPlan, operations:[{op:ADD\|REMOVE\|REPLACE\|MOVE\|REORDER, dayIndex, itemIndex?, placeId?, toSlot?}], reply}` · LLM chỉ dùng để hiểu `message` thành action; ứng viên + số liệu từ DB/engine; luôn recompute · 503 `AI_UNAVAILABLE` · tính vào rate limit generate |
+| POST /itineraries/suggestions 🆕 | 🔓 | `{plan:TripPlan, dayIndex, slot?, filters?:[CHEAPER\|INDOOR\|NEAR_HOTEL\|KIDS], message?(1..300)}` → `{items:[{place:PlaceCard, slot, start, estCostVnd, reason, overBudget}] (≤3), remainingBudgetVnd}` · `reason` theo mẫu câu cố định · 503 `AI_UNAVAILABLE` khi có `message` |
 | POST /itineraries/narrative | 🔓 | TripPlan → SSE `token*`, `done` |
 | GET /ai/status | 🔓 | → `{online:boolean}` |
-| POST /chat/messages | 🔓 | `{sessionId?, message(1..500)}` → SSE (xem 7.3) |
-| GET /chat/sessions/{id}/messages | 🔓 chủ phiên | → `[{role,content,sources,createdAt}]` |
+| POST /chat/messages ✏️ | 🔓 | `{sessionId?, message(1..500), regenerate? 🆕:boolean (tạo lại câu trả lời cuối, không lưu thêm tin user)}` → SSE (xem 7.3) |
+| GET /chat/quota 🆕 | 🔓 | → `{used, limit, resetAt}` (20/giờ khách theo IP, 60/giờ user; cùng bộ đếm với rate limit) |
+| GET /chat/sessions 🆕 | 👤 | → `[{id,title,updatedAt}]` (khách: FE lưu id phiên trong localStorage) |
+| GET /chat/sessions/{id}/messages | 🔓 chủ phiên | → `[{id 🆕,role,content,sources,places 🆕:PlaceCard[],suggestPlanner 🆕:boolean,createdAt}]` |
+| PATCH /chat/sessions/{id} 🆕 | 🔓 chủ phiên | `{title(1..60)}` → 204 |
+| DELETE /chat/sessions/{id} 🆕 · DELETE /chat/sessions 🆕 | 🔓 chủ phiên · 👤 | → 204 (xoá một phiên · xoá toàn bộ lịch sử của user) |
 | GET /admin/stats | 🛡 | → `{places,users,reviews,itineraries,chats7d, ai:{online,chunks,pending}}` |
 | GET /admin/places?q&status&page | 🛡 | → Page<PlaceCard & {status}> |
 | GET/POST/PUT/DELETE /admin/places[/{id}] | 🛡 | AdminPlaceForm = PlaceDetail (bỏ field tính toán) + `status, tagSlugs, prices[], openingHours[]` |
