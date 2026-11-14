@@ -51,11 +51,12 @@ async function submitLogin() {
 }
 
 async function submitRegister() {
-  await screen.findByLabelText('Tên hiển thị')
-  type('Tên hiển thị', 'An')
+  await screen.findByLabelText('Họ và tên')
+  type('Họ và tên', 'An')
   type('Email', 'a@b.vn')
   type('Mật khẩu', 'matkhau123')
-  fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
 }
 
 afterEach(() => {
@@ -194,7 +195,7 @@ describe('RegisterPage lỗi từ BE', () => {
     expect(await screen.findByRole('button', { name: 'Đang xử lý…' })).toBeDisabled()
     release()
     await screen.findByRole('alert')
-    expect(screen.getByRole('button', { name: 'Đăng ký' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Tạo tài khoản' })).toBeEnabled()
   })
 
   it('cắt khoảng trắng đầu/cuối của email và tên hiển thị trước khi gửi', async () => {
@@ -204,11 +205,12 @@ describe('RegisterPage lỗi từ BE', () => {
       body = JSON.parse(String(init?.body))
       return json(201, { accessToken: 'r', user: sampleUser })
     })
-    await screen.findByLabelText('Tên hiển thị')
-    type('Tên hiển thị', '  An  ')
+    await screen.findByLabelText('Họ và tên')
+    type('Họ và tên', '  An  ')
     type('Email', '  a@b.vn ')
     type('Mật khẩu', 'matkhau123')
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
     await vitest.waitFor(() => expect(body).toBeDefined())
     expect(body).toEqual({ email: 'a@b.vn', password: 'matkhau123', displayName: 'An' })
   })

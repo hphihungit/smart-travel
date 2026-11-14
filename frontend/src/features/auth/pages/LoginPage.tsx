@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import bana from '@/assets/bana.jpg'
+import lockIcon from '@/assets/figma/icons/lock.svg'
+import mailIcon from '@/assets/figma/icons/mail.svg'
 import { useAuth } from '@/features/auth/AuthContext'
 import { safeFrom } from '@/features/auth/safeFrom'
 import { AuthShell } from '@/features/auth/pages/AuthShell'
-import { Field } from '@/features/auth/pages/Field'
+import { Field, PasswordField } from '@/features/auth/pages/Field'
 import { useAuthForm } from '@/features/auth/pages/useAuthForm'
+import { submitClass } from '@/features/auth/pages/styles'
 import { vi } from '@/shared/i18n/vi'
 
 export function LoginPage() {
@@ -26,24 +30,32 @@ export function LoginPage() {
 
   const t = vi.auth
   return (
-    <AuthShell eyebrow={t.loginEyebrow} title={t.loginTitle} subtitle={t.loginSubtitle}>
+    <AuthShell
+      image={bana}
+      heroLines={[t.loginHeroLine1, t.loginHeroLine2]}
+      points={t.loginPoints}
+      title={t.loginTitle}
+      switchLine={
+        <>
+          {t.noAccount}{' '}
+          <Link to="/register" state={{ from }} className="font-bold text-primary hover:underline">{t.registerFree}</Link>
+        </>
+      }
+    >
       <form ref={formRef} onSubmit={onSubmit} className="space-y-4" noValidate>
-        <Field label={t.email} name="email" type="email" autoComplete="email" placeholder={t.emailPlaceholder}
+        <Field label={t.email} icon={mailIcon} name="email" type="email" autoComplete="email" placeholder={t.emailPlaceholder}
           value={email} onChange={(e) => setEmail(e.target.value)} error={fieldErrors.email} />
-        <Field label={t.password} name="password" type="password" autoComplete="current-password"
+        <PasswordField label={t.password} icon={lockIcon} name="password" autoComplete="current-password"
           value={password} onChange={(e) => setPassword(e.target.value)} error={fieldErrors.password} />
         {formError && (
           <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{formError}</p>
         )}
-        <button type="submit" disabled={pending}
-          className="h-11 w-full rounded-full bg-sunset text-sm font-semibold text-sunset-foreground shadow-soft transition hover:brightness-105 disabled:opacity-60">
-          {pending ? t.submitting : t.submitLogin}
-        </button>
+        <div className="pt-1.5">
+          <button type="submit" disabled={pending} className={submitClass}>
+            {pending ? t.submitting : t.submitLogin}
+          </button>
+        </div>
       </form>
-      <p className="mt-5 text-center text-sm text-muted-foreground">
-        {t.noAccount}{' '}
-        <Link to="/register" state={{ from }} className="font-semibold text-primary hover:underline">{vi.nav.register}</Link>
-      </p>
     </AuthShell>
   )
 }

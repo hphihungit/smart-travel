@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import chevronDown from '@/assets/figma/icons/chevron-down-nav.svg'
+import userIcon from '@/assets/figma/icons/user.svg'
+import { Dropdown, dropdownItem } from '@/components/site/Dropdown'
 import { Footer } from '@/components/site/Footer'
 import { Logo } from '@/components/site/Logo'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -7,7 +10,19 @@ import { initials } from '@/features/auth/initials'
 import { vi } from '@/shared/i18n/vi'
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition hover:text-primary ${isActive ? 'text-primary' : 'text-foreground/80'}`
+  `rounded-2xl px-3 py-2 text-sm leading-5 font-medium transition hover:text-primary ${isActive ? 'text-primary' : 'text-foreground/80'}`
+
+const mainLinks = [
+  { to: '/', label: vi.nav.home, end: true },
+  { to: '/search', label: vi.nav.explore },
+  { to: '/chat', label: vi.nav.chat },
+  { to: '/planner', label: vi.nav.planner },
+  { to: '/trips', label: vi.nav.trips },
+]
+const moreLinks = [
+  { to: '/weather', label: vi.nav.weather },
+  { to: '/pricing', label: vi.nav.pricing },
+]
 
 export function Layout() {
   const { user, ready, logout } = useAuth()
@@ -24,6 +39,13 @@ export function Layout() {
     setLogoutError(false)
   }
 
+  // Link Đăng nhập/Đăng ký ở header giữ đích quay lại: đang ở trang auth thì chuyển tiếp state.from sẵn có,
+  // ở trang khác thì quay lại chính trang đó. Trang đích vẫn lọc qua safeFrom.
+  const onAuthPage = location.pathname === '/login' || location.pathname === '/register'
+  const carriedFrom = (location.state as { from?: unknown } | null)?.from
+  const authFrom = onAuthPage ? (typeof carriedFrom === 'string' ? carriedFrom : undefined) : location.pathname + location.search
+  const authState = authFrom ? { from: authFrom } : undefined
+
   async function onLogout() {
     setLogoutError(false)
     try {
@@ -33,47 +55,57 @@ export function Layout() {
     }
   }
 
-  const navLinks = (
-    <>
-      <NavLink to="/" end className={link} onClick={() => setMenuOpen(false)}>{vi.nav.explore}</NavLink>
-      <NavLink to="/planner" className={link} onClick={() => setMenuOpen(false)}>{vi.nav.planner}</NavLink>
-      <NavLink to="/map" className={link} onClick={() => setMenuOpen(false)}>{vi.nav.map}</NavLink>
-    </>
-  )
-
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur-[8px]">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Logo />
-          <nav className="hidden items-center gap-1 md:flex">{navLinks}</nav>
+          <nav className="hidden items-center gap-1 lg:flex">
+            {mainLinks.map((l) => (
+              <NavLink key={l.to} to={l.to} end={l.end} className={link}>{l.label}</NavLink>
+            ))}
+            <Dropdown
+              button={<>{vi.nav.more}<img src={chevronDown} alt="" aria-hidden className="h-3.5 w-3.5" /></>}
+              buttonClassName="flex items-center gap-1 rounded-2xl px-3 py-2 text-sm leading-5 font-medium text-foreground/80 transition hover:text-primary"
+            >
+              {moreLinks.map((l) => (
+                <Link key={l.to} to={l.to} className={dropdownItem}>{l.label}</Link>
+              ))}
+            </Dropdown>
+          </nav>
           {/* min-h giữ chỗ để layout không giật khi chờ khôi phục phiên */}
           <div className="flex min-h-10 items-center gap-2">
             {ready && user && (
-              <>
-                <span
-                  aria-hidden
-                  title={user.email}
-                  className="grid h-9 w-9 place-items-center rounded-full bg-gradient-ocean text-xs font-bold text-primary-foreground"
-                >
-                  {initials(user.displayName)}
-                </span>
-                <span className="hidden text-sm font-medium sm:inline">{user.displayName}</span>
-                <button
-                  type="button"
-                  onClick={() => void onLogout()}
-                  className="rounded-full border px-4 py-2 text-sm font-medium transition hover:text-primary"
-                >
-                  {vi.nav.logout}
-                </button>
-              </>
+              <Dropdown
+                label={vi.nav.userMenu}
+                buttonClassName="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 transition hover:bg-muted"
+                button={
+                  <>
+                    <span aria-hidden title={user.email}
+                      className="grid h-9 w-9 place-items-center rounded-full bg-gradient-ocean text-xs font-bold text-primary-foreground">
+                      {initials(user.displayName)}
+                    </span>
+                    <span className="hidden text-sm font-medium sm:inline">{user.displayName}</span>
+                    <img src={chevronDown} alt="" aria-hidden className="h-3.5 w-3.5" />
+                  </>
+                }
+              >
+                <Link to="/account" className={dropdownItem}>{vi.nav.account}</Link>
+                <Link to="/trips" className={dropdownItem}>{vi.nav.trips}</Link>
+                {user.role === 'ADMIN' && <Link to="/admin" className={dropdownItem}>{vi.nav.admin}</Link>}
+                <button type="button" className={dropdownItem} onClick={() => void onLogout()}>{vi.nav.logout}</button>
+              </Dropdown>
             )}
             {ready && !user && (
               <>
-                <Link to="/login" className="px-2 text-sm font-medium transition hover:text-primary">{vi.nav.login}</Link>
+                <Link to="/login" state={authState} className="flex items-center gap-1.5 px-2 text-sm leading-5 font-medium transition hover:text-primary">
+                  <img src={userIcon} alt="" aria-hidden className="h-4 w-4" />
+                  {vi.nav.login}
+                </Link>
                 <Link
                   to="/register"
-                  className="rounded-full bg-sunset px-5 py-2.5 text-sm font-semibold text-sunset-foreground shadow-soft transition hover:brightness-105"
+                  state={authState}
+                  className="rounded-full bg-sunset px-5 py-2.5 text-sm leading-5 font-semibold text-sunset-foreground shadow-btn transition hover:brightness-105"
                 >
                   {vi.nav.register}
                 </Link>
@@ -81,7 +113,7 @@ export function Layout() {
             )}
             <button
               type="button"
-              className="grid h-10 w-10 place-items-center rounded-lg md:hidden"
+              className="grid h-10 w-10 place-items-center rounded-lg lg:hidden"
               aria-label={vi.nav.menu}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(!menuOpen)}
@@ -93,13 +125,17 @@ export function Layout() {
           </div>
         </div>
         {menuOpen && (
-          <nav className="container-page flex flex-col border-t py-2 md:hidden">{navLinks}</nav>
+          <nav className="container-page flex flex-col border-t py-2 lg:hidden">
+            {[...mainLinks, ...moreLinks].map((l) => (
+              <NavLink key={l.to} to={l.to} end={'end' in l ? l.end : undefined} className={link}>{l.label}</NavLink>
+            ))}
+          </nav>
         )}
         {logoutError && (
           <p role="alert" className="container-page py-2 text-sm text-destructive">{vi.auth.logoutFailed}</p>
         )}
       </header>
-      <main className="container-page flex-1 py-8">
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

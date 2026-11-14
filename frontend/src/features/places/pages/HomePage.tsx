@@ -1,31 +1,26 @@
-import { useAreas } from '@/features/places/api'
-import { vi } from '@/shared/i18n/vi'
+import { HeroSearch } from '@/features/places/pages/home/HeroSearch'
+import {
+  AiIntroSection,
+  FaqCtaSection,
+  PlannerPreviewSection,
+  PricingSection,
+  WhySection,
+} from '@/features/places/pages/home/Sections'
 
+/**
+ * Trang chủ theo Figma frame "01 · Trang chủ".
+ * Các khối cần dữ liệu thật (Điểm đến nổi bật, Khám phá theo sở thích, Ẩm thực, Lịch trình mẫu,
+ * Câu chuyện, số liệu thống kê) chờ Place API/`/stats/public` và sẽ thêm ở D5; không hiển thị số giả.
+ */
 export function HomePage() {
-  const { data, isPending, isError } = useAreas()
-
   return (
-    <section className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-bold">{vi.home.title}</h1>
-        <p className="text-slate-600">{vi.home.subtitle}</p>
-      </header>
-
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">{vi.home.areas}</h2>
-        {isPending && <p className="text-slate-500">…</p>}
-        {isError && <p role="alert" className="text-red-600">{vi.home.loadError}</p>}
-        {data && data.length === 0 && <p className="text-slate-500">{vi.home.noAreas}</p>}
-        {data && data.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {data.map((a) => (
-              <li key={a.slug} className="rounded-full bg-brand-50 px-3 py-1 text-sm text-brand-700">
-                {a.name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+    <>
+      <HeroSearch />
+      <AiIntroSection />
+      <PlannerPreviewSection />
+      <WhySection />
+      <PricingSection />
+      <FaqCtaSection />
+    </>
   )
 }

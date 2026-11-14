@@ -58,6 +58,12 @@ async function submitLogin(email: string, password: string) {
 
 const isRefresh = (url: string) => url.endsWith('/auth/refresh')
 
+// Đăng xuất nằm trong menu avatar: mở menu rồi bấm.
+async function clickLogout() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Menu tài khoản' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+}
+
 describe('safeFrom', () => {
   it('chỉ nhận đường dẫn nội bộ', () => {
     expect(safeFrom('/admin?x=1')).toBe('/admin?x=1')
@@ -140,22 +146,24 @@ describe('auth FE', () => {
             ],
           }),
     )
-    await screen.findByLabelText('Tên hiển thị')
-    type('Tên hiển thị', 'An')
+    await screen.findByLabelText('Họ và tên')
+    type('Họ và tên', 'An')
     type('Email', 'a@b.vn')
     type('Mật khẩu', '1')
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
     const alert = await screen.findByText(/Mật khẩu tối thiểu 8 ký tự/)
     expect(alert).toHaveTextContent('Mật khẩu quá dài')
   })
 
   it('đăng ký thành công thì vào trang chủ', async () => {
     renderApp('/register', (url) => (isRefresh(url) ? json(401, {}) : json(201, { accessToken: 'r', user: sampleUser })))
-    await screen.findByLabelText('Tên hiển thị')
-    type('Tên hiển thị', 'An')
+    await screen.findByLabelText('Họ và tên')
+    type('Họ và tên', 'An')
     type('Email', 'a@b.vn')
     type('Mật khẩu', 'matkhau123')
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
     expect(await screen.findByText('trang chủ')).toBeInTheDocument()
     expect(tokenStore.get()).toBe('r')
   })
@@ -174,12 +182,12 @@ describe('auth FE', () => {
 
   it('RequireRole chặn USER vào khu ADMIN', async () => {
     renderApp('/admin', () => json(200, { accessToken: 't', user: sampleUser }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('không có quyền')
+    expect(await screen.findByRole('heading', { name: 'Bạn không có quyền truy cập trang này' })).toBeInTheDocument()
   })
 
   it('đăng xuất thành công xóa phiên', async () => {
     renderApp('/', (url) => (isRefresh(url) ? json(200, { accessToken: 't', user: sampleUser }) : new Response(null, { status: 204 })))
-    fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+    await clickLogout()
     expect(await screen.findByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
     expect(tokenStore.get()).toBeNull()
   })
@@ -195,7 +203,7 @@ describe('auth FE', () => {
       logoutAuth = ((init?.headers ?? {}) as Record<string, string>).Authorization ?? null
       return new Response(null, { status: 204 })
     })
-    fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+    await clickLogout()
     await screen.findByRole('link', { name: 'Đăng nhập' })
     expect(logoutAuth).toBeNull()
     expect(refreshCount).toBe(1) // chỉ lần khôi phục phiên lúc mount
@@ -218,7 +226,7 @@ describe('auth FE', () => {
 
   it('lỗi đăng xuất không hiện lại khi quay về đúng trang cũ bằng Back', async () => {
     const router = renderApp('/', (url) => (isRefresh(url) ? json(200, { accessToken: 't', user: sampleUser }) : json(500, {})))
-    fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+    await clickLogout()
     expect(await screen.findByRole('alert')).toHaveTextContent('Không đăng xuất được')
     await act(async () => {
       await router.navigate('/planner')
@@ -252,15 +260,16 @@ describe('auth FE', () => {
       { initialEntries: ['/'] },
     )
     render(<RouterProvider router={router} />)
-    const btn = await screen.findByRole('button', { name: 'Đăng xuất' })
-    return { btn, counts, release }
+    await screen.findByRole('button', { name: 'Menu tài khoản' })
+    return { counts, release }
   }
 
   it('bấm đúp Đăng xuất chỉ gửi một /auth/logout và không refresh thêm trong lúc chờ', async () => {
-    const { btn, counts, release } = await renderWithPendingLogout(204)
+    const { counts, release } = await renderWithPendingLogout(204)
     const refreshBefore = counts.refresh // lần khôi phục phiên lúc mount
-    fireEvent.click(btn)
-    fireEvent.click(btn)
+    // Bấm Đăng xuất hai lần liền (mở lại menu) trước khi BE trả lời
+    await clickLogout()
+    await clickLogout()
     release()
     await screen.findByRole('link', { name: 'Đăng nhập' })
     expect(counts.logout).toBe(1)
@@ -268,23 +277,24 @@ describe('auth FE', () => {
   })
 
   it('bấm đúp Đăng xuất khi BE lỗi 500: báo lỗi một lần, phiên còn và bấm lại gửi được', async () => {
-    const { btn, counts, release } = await renderWithPendingLogout(500)
-    fireEvent.click(btn)
-    fireEvent.click(btn)
+    const { counts, release } = await renderWithPendingLogout(500)
+    // Bấm Đăng xuất hai lần liền (mở lại menu) trước khi BE trả lời
+    await clickLogout()
+    await clickLogout()
     release()
     expect(await screen.findByRole('alert')).toHaveTextContent('Không đăng xuất được')
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(counts.logout).toBe(1)
     expect(tokenStore.get()).toBe('t')
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    await clickLogout()
     await vitest.waitFor(() => expect(counts.logout).toBe(2)) // logoutRef đã được dọn
   })
 
   it('đăng xuất lỗi thì giữ phiên và báo lỗi', async () => {
     renderApp('/', (url) => (isRefresh(url) ? json(200, { accessToken: 't', user: sampleUser }) : json(500, {})))
-    fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }))
+    await clickLogout()
     expect(await screen.findByRole('alert')).toHaveTextContent('Không đăng xuất được')
-    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Menu tài khoản' })).toBeInTheDocument()
     expect(tokenStore.get()).toBe('t')
   })
 })

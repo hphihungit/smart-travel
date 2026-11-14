@@ -18,13 +18,13 @@ export const routes = [
   {
     element: <Root />,
     children: [
-      // Trang auth toàn màn hình, không dùng Layout
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
       {
         element: <Layout />,
         children: [
           { path: '/', element: <HomePage /> },
+          // Trang auth nằm trong Layout (có header/footer) theo Figma 10a/10b
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <RegisterPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
