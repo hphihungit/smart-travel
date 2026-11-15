@@ -1,5 +1,6 @@
 package vn.smarttravel.common.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 import tools.jackson.databind.ObjectMapper;
 import vn.smarttravel.common.error.GlobalExceptionHandler;
 import org.springframework.web.cors.CorsConfiguration;
@@ -28,6 +30,9 @@ import java.util.List;
 
 @Configuration
 public class SecurityConfig {
+
+    /** Endpoint đọc công khai (GET và HEAD). */
+    private static final String[] PUBLIC_GET = {"/api/v1/areas", "/api/v1/tags", "/api/v1/places", "/api/v1/places/**"};
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -61,8 +66,11 @@ public class SecurityConfig {
                 .authenticationEntryPoint(unauthorized)
                 .accessDeniedHandler(forbidden))
             .authorizeHttpRequests(a -> a
+                // Lỗi ném ngoài MVC (filter…) được chuyển tới /error: giữ nguyên status gốc thay vì 401/403.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/actuator/health/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/areas", "/api/v1/tags").permitAll()
+                .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
+                .requestMatchers(HttpMethod.HEAD, PUBLIC_GET).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAnyRole("USER", "ADMIN")
@@ -70,11 +78,19 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** StrictHttpFirewall từ chối URL (vd `//`, `;jsessionid`): trả ProblemDetail 400 (`code` như mọi lỗi 400) thay vì trang lỗi mặc định. */
+    @Bean
+    RequestRejectedHandler requestRejectedHandler(ObjectMapper mapper) {
+        return (req, res, e) ->
+            GlobalExceptionHandler.write(mapper, res, HttpStatus.BAD_REQUEST,
+                GlobalExceptionHandler.codeFor(HttpStatus.BAD_REQUEST), "Đường dẫn yêu cầu không hợp lệ");
+    }
+
     @Bean
     CorsConfigurationSource corsConfigurationSource(@Value("${app.cors-origins}") String origins) {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).toList());
-        cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cfg.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
         cfg.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import vn.smarttravel.FixedClockTestConfiguration;
 import vn.smarttravel.TestcontainersConfiguration;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -31,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FixedClockTestConfiguration.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthControllerIT {

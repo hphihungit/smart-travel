@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import vn.smarttravel.FixedClockTestConfiguration;
 import vn.smarttravel.TestcontainersConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,7 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FixedClockTestConfiguration.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class AreaControllerIT {
@@ -29,7 +30,7 @@ class AreaControllerIT {
 
     @Test
     void unknownApiIsDenied() throws Exception {
-        mvc.perform(get("/api/v1/places")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/v1/khong-ton-tai")).andExpect(status().is4xxClientError());
     }
 
     @Test

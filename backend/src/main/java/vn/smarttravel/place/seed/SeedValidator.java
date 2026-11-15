@@ -1,5 +1,6 @@
 package vn.smarttravel.place.seed;
 
+import vn.smarttravel.place.domain.PlaceRules;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -16,7 +17,7 @@ public final class SeedValidator {
     static final double MIN_LAT = 15.40, MAX_LAT = 16.25, MIN_LNG = 107.80, MAX_LNG = 108.80;
 
     private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
-    private static final Set<String> ZONES = Set.of("TRUNG_TAM", "NAM", "BA_NA", "MY_SON", "CU_LAO_CHAM");
+    private static final Set<String> ZONES =Set.of("TRUNG_TAM", "NAM", "BA_NA", "MY_SON", "CU_LAO_CHAM");
     private static final Set<String> CATEGORIES = Set.of("ATTRACTION", "FOOD", "CAFE", "HOTEL", "ACTIVITY", "SHOPPING");
     private static final Set<String> PRICE_TYPES =
         Set.of("TICKET_ADULT", "TICKET_CHILD", "MEAL_PER_PERSON", "ROOM_PER_NIGHT", "SERVICE");
@@ -58,6 +59,7 @@ public final class SeedValidator {
         for (var p : d.places()) {
             String w = "place " + p.slug();
             slug(e, w, p.slug(), placeSlugs);
+            if (PlaceRules.RESERVED_SLUGS.contains(p.slug())) e.add(w + ": slug trùng đường dẫn API (dành riêng)");
             if (blank(p.name())) e.add(w + ": thiếu name");
             if (p.category() == null || !CATEGORIES.contains(p.category())) e.add(w + ": category không hợp lệ: " + p.category());
             if (p.area() == null || !areaSlugs.contains(p.area())) e.add(w + ": area không tồn tại: " + p.area());
@@ -109,7 +111,8 @@ public final class SeedValidator {
         try {
             LocalTime open = LocalTime.parse(h.open());
             LocalTime close = LocalTime.parse(h.close());
-            if (!open.isBefore(close)) e.add(w + ": hours.open phải trước hours.close (" + h.open() + " – " + h.close() + ")");
+            // close < open = mở qua đêm (OpeningHours hỗ trợ); open == close không rõ nghĩa nên cấm.
+            if (open.equals(close)) e.add(w + ": hours.open trùng hours.close (" + h.open() + ")");
         } catch (DateTimeParseException | NullPointerException ex) {
             e.add(w + ": hours.open/close không phải HH:mm: " + h.open() + " – " + h.close());
         }

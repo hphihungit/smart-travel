@@ -62,6 +62,13 @@ class SeedValidatorTest {
     }
 
     @Test
+    void rejectsReservedSlug() {
+        SeedData d = withPlace(p -> copy(p, "autocomplete", p.category(), p.area(), p.tags(), p.lat(), p.lng(),
+            p.avgVisitMinutes(), p.priceLevel(), p.prices(), p.hours()));
+        assertThat(SeedValidator.collect(d)).anyMatch(s -> s.contains("dành riêng"));
+    }
+
+    @Test
     void rejectsSwappedCoordinates() {
         SeedData d = withPlace(p -> copy(p, p.slug(), p.category(), p.area(), p.tags(), p.lng(), p.lat(),
             p.avgVisitMinutes(), p.priceLevel(), p.prices(), p.hours()));
@@ -100,11 +107,18 @@ class SeedValidatorTest {
     @Test
     void rejectsBadOpeningHours() {
         SeedData d = withPlace(p -> copy(p, p.slug(), p.category(), p.area(), p.tags(), p.lat(), p.lng(),
-            p.avgVisitMinutes(), p.priceLevel(), p.prices(), new HoursSeed(List.of(1, 1, 8), "18:00", "08:00")));
+            p.avgVisitMinutes(), p.priceLevel(), p.prices(), new HoursSeed(List.of(1, 1, 8), "08:00", "08:00")));
         List<String> errors = SeedValidator.collect(d);
         assertThat(errors).anyMatch(s -> s.contains("hours.days trùng"));
         assertThat(errors).anyMatch(s -> s.contains("hours.days ngoài 1..7"));
-        assertThat(errors).anyMatch(s -> s.contains("hours.open phải trước hours.close"));
+        assertThat(errors).anyMatch(s -> s.contains("hours.open trùng hours.close"));
+    }
+
+    @Test
+    void acceptsOvernightHours() {
+        SeedData d = withPlace(p -> copy(p, p.slug(), p.category(), p.area(), p.tags(), p.lat(), p.lng(),
+            p.avgVisitMinutes(), p.priceLevel(), p.prices(), new HoursSeed(List.of(5, 6), "18:00", "02:00")));
+        assertThat(SeedValidator.collect(d)).noneMatch(s -> s.contains("hours"));
     }
 
     @Test

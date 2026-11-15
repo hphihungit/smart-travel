@@ -1,0 +1,94 @@
+package vn.smarttravel.common.error;
+
+import jakarta.servlet.RequestDispatcher;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    @Test
+    void unexpectedErrorBecomes500InternalError() throws Exception {
+        ResponseEntity<ProblemDetail> res = handler.unexpected(new DataIntegrityViolationException("invalid byte 0x00"));
+        assertThat(res.getStatusCode().value()).isEqualTo(500);
+        assertThat(res.getBody().getProperties()).containsEntry("code", "INTERNAL_ERROR");
+        // Không lộ thông điệp nội bộ ra client.
+        assertThat(res.getBody().getDetail()).doesNotContain("0x00");
+    }
+
+    @Test
+    void undecodableQueryIs400() {
+        ProblemDetail pd = handler.undecodableParameter();
+        assertThat(pd.getStatus()).isEqualTo(400);
+        assertThat(pd.getProperties()).containsEntry("code", "VALIDATION_ERROR");
+    }
+
+    @Test
+    void standardMvcErrorsKeepStatusAndHeadersWithVietnameseDetail() throws Exception {
+        ResponseEntity<ProblemDetail> notAllowed = handler.unexpected(
+            new HttpRequestMethodNotSupportedException("POST", List.of("GET", "HEAD")));
+        assertThat(notAllowed.getStatusCode().value()).isEqualTo(405);
+        assertThat(notAllowed.getHeaders().getAllow()).containsExactlyInAnyOrder(HttpMethod.GET, HttpMethod.HEAD);
+        assertThat(notAllowed.getBody().getProperties()).containsEntry("code", "BAD_REQUEST");
+        assertThat(notAllowed.getBody().getDetail()).isEqualTo("Phương thức HTTP không được hỗ trợ");
+
+        ResponseEntity<ProblemDetail> missing = handler.unexpected(new MissingServletRequestParameterException("q", "String"));
+        assertThat(missing.getStatusCode().value()).isEqualTo(400);
+        assertThat(missing.getBody().getProperties()).containsEntry("code", "VALIDATION_ERROR");
+    }
+
+    @Test
+    void nonStandardStatusFallsBackInsteadOfThrowing() throws Exception {
+        ResponseEntity<ProblemDetail> res = handler.unexpected(new ResponseStatusException(HttpStatusCode.valueOf(499)));
+        assertThat(res.getStatusCode().value()).isEqualTo(400);
+        assertThat(res.getBody().getProperties()).containsEntry("code", "VALIDATION_ERROR");
+        assertThat(GlobalExceptionHandler.statusOf(599)).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @Test
+    void wrappedSecurityExceptionIsRethrownForSpringSecurity() {
+        var wrapped = new IllegalStateException("proxy", new AccessDeniedException("no"));
+        assertThatThrownBy(() -> handler.unexpected(wrapped)).isSameAs(wrapped);
+    }
+
+    @Test
+    void wrappedApiExceptionKeepsItsStatusAndCode() throws Exception {
+        var wrapped = new RuntimeException("aop", ApiException.invalidField("q", "sai"));
+        ResponseEntity<ProblemDetail> res = handler.unexpected(wrapped);
+        assertThat(res.getStatusCode().value()).isEqualTo(400);
+        assertThat(res.getBody().getProperties()).containsEntry("code", "VALIDATION_ERROR").containsKey("errors");
+    }
+
+    @Test
+    void errorControllerReturnsProblemDetailWithCode() {
+        var req = new MockHttpServletRequest();
+        req.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 400);
+        ResponseEntity<ProblemDetail> res = new ProblemErrorController().error(req);
+        assertThat(res.getStatusCode().value()).isEqualTo(400);
+        assertThat(res.getHeaders().getContentType().toString()).isEqualTo("application/problem+json");
+        assertThat(res.getBody().getProperties()).containsEntry("code", "VALIDATION_ERROR");
+
+        // Không có status → 500.
+        ResponseEntity<ProblemDetail> none = new ProblemErrorController().error(new MockHttpServletRequest());
+        assertThat(none.getStatusCode().value()).isEqualTo(500);
+        assertThat(none.getBody().getProperties()).containsEntry("code", "INTERNAL_ERROR");
+        assertThat(none.getHeaders().containsHeader(HttpHeaders.ALLOW)).isFalse();
+    }
+}

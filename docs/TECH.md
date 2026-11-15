@@ -42,7 +42,7 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
 - `q` được chuẩn hoá NFC và lowercase, sau đó tính:
   - `fts = search_tsv @@ websearch_to_tsquery('simple', f_unaccent(q))`
   - `trg = word_similarity(f_unaccent(q), f_unaccent(name))`
-- Kết quả lấy các dòng thoả `fts OR trg > 0.35`.
+- Kết quả lấy các dòng thoả `fts OR trg ≥ 0.35` (viết bằng `f_unaccent(q) <% f_unaccent(name)` với `pg_trgm.word_similarity_threshold = 0.35` đặt cục bộ trong transaction để dùng index GIN).
 - Điểm liên quan: `ts_rank*2 + trg + 0.1*avg_rating/5`.
 - Alias (map cứng trong code, khoảng 15 mục: "bana" → "ba na", "dn" → "da nang", …) được áp dụng trước khi truy vấn.
 

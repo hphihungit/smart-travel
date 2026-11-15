@@ -4,7 +4,7 @@
 
 **Quy ước**
 - Lỗi theo ProblemDetail: `{type, title, status, detail, code, errors?: [{field, message}]}`.
-- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL`.
+- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL, BAD_REQUEST 🆕, INTERNAL_ERROR 🆕`. Mọi lỗi 400 (body/tham số sai, URL sai định dạng) dùng `VALIDATION_ERROR`; `BAD_REQUEST` cho các 4xx còn lại không có mã riêng (405, 406, 415…); `INTERNAL_ERROR` cho 5xx. Lỗi bị chặn ở tầng Tomcat cũng trả ProblemDetail.
 - 🆕 Endpoint 🔓 có thể nhận Bearer (không bắt buộc): khi có thì trả thêm các trường riêng của user (vd `favorite`).
 - Phân trang: `?page=0&size=12` → `{items, page, size, total}`.
 - Tiền: số nguyên VND. Ngày: `YYYY-MM-DD`. Giờ: `HH:mm`. Timestamp: ISO-8601 UTC.
