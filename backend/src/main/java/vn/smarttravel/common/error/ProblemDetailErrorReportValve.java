@@ -32,6 +32,9 @@ public class ProblemDetailErrorReportValve extends ErrorReportValve {
         try {
             response.setContentType("application/problem+json");
             response.setCharacterEncoding("UTF-8");
+            // Cùng header bảo mật như phản hồi đi qua Spring Security (lỗi này không qua Spring).
+            response.setHeader("X-Content-Type-Options", "nosniff");
+            response.setHeader("Cache-Control", "no-store");
             Writer writer = response.getReporter();
             if (writer != null) {
                 writer.write(json);

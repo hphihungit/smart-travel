@@ -40,7 +40,7 @@ class ErrorHandlingHttpIT {
             var reg = new FilterRegistrationBean<OncePerRequestFilter>(new OncePerRequestFilter() {
                 @Override
                 protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) {
-                    throw new IllegalStateException("boom");
+                    throw new IllegalStateException("internal-secret-detail");
                 }
             });
             reg.addUrlPatterns(PATH);
@@ -70,6 +70,8 @@ class ErrorHandlingHttpIT {
     /** Gửi URL thô qua socket: java.net.URI không cho tạo URI chứa `%ZZ` hay `|`. */
     private RawResponse sendRaw(String rawPath) throws Exception {
         try (var socket = new java.net.Socket("localhost", port)) {
+            // Server không đóng kết nối thì báo lỗi sau 5 s thay vì chờ hết keep-alive timeout.
+            socket.setSoTimeout(5000);
             var out = socket.getOutputStream();
             out.write(("GET " + rawPath + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
                 .getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
@@ -77,6 +79,7 @@ class ErrorHandlingHttpIT {
             byte[] all = socket.getInputStream().readAllBytes();
             String raw = new String(all, java.nio.charset.StandardCharsets.ISO_8859_1);
             int split = raw.indexOf("\r\n\r\n");
+            assertThat(split).as("Phản hồi không có phần ngăn header/body: %s", raw).isPositive();
             String[] head = raw.substring(0, split).split("\r\n");
             var headers = new java.util.LinkedHashMap<String, String>();
             for (int k = 1; k < head.length; k++) {
@@ -125,8 +128,12 @@ class ErrorHandlingHttpIT {
         for (String path : new String[] {"/api/v1/places/a%2Fb", "/api/v1/places/%ZZ", "/api/v1/places?q=a|b"}) {
             RawResponse res = sendRaw(path);
             assertThat(res.status()).as(path + " → " + res.body()).isEqualTo(400);
-            assertThat(res.header("Content-Type")).as(path).startsWith("application/problem+json");
+            assertThat(res.header("Content-Type")).as(path).startsWith("application/problem+json")
+                .containsIgnoringCase("charset=UTF-8");
+            assertThat(res.header("X-Content-Type-Options")).as(path).isEqualTo("nosniff");
+            assertThat(res.header("Cache-Control")).as(path).isEqualTo("no-store");
             assertThat(res.body()).as(path).contains("\"code\":\"VALIDATION_ERROR\"")
+                .contains("Yêu cầu không hợp lệ") // khoá mã hoá UTF-8 của chữ có dấu
                 .doesNotContain("Tomcat").doesNotContain("<html");
         }
     }
@@ -141,7 +148,9 @@ class ErrorHandlingHttpIT {
     void exceptionFromFilterGives500ProblemDetailNot401() throws Exception {
         HttpResponse<String> res = send("GET", BoomFilterConfig.PATH);
         assertProblem(res, 500, "INTERNAL_ERROR");
-        assertThat(res.body()).doesNotContain("boom");
+        assertThat(res.body()).doesNotContain("internal-secret-detail")
+            // instance là đường dẫn gốc, không phải "/error".
+            .contains("\"instance\":\"" + BoomFilterConfig.PATH + "\"");
     }
 
     @Test

@@ -23,11 +23,14 @@ public class TomcatErrorConfig {
                 if (!Lifecycle.BEFORE_START_EVENT.equals(event.getType())) return;
                 Container parent = context.getParent();
                 if (!(parent instanceof StandardHost host)) return;
+                // Duyệt hết pipeline: gỡ mọi ErrorReportValve khác (kể cả cái host thêm lại sau khi restart),
+                // chỉ thêm valve của mình nếu chưa có.
+                boolean present = false;
                 for (Valve v : host.getPipeline().getValves()) {
-                    if (v instanceof ProblemDetailErrorReportValve) return;
-                    if (v instanceof ErrorReportValve) host.getPipeline().removeValve(v);
+                    if (v instanceof ProblemDetailErrorReportValve) present = true;
+                    else if (v instanceof ErrorReportValve) host.getPipeline().removeValve(v);
                 }
-                host.getPipeline().addValve(new ProblemDetailErrorReportValve());
+                if (!present) host.getPipeline().addValve(new ProblemDetailErrorReportValve());
             }));
     }
 }

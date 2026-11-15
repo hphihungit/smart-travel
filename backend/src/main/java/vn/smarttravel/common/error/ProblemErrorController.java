@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
+
 /**
  * Thay trang lỗi mặc định của Spring Boot: lỗi bị chuyển tới /error (từ filter, container…) cũng trả ProblemDetail
  * có `code` như mọi lỗi khác (docs/API.md). Gọi trực tiếp /error vẫn bị Spring Security chặn (chỉ dispatch ERROR
@@ -25,6 +27,14 @@ public class ProblemErrorController implements ErrorController {
         HttpStatus status = GlobalExceptionHandler.statusOf(code instanceof Integer i ? i : 500);
         ProblemDetail pd = GlobalExceptionHandler.problem(status, GlobalExceptionHandler.codeFor(status),
             GlobalExceptionHandler.detailFor(status));
+        // `instance` là đường dẫn gốc gây lỗi, không phải "/error".
+        if (req.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) instanceof String uri && !uri.isEmpty()) {
+            try {
+                pd.setInstance(URI.create(uri));
+            } catch (IllegalArgumentException ignored) {
+                // URI gốc không hợp lệ: bỏ trống instance.
+            }
+        }
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(pd);
     }
 }

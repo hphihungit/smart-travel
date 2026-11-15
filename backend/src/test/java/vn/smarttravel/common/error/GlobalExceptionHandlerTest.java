@@ -80,10 +80,21 @@ class GlobalExceptionHandlerTest {
     void errorControllerReturnsProblemDetailWithCode() {
         var req = new MockHttpServletRequest();
         req.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 400);
+        req.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, "/api/v1/places/x");
         ResponseEntity<ProblemDetail> res = new ProblemErrorController().error(req);
         assertThat(res.getStatusCode().value()).isEqualTo(400);
+        assertThat(res.getBody().getInstance()).hasToString("/api/v1/places/x");
         assertThat(res.getHeaders().getContentType().toString()).isEqualTo("application/problem+json");
         assertThat(res.getBody().getProperties()).containsEntry("code", "VALIDATION_ERROR");
+
+        // URI gốc không tạo được java.net.URI → bỏ trống instance, không ném lỗi lồng trong /error.
+        var bad = new MockHttpServletRequest();
+        bad.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 400);
+        bad.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, "/x[y]");
+        ResponseEntity<ProblemDetail> badRes = new ProblemErrorController().error(bad);
+        assertThat(badRes.getStatusCode().value()).isEqualTo(400);
+        assertThat(badRes.getBody().getInstance()).isNull();
+        assertThat(badRes.getBody().getProperties()).containsEntry("code", "VALIDATION_ERROR");
 
         // Không có status → 500.
         ResponseEntity<ProblemDetail> none = new ProblemErrorController().error(new MockHttpServletRequest());
