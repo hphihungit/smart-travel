@@ -23,8 +23,8 @@ test('trang chủ tải được, không lỗi console', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('trang chủ không có phần tử tràn ngang ra ngoài màn hình', async ({ page }) => {
-  await page.goto('/')
+for (const path of ['/', '/search']) test(`${path} không có phần tử tràn ngang ra ngoài màn hình`, async ({ page }) => {
+  await page.goto(path)
   await page.waitForLoadState('networkidle')
   // Khung cha có overflow-hidden thì scrollWidth không lộ lỗi, nên đo từng phần tử nhìn thấy được.
   const overflowing = await page.evaluate(() =>

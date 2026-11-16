@@ -65,8 +65,9 @@ public class PlaceService {
         List<PlaceCard> similar = repo.similar(c.category(), base.areaId(), exclude, SIMILAR_LIMIT);
         return new PlaceDetail(
             c.id(), c.slug(), c.name(), c.category(), c.area(), c.imageUrl(),
-            c.avgRating(), c.reviewCount(), c.priceFrom(), c.tags(), c.indoor(), c.favorite(), c.wishlisted(),
-            row.address(), base.lat(), base.lng(), row.description(), row.avgVisitMinutes(),
+            c.avgRating(), c.reviewCount(), c.priceFrom(), c.tags(), c.avgVisitMinutes(),
+            c.indoor(), c.favorite(), c.wishlisted(),
+            row.address(), base.lat(), base.lng(), row.description(),
             gallery(c.imageUrl(), row.images()), row.highlights(), row.tips(),
             repo.prices(c.id()), hours, OpeningHours.isOpen(hours, LocalDateTime.now(clock)),
             nearby, similar);

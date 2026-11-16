@@ -88,6 +88,8 @@
     "description": "Bãi biển cát trắng dài, sóng vừa phải, nước trong; có nhiều quán ăn và dịch vụ thuê dù ghế dọc đường Võ Nguyên Giáp.",
     "avgVisitMinutes": 90, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "/images/places/bai-bien-my-khe.jpg",
+    "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
     "highlights": ["Tắm biển", "Ngắm bình minh trên biển", "Thể thao bãi biển"],
     "tips": ["Tắm ở khu có cứu hộ và cắm cờ an toàn", "Buổi sáng sớm và chiều muộn ít nắng gắt hơn"],
     "prices": [],

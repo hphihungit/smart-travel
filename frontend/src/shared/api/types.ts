@@ -5,3 +5,81 @@ export interface Area {
   lat: number
   lng: number
 }
+
+export interface Tag {
+  slug: string
+  name: string
+}
+
+export type Category = 'ATTRACTION' | 'FOOD' | 'CAFE' | 'HOTEL' | 'ACTIVITY' | 'SHOPPING'
+
+/** docs/API.md PlaceCard */
+export interface PlaceCard {
+  id: number
+  slug: string
+  name: string
+  category: Category
+  area: { slug: string; name: string }
+  imageUrl: string | null
+  avgRating: number
+  reviewCount: number
+  priceFrom: number | null
+  tags: string[]
+  avgVisitMinutes: number
+  indoor: boolean
+  favorite: boolean | null
+  wishlisted: boolean | null
+  /** Chỉ có trong danh sách `nearby` */
+  distanceKm?: number
+}
+
+export interface PriceItem {
+  type: 'TICKET_ADULT' | 'TICKET_CHILD' | 'MEAL_PER_PERSON' | 'ROOM_PER_NIGHT' | 'SERVICE'
+  label: string
+  minVnd: number
+  maxVnd: number
+  surveyedAt: string
+}
+
+/** dow: 1 = thứ Hai … 7 = Chủ nhật; thiếu ngày = đóng cửa */
+export interface OpeningHours {
+  dow: number
+  open: string
+  close: string
+}
+
+export interface PlaceDetail extends PlaceCard {
+  address: string | null
+  lat: number
+  lng: number
+  description: string | null
+  images: string[]
+  highlights: string[]
+  tips: string[]
+  prices: PriceItem[]
+  openingHours: OpeningHours[]
+  openNow: boolean
+  nearby: PlaceCard[]
+  similar: PlaceCard[]
+}
+
+export interface AutocompleteItem {
+  id: number
+  slug: string
+  name: string
+  area: { slug: string; name: string }
+}
+
+export interface Page<T> {
+  items: T[]
+  page: number
+  size: number
+  total: number
+}
+
+export interface PublicStats {
+  places: number
+  foodPlaces: number
+  categories: number
+  tags: number
+}

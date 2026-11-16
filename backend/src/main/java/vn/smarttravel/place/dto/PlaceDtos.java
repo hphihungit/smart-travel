@@ -17,7 +17,7 @@ public final class PlaceDtos {
      */
     public record PlaceCard(
         long id, String slug, String name, String category, AreaRef area, String imageUrl,
-        double avgRating, int reviewCount, Long priceFrom, List<String> tags,
+        double avgRating, int reviewCount, Long priceFrom, List<String> tags, int avgVisitMinutes,
         boolean indoor, Boolean favorite, Boolean wishlisted,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double distanceKm) {}
 
@@ -25,9 +25,9 @@ public final class PlaceDtos {
 
     public record PlaceDetail(
         long id, String slug, String name, String category, AreaRef area, String imageUrl,
-        double avgRating, int reviewCount, Long priceFrom, List<String> tags,
+        double avgRating, int reviewCount, Long priceFrom, List<String> tags, int avgVisitMinutes,
         boolean indoor, Boolean favorite, Boolean wishlisted,
-        String address, double lat, double lng, String description, int avgVisitMinutes,
+        String address, double lat, double lng, String description,
         List<String> images, List<String> highlights, List<String> tips,
         List<PriceDto> prices, List<OpeningHoursDto> openingHours, boolean openNow,
         List<PlaceCard> nearby, List<PlaceCard> similar) {}

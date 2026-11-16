@@ -73,6 +73,7 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.items[0].priceFrom").value(900000))
             .andExpect(jsonPath("$.items[0].tags", containsInAnyOrder("thien-nhien", "check-in", "gia-dinh")))
             .andExpect(jsonPath("$.items[0].indoor").value(false))
+            .andExpect(jsonPath("$.items[0].avgVisitMinutes").value(480))
             .andExpect(jsonPath("$.items[0].favorite").value(nullValue()))
             .andExpect(jsonPath("$.items[0].distanceKm").doesNotExist());
     }

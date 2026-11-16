@@ -38,7 +38,7 @@ public class PlaceRepository {
 
     private static final String CARD_COLUMNS = """
         p.id, p.slug, p.name, p.category, p.area_id, a.slug AS area_slug, a.name AS area_name, p.image_url,
-        p.avg_rating, p.review_count, p.lat, p.lng, p.indoor, %s AS price_from,
+        p.avg_rating, p.review_count, p.avg_visit_minutes, p.lat, p.lng, p.indoor, %s AS price_from,
         ARRAY(SELECT t.slug FROM place_tag pt JOIN tag t ON t.id = pt.tag_id
               WHERE pt.place_id = p.id ORDER BY t.slug) AS tags""".formatted(PRICE_FROM);
 
@@ -63,7 +63,7 @@ public class PlaceRepository {
     public record CardRow(PlaceCard card, long areaId, double lat, double lng) {}
 
     /** `images` là ảnh phụ (chưa gồm ảnh đại diện). */
-    public record DetailRow(CardRow base, String address, String description, int avgVisitMinutes,
+    public record DetailRow(CardRow base, String address, String description,
                             List<String> images, List<String> highlights, List<String> tips) {}
 
     // ---------- danh sách / tìm kiếm ----------
@@ -136,11 +136,11 @@ public class PlaceRepository {
     // ---------- chi tiết ----------
 
     public Optional<DetailRow> findBySlug(String slug) {
-        return jdbc.sql("SELECT " + CARD_COLUMNS + ", p.address, p.description, p.avg_visit_minutes,"
+        return jdbc.sql("SELECT " + CARD_COLUMNS + ", p.address, p.description,"
                 + " p.images, p.highlights, p.tips" + FROM_PUBLISHED + " AND p.slug = :slug")
             .param("slug", slug)
             .query((rs, i) -> new DetailRow(cardMapper(false).mapRow(rs, i),
-                rs.getString("address"), rs.getString("description"), rs.getInt("avg_visit_minutes"),
+                rs.getString("address"), rs.getString("description"),
                 textArray(rs, "images"), textArray(rs, "highlights"), textArray(rs, "tips")))
             .optional();
     }
@@ -224,7 +224,7 @@ public class PlaceRepository {
                 rs.getLong("id"), rs.getString("slug"), rs.getString("name"), rs.getString("category"),
                 new AreaRef(rs.getString("area_slug"), rs.getString("area_name")), rs.getString("image_url"),
                 rs.getDouble("avg_rating"), rs.getInt("review_count"), rs.getObject("price_from", Long.class),
-                textArray(rs, "tags"), rs.getBoolean("indoor"), null, null, distance);
+                textArray(rs, "tags"), rs.getInt("avg_visit_minutes"), rs.getBoolean("indoor"), null, null, distance);
             return new CardRow(card, rs.getLong("area_id"), rs.getDouble("lat"), rs.getDouble("lng"));
         };
     }
