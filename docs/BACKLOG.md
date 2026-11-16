@@ -56,4 +56,5 @@
 ## Để sau
 - Kiểm tra phía BE rằng mật khẩu gồm cả chữ và số (PRD US1.1). Hiện `AuthDtos` chỉ có `@Size(min = 8)`, nên FE chỉ ghi gợi ý "Tối thiểu 8 ký tự". Khi BE kiểm thêm thì cập nhật lại gợi ý ở FE. (ghi ngày 2026-11-14)
 - Endpoint 🔓 nhận Bearer tuỳ chọn (API.md): hiện gửi Bearer hỏng/hết hạn tới `/places` vẫn bị 401 (resource server chặn trước permitAll). FE tự refresh rồi gọi lại nên chạy được, nhưng cần xử lý khi làm `favorite` (D18). (ghi ngày 2026-11-15)
-- `GET /places` chưa hỗ trợ `favoritesOnly` (cần bảng yêu thích, D18) và `indoor` (cần cột V4, D5): hiện trả 400 "Chưa hỗ trợ" thay vì bỏ qua; khi làm thì bỏ chặn trong `PlaceService.toQuery`. `images/highlights/tips` đang trả `[]`/ảnh đại diện. (ghi ngày 2026-11-15)
+- `GET /places` chưa hỗ trợ `favoritesOnly` (cần bảng yêu thích, D18): hiện trả 400 "Chưa hỗ trợ" thay vì bỏ qua; khi làm thì bỏ chặn trong `PlaceService.toQuery`. (ghi ngày 2026-11-15; `indoor`, `images/highlights/tips` đã làm ở D5)
+- Ảnh địa điểm: 8/15 địa điểm chưa có ảnh; 7 ảnh hiện có là ảnh minh hoạ từ Figma. Cần ảnh thật có giấy phép khi nâng seed lên ~60 địa điểm (D18). (ghi ngày 2026-11-16)

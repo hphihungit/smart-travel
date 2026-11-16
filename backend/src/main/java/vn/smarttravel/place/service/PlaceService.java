@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -62,14 +63,21 @@ public class PlaceService {
         List<Long> exclude = new ArrayList<>(nearby.stream().map(PlaceCard::id).toList());
         exclude.add(c.id());
         List<PlaceCard> similar = repo.similar(c.category(), base.areaId(), exclude, SIMILAR_LIMIT);
-        List<String> images = c.imageUrl() == null ? List.of() : List.of(c.imageUrl());
         return new PlaceDetail(
             c.id(), c.slug(), c.name(), c.category(), c.area(), c.imageUrl(),
             c.avgRating(), c.reviewCount(), c.priceFrom(), c.tags(), c.indoor(), c.favorite(), c.wishlisted(),
             row.address(), base.lat(), base.lng(), row.description(), row.avgVisitMinutes(),
-            images, List.of(), List.of(),
+            gallery(c.imageUrl(), row.images()), row.highlights(), row.tips(),
             repo.prices(c.id()), hours, OpeningHours.isOpen(hours, LocalDateTime.now(clock)),
             nearby, similar);
+    }
+
+    /** Gallery = ảnh đại diện (nếu có) rồi tới ảnh phụ, bỏ trùng, giữ thứ tự. */
+    static List<String> gallery(String imageUrl, List<String> images) {
+        var all = new LinkedHashSet<String>();
+        if (imageUrl != null) all.add(imageUrl);
+        all.addAll(images);
+        return List.copyOf(all);
     }
 
     public List<AutocompleteItem> autocomplete(String rawQ) {
@@ -89,7 +97,6 @@ public class PlaceService {
         checkText("tags", p.tags());
         // Giới hạn độ dài tính trên chuỗi người dùng gõ, không tính phần alias mở rộng.
         if (p.q() != null && p.q().strip().length() > MAX_Q_LENGTH) throw invalid("q", "Tối đa " + MAX_Q_LENGTH + " ký tự");
-        if (p.indoor() != null) throw invalid("indoor", "Chưa hỗ trợ (cần dữ liệu trong nhà/ngoài trời, D5)");
         if (p.favoritesOnly() != null) throw invalid("favoritesOnly", "Chưa hỗ trợ (cần danh sách yêu thích, D18)");
         String q = SearchText.normalize(p.q());
         String category = blankToNull(p.category());
@@ -111,7 +118,7 @@ public class PlaceService {
             default -> throw invalid("sort", "Chỉ nhận relevance, rating, price, price_desc");
         };
         return new PlaceQuery(q, category, blankToNull(p.area()), tags, p.priceMax(), p.ratingMin(),
-            sort, p.page(), p.size());
+            p.indoor(), sort, p.page(), p.size());
     }
 
     /** Chặn ký tự điều khiển (vd NUL): PostgreSQL không nhận 0x00 trong text, để lọt xuống sẽ thành lỗi 500. */

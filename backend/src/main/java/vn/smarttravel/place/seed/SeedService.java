@@ -92,14 +92,18 @@ public class SeedService {
     private void upsertPlace(SeedData.PlaceSeed p) {
         long id = jdbc.sql("""
                 INSERT INTO place (slug, name, category, area_id, address, lat, lng, description,
-                                   avg_visit_minutes, price_level, image_url, image_credit, status)
+                                   avg_visit_minutes, price_level, image_url, image_credit, status,
+                                   indoor, images, highlights, tips)
                 VALUES (:slug, :name, :category, (SELECT id FROM area WHERE slug = :area), :address, :lat, :lng,
-                        :description, :visit, :level, :imageUrl, :imageCredit, 'PUBLISHED')
+                        :description, :visit, :level, :imageUrl, :imageCredit, 'PUBLISHED',
+                        :indoor, :images, :highlights, :tips)
                 ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category,
                     area_id = EXCLUDED.area_id, address = EXCLUDED.address, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
                     description = EXCLUDED.description, avg_visit_minutes = EXCLUDED.avg_visit_minutes,
                     price_level = EXCLUDED.price_level, image_url = EXCLUDED.image_url,
-                    image_credit = EXCLUDED.image_credit, status = 'PUBLISHED', updated_at = now()
+                    image_credit = EXCLUDED.image_credit, status = 'PUBLISHED',
+                    indoor = EXCLUDED.indoor, images = EXCLUDED.images, highlights = EXCLUDED.highlights,
+                    tips = EXCLUDED.tips, updated_at = now()
                 RETURNING id""")
             .param("slug", p.slug()).param("name", p.name()).param("category", p.category())
             .param("area", p.area())
@@ -109,6 +113,10 @@ public class SeedService {
             .param("visit", p.avgVisitMinutes()).param("level", p.priceLevel())
             .param("imageUrl", p.imageUrl(), Types.VARCHAR)
             .param("imageCredit", p.imageCredit(), Types.VARCHAR)
+            .param("indoor", p.isIndoor())
+            .param("images", p.imagesOrEmpty().toArray(String[]::new))
+            .param("highlights", p.highlightsOrEmpty().toArray(String[]::new))
+            .param("tips", p.tipsOrEmpty().toArray(String[]::new))
             .query(Long.class).single();
 
         // Bảng con được thay mới hoàn toàn để seed là nguồn sự thật.

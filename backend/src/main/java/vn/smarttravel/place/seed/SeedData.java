@@ -29,5 +29,27 @@ public record SeedData(List<AreaSeed> areas, List<TagSeed> tags, List<PlaceSeed>
         String imageUrl,
         String imageCredit,
         List<PriceSeed> prices,
-        HoursSeed hours) {}
+        HoursSeed hours,
+        // V4 (D5), đều tuỳ chọn: thiếu = ngoài trời / không có.
+        Boolean indoor,
+        List<String> images,
+        List<String> highlights,
+        List<String> tips) {
+
+        public boolean isIndoor() {
+            return Boolean.TRUE.equals(indoor);
+        }
+
+        public List<String> imagesOrEmpty() {
+            return images == null ? List.of() : images;
+        }
+
+        public List<String> highlightsOrEmpty() {
+            return highlights == null ? List.of() : highlights;
+        }
+
+        public List<String> tipsOrEmpty() {
+            return tips == null ? List.of() : tips;
+        }
+    }
 }

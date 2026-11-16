@@ -135,7 +135,7 @@ class SeedServiceIT {
         SeedData good = seed.read();
         var bad = new SeedData(good.areas(), good.tags(), java.util.List.of(
             new SeedData.PlaceSeed("loi", "Lỗi", "ATTRACTION", "khong-co", java.util.List.of(), null, 0, 0, null,
-                60, 1, null, null, java.util.List.of(), null)));
+                60, 1, null, null, java.util.List.of(), null, null, null, null, null)));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> seed.load(bad))
             .isInstanceOf(IllegalStateException.class);

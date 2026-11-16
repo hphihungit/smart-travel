@@ -58,7 +58,38 @@ class SeedValidatorTest {
                                   double lat, double lng, int visit, int level, List<PriceSeed> prices,
                                   HoursSeed hours) {
         return new PlaceSeed(slug, p.name(), category, area, tags, p.address(), lat, lng, p.description(),
-            visit, level, p.imageUrl(), p.imageCredit(), prices, hours);
+            visit, level, p.imageUrl(), p.imageCredit(), prices, hours,
+            p.indoor(), p.images(), p.highlights(), p.tips());
+    }
+
+    private static PlaceSeed withV4(PlaceSeed p, String imageUrl, List<String> images,
+                                    List<String> highlights, List<String> tips) {
+        return new PlaceSeed(p.slug(), p.name(), p.category(), p.area(), p.tags(), p.address(), p.lat(), p.lng(),
+            p.description(), p.avgVisitMinutes(), p.priceLevel(), imageUrl, p.imageCredit(), p.prices(), p.hours(),
+            p.indoor(), images, highlights, tips);
+    }
+
+    @Test
+    void v4FieldsAreOptional() {
+        SeedData d = withPlace(p -> withV4(p, null, null, null, null));
+        assertThat(SeedValidator.collect(d)).isEmpty();
+    }
+
+    @Test
+    void rejectsBadImageUrls() {
+        SeedData d = withPlace(p -> withV4(p, "javascript:alert(1)", List.of("http://x.vn/a.jpg"), null, null));
+        assertThat(SeedValidator.collect(d))
+            .anyMatch(s -> s.contains("imageUrl"))
+            .anyMatch(s -> s.contains("images"));
+    }
+
+    @Test
+    void rejectsBlankOrTooManyHighlightsAndTips() {
+        SeedData d = withPlace(p -> withV4(p, p.imageUrl(), null, List.of(" "),
+            java.util.Collections.nCopies(SeedValidator.MAX_LIST_ITEMS + 1, "Mẹo")));
+        assertThat(SeedValidator.collect(d))
+            .anyMatch(s -> s.contains("highlights") && s.contains("rỗng"))
+            .anyMatch(s -> s.contains("tips") && s.contains("tối đa"));
     }
 
     @Test

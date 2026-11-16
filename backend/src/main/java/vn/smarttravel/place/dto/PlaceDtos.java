@@ -13,8 +13,7 @@ public final class PlaceDtos {
     public record AreaRef(String slug, String name) {}
 
     /**
-     * `indoor` luôn false và `favorite`/`wishlisted` luôn null cho tới khi có migration V4 (D5) và
-     * bảng yêu thích (D18). `distanceKm` chỉ có trong danh sách `nearby`.
+     * `favorite`/`wishlisted` luôn null cho tới khi có bảng yêu thích (D18). `distanceKm` chỉ có trong danh sách `nearby`.
      */
     public record PlaceCard(
         long id, String slug, String name, String category, AreaRef area, String imageUrl,

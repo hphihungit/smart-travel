@@ -22,6 +22,9 @@ public final class SeedValidator {
     private static final Set<String> PRICE_TYPES =
         Set.of("TICKET_ADULT", "TICKET_CHILD", "MEAL_PER_PERSON", "ROOM_PER_NIGHT", "SERVICE");
 
+    /** Giới hạn cho highlights/tips (mỗi danh sách) và độ dài mỗi dòng; số ảnh phụ tối đa. */
+    static final int MAX_LIST_ITEMS = 6, MAX_ITEM_LENGTH = 200, MAX_IMAGES = 10;
+
     private SeedValidator() {}
 
     /** Ném IllegalStateException liệt kê tất cả lỗi nếu có. */
@@ -81,8 +84,29 @@ public final class SeedValidator {
                 for (var pr : p.prices()) price(e, w, pr);
             }
             if (p.hours() != null) hours(e, w, p.hours());
+            if (p.imageUrl() != null && !imageUrl(p.imageUrl())) e.add(w + ": imageUrl không hợp lệ: " + p.imageUrl());
+            if (p.imagesOrEmpty().size() > MAX_IMAGES) e.add(w + ": images tối đa " + MAX_IMAGES);
+            for (String url : p.imagesOrEmpty()) {
+                if (!imageUrl(url)) e.add(w + ": images có URL không hợp lệ: " + url);
+            }
+            textList(e, w, "highlights", p.highlightsOrEmpty());
+            textList(e, w, "tips", p.tipsOrEmpty());
         }
         return e;
+    }
+
+    /** Đường dẫn tương đối của site (/images/...) hoặc https; chặn http, `//host`, `javascript:`... */
+    private static boolean imageUrl(String url) {
+        return url != null && ((url.startsWith("/") && !url.startsWith("//")) || url.startsWith("https://"))
+            && url.length() <= 500 && url.chars().noneMatch(Character::isWhitespace);
+    }
+
+    private static void textList(List<String> e, String w, String field, List<String> items) {
+        if (items.size() > MAX_LIST_ITEMS) e.add(w + ": " + field + " tối đa " + MAX_LIST_ITEMS + " dòng");
+        for (String s : items) {
+            if (blank(s)) e.add(w + ": " + field + " có dòng rỗng");
+            else if (s.length() > MAX_ITEM_LENGTH) e.add(w + ": " + field + " có dòng dài quá " + MAX_ITEM_LENGTH + " ký tự");
+        }
     }
 
     private static void price(List<String> e, String w, SeedData.PriceSeed pr) {

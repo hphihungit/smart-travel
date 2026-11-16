@@ -197,11 +197,39 @@ class PlaceControllerIT {
 
     @Test
     void unsupportedFiltersAreRejectedNotIgnored() throws Exception {
-        for (String field : new String[] {"indoor", "favoritesOnly"}) {
-            mvc.perform(get("/api/v1/places").param(field, "true"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value(field));
-        }
+        mvc.perform(get("/api/v1/places").param("favoritesOnly", "true"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors[0].field").value("favoritesOnly"));
+    }
+
+    @Test
+    void filtersByIndoor() throws Exception {
+        // Seed: bảo tàng, chợ, 2 quán ăn, quán cà phê, khách sạn là trong nhà.
+        mvc.perform(get("/api/v1/places").param("indoor", "true").param("size", "50"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.total").value(6))
+            .andExpect(jsonPath("$.items[*].indoor", everyItem(is(true))))
+            .andExpect(jsonPath("$.items[*].slug", hasItems("bao-tang-dieu-khac-cham", "cho-han")));
+        mvc.perform(get("/api/v1/places").param("indoor", "false").param("size", "50"))
+            .andExpect(jsonPath("$.total").value(9))
+            .andExpect(jsonPath("$.items[*].indoor", everyItem(is(false))));
+        mvc.perform(get("/api/v1/places").param("indoor", "maybe"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    // ---------- stats ----------
+
+    @Test
+    void publicStatsCountPublishedData() throws Exception {
+        // Một địa điểm DRAFT không được đếm. Chỉ gọi một lần: kết quả được cache 10 phút trong context dùng chung.
+        jdbc.sql("UPDATE place SET status = 'DRAFT' WHERE slug = 'banh-xeo-ba-duong'").update();
+        mvc.perform(get("/api/v1/stats/public"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.places").value(14))
+            .andExpect(jsonPath("$.foodPlaces").value(2))  // mi-quang (FOOD) + ca-phe-cong (CAFE)
+            .andExpect(jsonPath("$.categories").value(6))
+            .andExpect(jsonPath("$.tags").value(12));
     }
 
     // ---------- detail ----------
@@ -225,9 +253,20 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.openingHours[0].open").value("07:00"))
             .andExpect(jsonPath("$.openingHours[0].close").value("17:30"))
             .andExpect(jsonPath("$.openNow").value(false))
-            .andExpect(jsonPath("$.images", hasSize(0)))
-            .andExpect(jsonPath("$.highlights", hasSize(0)))
-            .andExpect(jsonPath("$.tips", hasSize(0)));
+            .andExpect(jsonPath("$.indoor").value(false))
+            .andExpect(jsonPath("$.imageUrl").value("/images/places/ngu-hanh-son.jpg"))
+            // Ảnh đầu của gallery là ảnh đại diện
+            .andExpect(jsonPath("$.images[0]").value("/images/places/ngu-hanh-son.jpg"))
+            .andExpect(jsonPath("$.highlights", hasSize(greaterThanOrEqualTo(2))))
+            .andExpect(jsonPath("$.highlights[0]").isString())
+            .andExpect(jsonPath("$.tips", hasSize(greaterThanOrEqualTo(2))));
+    }
+
+    @Test
+    void detailWithoutImageHasEmptyGallery() throws Exception {
+        mvc.perform(get("/api/v1/places/thanh-dia-my-son"))
+            .andExpect(jsonPath("$.imageUrl").value(nullValue()))
+            .andExpect(jsonPath("$.images", hasSize(0)));
     }
 
     @Test
