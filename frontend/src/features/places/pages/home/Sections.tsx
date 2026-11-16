@@ -96,7 +96,8 @@ export function PlannerPreviewSection() {
   const p = t.planner
   return (
     <section className="container-page mt-24">
-      <div className="grid gap-10 overflow-hidden rounded-card bg-navy p-8 md:p-12 lg:grid-cols-[5fr_6fr]">
+      {/* grid-cols-1 (= minmax(0,1fr)): không có nó cột tự rộng theo min-content của dòng truncate → tràn ngang ở mobile */}
+      <div className="grid grid-cols-1 gap-10 overflow-hidden rounded-card bg-navy p-8 md:p-12 lg:grid-cols-[5fr_6fr]">
         <div>
           <SectionHeading eyebrow={p.eyebrow} title={p.title} light />
           <p className="mt-4 text-base leading-6 text-cloud/75">{p.body}</p>

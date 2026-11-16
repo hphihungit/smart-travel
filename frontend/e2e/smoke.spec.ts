@@ -23,6 +23,22 @@ test('trang chủ tải được, không lỗi console', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('trang chủ không có phần tử tràn ngang ra ngoài màn hình', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  // Khung cha có overflow-hidden thì scrollWidth không lộ lỗi, nên đo từng phần tử nhìn thấy được.
+  const overflowing = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((e) => {
+        const r = e.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && (r.right > innerWidth + 1 || r.left < -1)
+      })
+      .slice(0, 5)
+      .map((e) => `${e.tagName} "${(e.textContent ?? '').trim().slice(0, 40)}"`),
+  )
+  expect(overflowing).toEqual([])
+})
+
 test('route không tồn tại hiện trang 404', async ({ page }) => {
   await page.goto('/khong-ton-tai')
   await expect(page.getByText('404').first()).toBeVisible()
