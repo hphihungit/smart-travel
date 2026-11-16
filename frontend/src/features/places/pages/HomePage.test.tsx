@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi as vitest } from 'vitest'
@@ -24,7 +25,9 @@ function renderHome(refresh: Response = json(401, {})) {
       ],
     },
   ])
-  render(<RouterProvider router={router} />)
+  // Các khối dữ liệu dùng React Query (app thật bọc QueryClientProvider ở main.tsx)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>)
 }
 
 describe('HomePage', () => {

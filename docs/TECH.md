@@ -112,6 +112,8 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
 - **Engine**: `spendLevel` → hạng khách sạn và khoảng giá quán ăn (bổ sung bảng trong PARAMS khi làm D8). Item `FREE` và item có `startLocked=true` được giữ nguyên giờ; recompute chỉ tính travelMinutes, tổng tiền và cảnh báo (`TIME_OVERLAP`, `OUTSIDE_OPENING_HOURS`, `RAIN_OUTDOOR`).
 - **Copilot / gợi ý** (`ai/` + `itinerary/`): action → thao tác tất định trong Java (REDUCE_COST: thay mục đắt nhất bằng ứng viên rẻ hơn cùng slot; RAIN: thay mục `indoor=false` bằng `indoor=true`; ADD/SWAP: chọn theo điểm của engine; OPTIMIZE_ROUTE: sắp lại theo láng giềng gần nhất). `message` tự do → LLM chỉ trả về một `action` trong danh sách (JSON), không trả số. Test: với profile `ai-fake`, đầu ra không chứa số do LLM sinh.
 - **FE**: kéo thả dùng `@dnd-kit/core` + `@dnd-kit/sortable` (có hỗ trợ bàn phím); vẫn giữ nút ↑↓⇄✕.
+- **Bản đồ (D5)**: bản đồ nhỏ ở `/places/:slug` là iframe nhúng OpenStreetMap (`openstreetmap.org/export/embed.html`, có marker), không thêm thư viện. "Chỉ đường" mở Google Maps (`/maps/dir/?api=1&destination=lat,lng`), "Mở bản đồ" mở OSM. Khi cần bản đồ tương tác (form admin bấm chọn toạ độ) mới cân nhắc Leaflet.
+- **Bộ lọc `/search` (D5)**: nằm trên URL (`q, category, area, tags, priceMax, ratingMin, sort, page` 1-based; `days` chỉ chuyển sang planner); giá trị lạ bị bỏ qua thay vì báo lỗi. Planner nhận `?days=N&places=slug,slug` (lịch trình mẫu) — D7+ phải đọc đúng hai tham số này.
 
 ---
 

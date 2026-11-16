@@ -14,6 +14,7 @@ import star from '@/assets/figma/icons/star.svg'
 import walletWhite from '@/assets/figma/icons/wallet-white.svg'
 import zap from '@/assets/figma/icons/zap.svg'
 import { useAuth } from '@/features/auth/AuthContext'
+import { usePublicStats } from '@/features/places/api'
 import { vi } from '@/shared/i18n/vi'
 
 const t = vi.home
@@ -133,9 +134,13 @@ export function PlannerPreviewSection() {
 
 const WHY_ICONS = [zap, walletWhite, languages, cloudSun]
 
-/** "Vì sao chọn chúng tôi". Dòng số liệu thống kê trong Figma chờ API /stats/public (D5) nên chưa hiển thị. */
+/** "Vì sao chọn chúng tôi" + dòng số liệu thật từ GET /stats/public (PRD 1.3: không ghi số giả định). */
 export function WhySection() {
   const w = t.why
+  const { data: stats } = usePublicStats()
+  const figures = stats
+    ? [[stats.places, w.stats.places], [stats.foodPlaces, w.stats.foodPlaces], [stats.tags, w.stats.tags], [stats.categories, w.stats.categories]] as const
+    : null
   return (
     <section className="mt-24 bg-ocean-soft py-20">
       <div className="container-page">
@@ -151,6 +156,17 @@ export function WhySection() {
             </div>
           ))}
         </div>
+        {/* Không có số liệu (API lỗi) thì ẩn cả dòng thay vì hiện số đoán */}
+        {figures && (
+          <dl className="mt-12 grid grid-cols-2 gap-6 lg:grid-cols-4">
+            {figures.map(([n, label]) => (
+              <div key={label} className="flex flex-col-reverse items-center text-center">
+                <dt className="text-sm leading-5 text-muted-foreground">{label}</dt>
+                <dd className="text-3xl leading-9 font-extrabold text-primary">{n.toLocaleString('vi-VN')}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
     </section>
   )

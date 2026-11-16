@@ -5,6 +5,7 @@ import { AuthProvider } from '@/features/auth/AuthContext'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { HomePage } from '@/features/places/pages/HomePage'
+import { PlaceDetailPage } from '@/features/places/pages/PlaceDetailPage'
 import { SearchPage } from '@/features/places/pages/SearchPage'
 
 function Root() {
@@ -24,6 +25,7 @@ export const routes = [
         children: [
           { path: '/', element: <HomePage /> },
           { path: '/search', element: <SearchPage /> },
+          { path: '/places/:slug', element: <PlaceDetailPage /> },
           // Trang auth nằm trong Layout (có header/footer) theo Figma 10a/10b
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },
