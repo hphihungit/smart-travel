@@ -39,6 +39,31 @@ test('trang chủ không có phần tử tràn ngang ra ngoài màn hình', asyn
   expect(overflowing).toEqual([])
 })
 
+for (const width of [320, 360, 412]) {
+  test(`header ${width}px: không tràn, "Đăng ký" một dòng, "Đăng nhập" ở menu ☰`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const header = page.locator('header').first()
+    const register = header.getByRole('link', { name: 'Đăng ký' })
+    await expect(register).toBeVisible()
+
+    // Một dòng chữ: line-height 20px + padding 2×10px
+    expect((await register.boundingBox())!.height).toBeLessThanOrEqual(44)
+    const right = await header.evaluate((h) =>
+      Math.max(...[...h.querySelectorAll('*')].map((e) => e.getBoundingClientRect().right)))
+    expect(right).toBeLessThanOrEqual(width)
+
+    // Dưới 640px "Đăng nhập" không nằm trên thanh header mà trong menu
+    const login = header.locator('a[href="/login"]')
+    await expect(login).toHaveCount(1)
+    await expect(login).toBeHidden()
+    await header.getByRole('button', { name: 'Mở menu' }).click()
+    const menuLogin = header.getByRole('link', { name: 'Đăng nhập' })
+    await expect(menuLogin).toBeVisible()
+    expect((await menuLogin.boundingBox())!.height).toBeLessThanOrEqual(40)
+  })
+}
+
 test('route không tồn tại hiện trang 404', async ({ page }) => {
   await page.goto('/khong-ton-tai')
   await expect(page.getByText('404').first()).toBeVisible()

@@ -59,7 +59,7 @@ export function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur-[8px]">
         <div className="container-page flex h-16 items-center justify-between gap-4">
-          <Logo />
+          <Logo compact />
           <nav className="hidden items-center gap-1 lg:flex">
             {mainLinks.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={link}>{l.label}</NavLink>
@@ -98,14 +98,15 @@ export function Layout() {
             )}
             {ready && !user && (
               <>
-                <Link to="/login" state={authState} className="flex items-center gap-1.5 px-2 text-sm leading-5 font-medium transition hover:text-primary">
+                {/* Dưới sm không đủ chỗ: "Đăng nhập" chuyển vào menu ☰, header chỉ giữ nút Đăng ký */}
+                <Link to="/login" state={authState} className="hidden shrink-0 items-center gap-1.5 px-2 text-sm leading-5 font-medium whitespace-nowrap transition hover:text-primary sm:flex">
                   <img src={userIcon} alt="" aria-hidden className="h-4 w-4" />
                   {vi.nav.login}
                 </Link>
                 <Link
                   to="/register"
                   state={authState}
-                  className="rounded-full bg-sunset px-5 py-2.5 text-sm leading-5 font-semibold text-sunset-foreground shadow-btn transition hover:brightness-105"
+                  className="shrink-0 rounded-full bg-sunset px-3.5 py-2.5 text-sm leading-5 font-semibold whitespace-nowrap text-sunset-foreground shadow-btn transition hover:brightness-105 sm:px-5"
                 >
                   {vi.nav.register}
                 </Link>
@@ -129,6 +130,12 @@ export function Layout() {
             {[...mainLinks, ...moreLinks].map((l) => (
               <NavLink key={l.to} to={l.to} end={'end' in l ? l.end : undefined} className={link}>{l.label}</NavLink>
             ))}
+            {ready && !user && (
+              <Link to="/login" state={authState} className="flex items-center gap-1.5 border-t px-3 py-2 text-sm leading-5 font-medium transition hover:text-primary sm:hidden">
+                <img src={userIcon} alt="" aria-hidden className="h-4 w-4" />
+                {vi.nav.login}
+              </Link>
+            )}
           </nav>
         )}
         {logoutError && (
