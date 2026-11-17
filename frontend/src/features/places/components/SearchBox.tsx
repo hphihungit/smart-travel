@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import searchIcon from '@/assets/figma/icons/search-explore.svg'
 import pinIcon from '@/assets/figma/icons/map-pin-small.svg'
 import { useAutocomplete } from '@/features/places/api'
-import { parseFilters, replaceControlChars } from '@/features/places/searchParams'
+import { MAX_Q_LENGTH, parseFilters, replaceControlChars } from '@/features/places/searchParams'
 import { vi } from '@/shared/i18n/vi'
 
 const t = vi.search
@@ -112,7 +112,7 @@ export function SearchBox({ initial, onSubmit }: { initial: string; onSubmit: (q
           aria-autocomplete="list"
           aria-activedescendant={show && active >= 0 ? `${listId}-${active}` : undefined}
           value={q}
-          maxLength={100}
+          maxLength={MAX_Q_LENGTH}
           onChange={(e) => {
             setQ(e.target.value)
             setOpen(true)

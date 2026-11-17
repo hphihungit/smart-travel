@@ -41,6 +41,36 @@ const clean = (v: string | null): string | null => (v == null || CONTROL.test(v)
 // eslint-disable-next-line no-control-regex
 export const replaceControlChars = (s: string): string => s.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ')
 
+/** Độ dài tối đa của `q`, tính theo đơn vị UTF-16 như BE (`String.length()`) và `maxLength` của input. */
+export const MAX_Q_LENGTH = 100
+
+const segmenter =
+  typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null
+
+/** Lặp lười (dừng sớm được) theo ký tự hiển thị; trình duyệt cũ: theo code point. */
+function* graphemes(s: string): Generator<string> {
+  if (!segmenter) {
+    yield* s
+    return
+  }
+  for (const { segment } of segmenter.segment(s)) yield segment
+}
+
+/**
+ * Cắt tới `max` đơn vị UTF-16 (emoji = 2 đơn vị), không cắt đôi một ký tự hiển thị
+ * (emoji ghép ZWJ, chữ + dấu tổ hợp); trình duyệt không có `Intl.Segmenter` thì cắt theo code point.
+ */
+export function truncateUtf16(s: string, max: number): string {
+  let out = ''
+  for (const ch of graphemes(s)) {
+    if (out.length + ch.length > max) break
+    out += ch
+  }
+  return out
+}
+
 /** Đọc bộ lọc từ URL; giá trị lạ bị bỏ qua (link cũ/gõ tay không làm trang lỗi). */
 export function parseFilters(params: URLSearchParams): SearchFilters {
   const category = params.get('category')?.toUpperCase() as Category | undefined
@@ -49,8 +79,8 @@ export function parseFilters(params: URLSearchParams): SearchFilters {
   const page = positiveInt(params.get('page'), MAX_PAGE)
   return {
     // q: ký tự điều khiển thành dấu cách (vd tab từ ô tìm kiếm trang chủ) thay vì bỏ cả từ khoá; BE nhận được
-    // Cắt 100 ký tự (theo code point, không cắt đôi emoji) RỒI mới trim, để không còn dấu cách ở cuối
-    q: [...replaceControlChars(params.get('q') ?? '').trimStart()].slice(0, 100).join('').trimEnd(),
+    // Cắt 100 đơn vị UTF-16 (như BE, không cắt đôi emoji) RỒI mới trim, để không còn dấu cách ở cuối
+    q: truncateUtf16(replaceControlChars(params.get('q') ?? '').trimStart(), MAX_Q_LENGTH).trimEnd(),
     category: category && CATEGORIES.includes(category) ? category : null,
     area: clean(params.get('area')) || null,
     tags: [...new Set((params.get('tags') ?? '').split(',').map((s) => s.trim()).filter((s) => s && clean(s)))],

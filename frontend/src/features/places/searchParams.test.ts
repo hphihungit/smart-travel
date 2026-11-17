@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
-  EMPTY_FILTERS, MAX_PAGE, MAX_PRICE, parseFilters, replaceControlChars, toApiQuery, toSearchParams,
+  EMPTY_FILTERS, MAX_PAGE, MAX_PRICE, MAX_Q_LENGTH, parseFilters, replaceControlChars, toApiQuery, toSearchParams,
+  truncateUtf16,
 } from '@/features/places/searchParams'
 
 const parse = (s: string) => parseFilters(new URLSearchParams(s))
@@ -25,10 +26,45 @@ describe('searchParams', () => {
     expect(replaceControlChars('a\tb\u0000\u0007c')).toBe('a b c')
   })
 
-  it('q: cắt 100 ký tự rồi mới bỏ khoảng trắng ở đầu/cuối, không cắt đôi emoji', () => {
+  it('q: cắt 100 đơn vị UTF-16 rồi mới bỏ khoảng trắng ở đầu/cuối, không cắt đôi emoji', () => {
     expect(parse(`q=${'x'.repeat(99)}%20y`).q).toBe('x'.repeat(99))
+    // BE đếm đơn vị UTF-16 (String.length()): emoji = 2 đơn vị → tối đa 50 emoji
     const emoji = String.fromCodePoint(0x1f600)
-    expect(parse(`q=${encodeURIComponent(emoji.repeat(101))}`).q).toBe(emoji.repeat(100))
+    expect(parse(`q=${encodeURIComponent(emoji.repeat(50))}`).q).toBe(emoji.repeat(50))
+    expect(parse(`q=${encodeURIComponent(emoji.repeat(51))}`).q).toBe(emoji.repeat(50))
+    // 99 đơn vị + emoji (2 đơn vị) vượt 100 → bỏ cả emoji, không để nửa cặp surrogate
+    expect(parse(`q=${'x'.repeat(99)}${encodeURIComponent(emoji)}`).q).toBe('x'.repeat(99))
+  })
+
+  it('q: không cắt đôi ký tự hiển thị (emoji ghép ZWJ, chữ + dấu tổ hợp)', () => {
+    const family = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}' // 8 đơn vị UTF-16
+    expect(truncateUtf16('x'.repeat(97) + family, 100)).toBe('x'.repeat(97))
+    expect(truncateUtf16('x'.repeat(92) + family, 100)).toBe('x'.repeat(92) + family)
+    expect(truncateUtf16('a'.repeat(99) + 'e\u0301', 100)).toBe('a'.repeat(99))
+  })
+
+  it('trình duyệt không có Intl.Segmenter: cắt theo code point, vẫn ≤ 100 đơn vị và không để nửa cặp surrogate', async () => {
+    vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined })
+    vi.resetModules()
+    try {
+      const m = await import('./searchParams')
+      const family = String.fromCodePoint(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467)
+      // Không có Segmenter: giữ 👨 + ZWJ (đủ 100 đơn vị), khác nhánh Segmenter (bỏ cả cụm)
+      expect(m.truncateUtf16('x'.repeat(97) + family, 100)).toBe('x'.repeat(97) + family.slice(0, 3))
+      expect(m.truncateUtf16('x'.repeat(99) + String.fromCodePoint(0x1f600), 100)).toBe('x'.repeat(99))
+    } finally {
+      vi.unstubAllGlobals()
+      vi.resetModules()
+    }
+  })
+
+  it('q gửi BE (toApiQuery) luôn ≤ 100 đơn vị UTF-16, kể cả có khoảng trắng Unicode ở đầu', () => {
+    const emoji = String.fromCodePoint(0x1f600)
+    for (const raw of [emoji.repeat(51), '\u00a0'.repeat(5) + 'x'.repeat(100), '\u3000'.repeat(3) + 'y'.repeat(100)]) {
+      const sent = new URLSearchParams(toApiQuery(parse(`q=${encodeURIComponent(raw)}`))).get('q')!
+      expect(sent.length).toBeLessThanOrEqual(MAX_Q_LENGTH)
+      expect(sent.length).toBeGreaterThan(90)
+    }
   })
 
   it('bỏ area/tags có ký tự điều khiển và số vượt giới hạn (BE sẽ trả 400)', () => {

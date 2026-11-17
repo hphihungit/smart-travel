@@ -9,7 +9,7 @@ import mapPin from '@/assets/figma/icons/map-pin.svg'
 import searchWhite from '@/assets/figma/icons/search-white.svg'
 import sparkles from '@/assets/figma/icons/sparkles-hero.svg'
 import walletIcon from '@/assets/figma/icons/wallet.svg'
-import { replaceControlChars } from '@/features/places/searchParams'
+import { MAX_Q_LENGTH, replaceControlChars } from '@/features/places/searchParams'
 import { vi } from '@/shared/i18n/vi'
 
 const vnd = new Intl.NumberFormat('vi-VN')
@@ -92,6 +92,7 @@ export function HeroSearch() {
           <SearchField icon={mapPin} label={t.search.destination}>
             <input
               value={q}
+              maxLength={MAX_Q_LENGTH}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.search.destinationPlaceholder}
               className="h-5 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
