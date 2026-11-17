@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import hero from '@/assets/hero.jpg'
 import chevronSort from '@/assets/figma/icons/chevron-sort.svg'
@@ -117,11 +117,18 @@ export function SearchPage() {
   // Đổi bộ lọc thì về trang 1; đổi trang thì cuộn lên đầu danh sách.
   function update(patch: Partial<SearchFilters>) {
     const next = { ...f, page: 1, ...patch }
-    setParams(toSearchParams(next, params))
+    // Đổi bộ lọc/trang không phải sang trang mới: giữ vị trí cuộn (ScrollRestoration), trang thì tự cuộn tới danh sách
+    setParams(toSearchParams(next, params), { preventScrollReset: true })
     if ('page' in patch) document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0
+
+  // Link cũ / gõ tay ?page=9 khi chỉ có 2 trang: về trang 1 (replace) thay vì báo "không tìm thấy".
+  const pageOutOfRange = !!data && !isPlaceholderData && data.total > 0 && data.items.length === 0 && f.page > 1
+  useEffect(() => {
+    if (pageOutOfRange) setParams(toSearchParams({ ...f, page: 1 }, params), { replace: true, preventScrollReset: true })
+  }, [pageOutOfRange, f, params, setParams])
 
   return (
     <div>
@@ -149,7 +156,7 @@ export function SearchPage() {
               {t.filters}
             </h2>
             <div className="flex items-center gap-4">
-              <button type="button" onClick={() => setParams(toSearchParams({ ...EMPTY_FILTERS, q: f.q }, params))}
+              <button type="button" onClick={() => setParams(toSearchParams({ ...EMPTY_FILTERS, q: f.q }, params), { preventScrollReset: true })}
                 className="text-xs leading-4 font-semibold text-primary hover:underline">{t.reset}</button>
               <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}
                 className="text-xs leading-4 font-semibold text-primary lg:hidden">
@@ -188,12 +195,12 @@ export function SearchPage() {
               <p className="text-muted-foreground">{t.error}</p>
               <button type="button" onClick={() => void refetch()} className="mt-4 font-semibold text-primary hover:underline">{t.retry}</button>
             </div>
-          ) : data && data.items.length === 0 ? (
+          ) : data && data.total === 0 ? (
             <div className="mt-6 rounded-3xl border p-10 text-center">
               <p className="text-lg font-semibold">{t.emptyTitle}</p>
               <p className="mt-2 text-sm text-muted-foreground">{t.emptyBody}</p>
               {(hasFilters(f) || f.q) && (
-                <button type="button" onClick={() => setParams(toSearchParams(EMPTY_FILTERS, params))}
+                <button type="button" onClick={() => setParams(toSearchParams(EMPTY_FILTERS, params), { preventScrollReset: true })}
                   className="mt-5 rounded-full border px-5 py-2 text-sm font-semibold hover:border-primary hover:text-primary">
                   {t.clearFilters}
                 </button>
@@ -201,7 +208,8 @@ export function SearchPage() {
             </div>
           ) : (
             <div className={`mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3 ${isPlaceholderData ? 'opacity-60' : ''}`}>
-              {data
+              {/* Còn kết quả nhưng trang này rỗng (?page vượt, đang chuyển về trang 1) → khung chờ thay vì lưới trống */}
+              {data && data.items.length > 0
                 ? data.items.map((p) => <PlaceCardView key={p.id} place={p} tagNames={tagNames} />)
                 : Array.from({ length: 6 }, (_, i) => (
                     <div key={i} className="h-[380px] animate-pulse rounded-3xl bg-muted" aria-hidden />

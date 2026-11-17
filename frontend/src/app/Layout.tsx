@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigation, type Location } from 'react-router-dom'
 import chevronDown from '@/assets/figma/icons/chevron-down-nav.svg'
 import userIcon from '@/assets/figma/icons/user.svg'
 import { Dropdown, dropdownItem } from '@/components/site/Dropdown'
@@ -24,6 +24,18 @@ const moreLinks = [
   { to: '/pricing', label: vi.nav.pricing },
 ]
 
+/**
+ * Key vị trí cuộn cho ScrollRestoration (đặt ở mức module để không đăng ký lại mỗi lần render):
+ * - Mục history do router tạo: theo `location.key` → điều hướng mới lên đầu, Back/Forward về đúng chỗ cũ.
+ *   Không khoá theo pathname vì router khôi phục vị trí đã lưu cho cả điều hướng mới (đã tái hiện).
+ * - Mục đầu tiên của mỗi lần tải cứng (gõ URL, bookmark, F5) luôn có key "default" dùng chung → theo URL, để F5 về
+ *   đúng chỗ nhưng tải cứng sang URL khác không nhận vị trí của trang trước (đã tái hiện: 108/5602 thay vì 0).
+ * Đổi bộ lọc trên /search dùng preventScrollReset để giữ vị trí.
+ */
+function scrollKey(location: Location): string {
+  return location.key === 'default' ? location.pathname + location.search : location.key
+}
+
 export function Layout() {
   const { user, ready, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -32,6 +44,8 @@ export function Layout() {
   // Không dùng `location.key`: Back khôi phục đúng key cũ (đã kiểm chứng) nên menu/lỗi sẽ hiện lại.
   // Đặt lại state ngay trong lúc render (mẫu "adjusting state when a prop changes"), không cần effect.
   const location = useLocation()
+  // Điều hướng đang chờ route loader (vd /places/:slug, tối đa 1,5 s): hiện thanh tiến trình để link không như bị hỏng
+  const navigating = useNavigation().state !== 'idle'
   const [lastLocation, setLastLocation] = useState(location)
   if (lastLocation !== location) {
     setLastLocation(location)
@@ -57,6 +71,13 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      {navigating && (
+        // Hiện sau 150 ms (nav-progress-show) để điều hướng nhanh không chớp; tắt chuyển động khi giảm chuyển động
+        <div role="progressbar" aria-label="Đang tải trang"
+          className="fixed inset-x-0 top-0 z-[60] h-0.5 animate-[nav-progress-show_0s_150ms_forwards] overflow-hidden bg-primary/20 opacity-0">
+          <div className="h-full w-1/3 animate-[nav-progress_1s_ease-in-out_infinite] bg-primary motion-reduce:w-full motion-reduce:animate-none" />
+        </div>
+      )}
       <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur-[8px]">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Logo compact />
@@ -143,6 +164,7 @@ export function Layout() {
         )}
       </header>
       <main className="flex-1">
+        <ScrollRestoration getKey={scrollKey} />
         <Outlet />
       </main>
       <Footer />

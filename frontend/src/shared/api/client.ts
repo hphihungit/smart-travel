@@ -33,7 +33,7 @@ export interface AuthResponse {
 
 // `retry`: gọi lại sau khi đã có phiên mới. Khi đó Authorization do caller tự truyền (token cũ, đã bị 401)
 // phải bị thay bằng Bearer hiện tại, nếu không lần gọi lại vẫn 401.
-async function raw(path: string, init?: RequestInit, retry = false): Promise<Response> {
+async function raw(path: string, init?: RequestInit, retry = false, timeoutMs?: number): Promise<Response> {
   // Không gửi Bearer tới /auth/*: BE (resource server) trả 401 nếu token đính kèm đã hết hạn,
   // kể cả với endpoint permitAll (login/register/refresh/logout). Các endpoint này không cần token.
   const token = path.startsWith('/auth/') ? null : tokenStore.get()
@@ -48,7 +48,27 @@ async function raw(path: string, init?: RequestInit, retry = false): Promise<Res
   // Chỉ mặc định JSON cho body chuỗi; FormData/Blob/URLSearchParams để trình duyệt tự đặt Content-Type (kèm boundary).
   if (typeof init?.body === 'string' && !('content-type' in extra)) headers['Content-Type'] = 'application/json'
   if (token && !('authorization' in extra)) headers.Authorization = `Bearer ${token}`
-  return fetch(`${BASE}${path}`, { ...init, credentials: 'include', headers: { ...headers, ...extra } })
+  return fetch(`${BASE}${path}`, {
+    ...init,
+    credentials: 'include',
+    headers: { ...headers, ...extra },
+    signal: withTimeout(init?.signal, timeoutMs),
+  })
+}
+
+/** Tín hiệu hết giờ tạo mới cho TỪNG lần fetch (kể cả lần gọi lại sau refresh), gộp với signal của caller nếu có. */
+function withTimeout(signal: AbortSignal | null | undefined, timeoutMs?: number): AbortSignal | null | undefined {
+  if (!timeoutMs) return signal
+  const timeout = AbortSignal.timeout(timeoutMs)
+  if (!signal) return timeout
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout])
+  // Trình duyệt cũ không có AbortSignal.any: tự gộp, không bỏ mất tín hiệu huỷ của caller
+  const merged = new AbortController()
+  for (const s of [signal, timeout]) {
+    if (s.aborted) merged.abort(s.reason)
+    else s.addEventListener('abort', () => merged.abort(s.reason), { once: true })
+  }
+  return merged.signal
 }
 
 async function toError(res: Response): Promise<ApiError> {
@@ -122,20 +142,26 @@ export const setRefreshedHandler = (fn: (user: AuthUser) => void) => {
   onRefreshed = fn
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export interface ApiOptions {
+  /** Hết giờ cho mỗi lần fetch (ms); mặc định không giới hạn. */
+  timeoutMs?: number
+}
+
+export async function api<T>(path: string, init?: RequestInit, opts?: ApiOptions): Promise<T> {
   const usedToken = tokenStore.get()
-  let res = await raw(path, init)
+  const t = opts?.timeoutMs
+  let res = await raw(path, init, false, t)
   // 401 khi đang có token: refresh một lần rồi gọi lại. Bỏ qua các endpoint /auth/*.
   if (res.status === 401 && !path.startsWith('/auth/') && usedToken) {
     const current = tokenStore.get()
     if (current && current !== usedToken) {
       // Một request khác đã refresh xong: dùng token mới, không xoay vòng thêm lần nữa.
-      res = await raw(path, init, true)
+      res = await raw(path, init, true, t)
     } else {
       const session = await refreshSession()
       const now = tokenStore.get()
       // Có phiên mới (từ refresh này, hoặc người dùng vừa đăng nhập trong lúc chờ) thì gọi lại với token hiện tại.
-      if (session || (now && now !== usedToken)) res = await raw(path, init, true)
+      if (session || (now && now !== usedToken)) res = await raw(path, init, true, t)
       else if (!now) onSessionExpired()
     }
   }

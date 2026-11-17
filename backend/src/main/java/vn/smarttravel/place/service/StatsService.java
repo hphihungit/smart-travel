@@ -27,6 +27,11 @@ public class StatsService {
         return cache.get(Boolean.TRUE, k -> load());
     }
 
+    /** Bỏ số liệu đã cache (dữ liệu địa điểm vừa đổi: seed, form admin, test). */
+    public void invalidate() {
+        cache.invalidateAll();
+    }
+
     private PublicStats load() {
         return jdbc.sql("""
                 SELECT count(*)                                              AS places,

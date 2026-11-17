@@ -72,3 +72,13 @@
   text-transform: uppercase;
   color: var(--color-turquoise);
 }
+
+/* Thanh tiến trình khi điều hướng chờ route loader (Layout) */
+@keyframes nav-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+/* Thanh chỉ hiện nếu điều hướng kéo dài quá animation-delay (Layout: 150 ms) */
+@keyframes nav-progress-show {
+  to { opacity: 1; }
+}

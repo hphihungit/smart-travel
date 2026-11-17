@@ -13,14 +13,15 @@ import ticketIcon from '@/assets/figma/icons/ticket.svg'
 import timerIcon from '@/assets/figma/icons/timer.svg'
 import { usePlace, useTags } from '@/features/places/api'
 import { PlaceCardView } from '@/features/places/components/PlaceCardView'
-import { PlaceImage } from '@/features/places/components/PlaceImage'
+import { Gallery } from '@/features/places/components/Gallery'
+import { PlaceDetailSkeleton } from '@/features/places/components/PlaceDetailSkeleton'
 import { PlaceTile } from '@/features/places/components/PlaceTile'
 import {
   directionsLink, hoursRows, hoursSummary, osmEmbedUrl, osmLink, priceRange, surveyedLabel, todayDow,
 } from '@/features/places/placeDetail'
 import { ApiError } from '@/shared/api/client'
 import type { PlaceDetail } from '@/shared/api/types'
-import { formatPriceFrom, formatRating, formatVisit } from '@/shared/format'
+import { NO_PRICE, formatPriceFrom, formatRating, formatVisit } from '@/shared/format'
 import { vi } from '@/shared/i18n/vi'
 
 const t = vi.place
@@ -34,30 +35,6 @@ function Section({ title, icon, children }: { title: string; icon?: string; chil
       </h2>
       <div className="mt-4">{children}</div>
     </section>
-  )
-}
-
-function Gallery({ place }: { place: PlaceDetail }) {
-  const [active, setActive] = useState(0)
-  const images = place.images
-  const main = images[active] ?? null
-  const thumbs = images.slice(0, 4)
-  return (
-    <div className={`mt-6 grid gap-3 ${thumbs.length > 1 ? 'lg:grid-cols-[2fr_1fr]' : ''}`}>
-      <PlaceImage src={main} name={place.name} category={place.category}
-        className="aspect-[16/10] w-full rounded-card object-cover lg:aspect-auto lg:h-[508px]" />
-      {thumbs.length > 1 && (
-        <div className="grid grid-cols-4 gap-3 lg:grid-cols-2 lg:grid-rows-2" role="group" aria-label={t.gallery}>
-          {thumbs.map((src, i) => (
-            <button key={src} type="button" onClick={() => setActive(i)} aria-label={t.showImage(i + 1)}
-              aria-pressed={i === active}
-              className={`overflow-hidden rounded-3xl border-2 transition ${i === active ? 'border-primary' : 'border-transparent hover:opacity-90'}`}>
-              <img src={src} alt="" className="aspect-square h-full w-full object-cover lg:aspect-auto" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -111,7 +88,7 @@ function PriceSidebar({ place, today }: { place: PlaceDetail; today: number }) {
     // Màn hẹp (1 cột): đưa thẻ giá lên ngay sau gallery thay vì cuối trang
     <aside className="order-first self-start rounded-card border bg-background p-6 shadow-pop lg:sticky lg:top-24 lg:order-none">
       <p className="text-sm leading-5 text-muted-foreground">{t.estimate}</p>
-      <p className="text-3xl leading-9 font-extrabold text-primary">{formatPriceFrom(place.priceFrom)}</p>
+      <p className="text-3xl leading-9 font-extrabold text-primary">{formatPriceFrom(place.priceFrom, place.tags) ?? NO_PRICE}</p>
       {place.prices.length > 0 && (
         <p className="mt-1 text-xs leading-4 text-muted-foreground">
           {place.prices.map((p) => `${p.label} ${priceRange(p)}`).join(' · ')}
@@ -186,15 +163,15 @@ function Detail({ place }: { place: PlaceDetail }) {
         </div>
       </div>
 
-      <Gallery place={place} />
+      <Gallery images={place.images} name={place.name} category={place.category} />
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
-          {place.description && (
+          {(place.description || place.tags.length > 0) && (
             <Section title={t.about}>
-              <p className="text-base leading-[26px] text-muted-foreground">{place.description}</p>
+              {place.description && <p className="mb-4 text-base leading-[26px] text-muted-foreground">{place.description}</p>}
               {place.tags.length > 0 && (
-                <ul className="mt-4 flex flex-wrap gap-2">
+                <ul className="flex flex-wrap gap-2">
                   {place.tags.map((s) => (
                     <li key={s}>
                       <Link to={`/search?tags=${encodeURIComponent(s)}`}
@@ -333,14 +310,7 @@ export function PlaceDetailPage() {
   const { slug = '' } = useParams()
   const { data, error, isPending, refetch } = usePlace(slug)
   if (error instanceof ApiError && error.problem.status === 404) return <NotFoundPage />
-  if (isPending) {
-    return (
-      <div className="container-page pt-8" aria-busy="true">
-        <div className="h-10 w-2/3 animate-pulse rounded-full bg-muted" />
-        <div className="mt-6 h-[400px] animate-pulse rounded-card bg-muted" />
-      </div>
-    )
-  }
+  if (isPending) return <PlaceDetailSkeleton />
   if (!data) {
     return (
       <div className="container-page py-20 text-center">

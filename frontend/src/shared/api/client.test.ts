@@ -173,6 +173,43 @@ describe('api client', () => {
     expect(calls[1]?.contentType).toBe('application/json')
   })
 
+  it('timeoutMs: mỗi lần fetch có tín hiệu hết giờ riêng (lần gọi lại sau refresh không dùng chung tín hiệu cũ)', async () => {
+    tokenStore.set('old')
+    const signals: (AbortSignal | null | undefined)[] = []
+    vitest.stubGlobal('fetch', vitest.fn((url: string, init?: RequestInit) => {
+      signals.push(url.endsWith('/auth/refresh') ? null : init?.signal)
+      if (url.endsWith('/auth/refresh')) return Promise.resolve(json(200, { accessToken: 'new', user }))
+      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization
+      return Promise.resolve(auth === 'Bearer new' ? json(200, { ok: 1 }) : json(401, {}))
+    }))
+    await expect(api('/places/x', undefined, { timeoutMs: 8000 })).resolves.toEqual({ ok: 1 })
+    const [first, , retry] = signals
+    expect(first).toBeInstanceOf(AbortSignal)
+    expect(retry).toBeInstanceOf(AbortSignal)
+    expect(retry).not.toBe(first)
+  })
+
+  it('timeoutMs + signal của caller khi trình duyệt không có AbortSignal.any: huỷ từ caller vẫn có hiệu lực', async () => {
+    const original = AbortSignal.any
+    // Giả lập trình duyệt cũ
+    Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true, writable: true })
+    try {
+      let seen: AbortSignal | null | undefined
+      vitest.stubGlobal('fetch', vitest.fn((_url: string, init?: RequestInit) => {
+        seen = init?.signal
+        return new Promise<Response>(() => {})
+      }))
+      const caller = new AbortController()
+      void api('/places/x', { signal: caller.signal }, { timeoutMs: 8000 }).catch(() => {})
+      await Promise.resolve()
+      expect(seen?.aborted).toBe(false)
+      caller.abort()
+      expect(seen?.aborted).toBe(true)
+    } finally {
+      Object.defineProperty(AbortSignal, 'any', { value: original, configurable: true, writable: true })
+    }
+  })
+
   it('401 thì refresh rồi gọi lại bằng token mới và báo user mới', async () => {
     tokenStore.set('old')
     const refreshed = vitest.fn()

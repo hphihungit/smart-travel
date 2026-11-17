@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { forwardRef, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import dragon from '@/assets/dragon.jpg'
 import arrowRight from '@/assets/figma/icons/arrow-right.svg'
@@ -15,7 +15,8 @@ import { usePlaces } from '@/features/places/api'
 import { PlaceCardView } from '@/features/places/components/PlaceCardView'
 import { PlaceImage } from '@/features/places/components/PlaceImage'
 import { PlaceTile } from '@/features/places/components/PlaceTile'
-import { formatPriceFrom } from '@/shared/format'
+import { NO_PRICE, formatPriceFrom } from '@/shared/format'
+import type { PlaceCard } from '@/shared/api/types'
 import { vi } from '@/shared/i18n/vi'
 
 const t = vi.home
@@ -72,15 +73,19 @@ function themeQuery(tags: readonly string[], size: number) {
   return `tags=${encodeURIComponent(tags.join(','))}&sort=rating&page=0&size=${size}`
 }
 
-/** Một ô chủ đề: số điểm đến lấy từ `total` của API (không đoán). */
-function ThemeTab({ theme, active, onSelect }: {
+/** Một ô chủ đề: số điểm đến lấy từ `total` của API (không đoán). Roving tabIndex: chỉ tab đang chọn nhận Tab. */
+const ThemeTab = forwardRef<HTMLButtonElement, {
   theme: (typeof t.themes.items)[number]
   active: boolean
+  id: string
+  panelId: string
   onSelect: () => void
-}) {
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void
+}>(function ThemeTab({ theme, active, id, panelId, onSelect, onKeyDown }, ref) {
   const { data } = usePlaces(themeQuery(theme.tags, 3))
   return (
-    <button type="button" role="tab" aria-selected={active} onClick={onSelect}
+    <button ref={ref} id={id} type="button" role="tab" aria-selected={active} aria-controls={panelId}
+      tabIndex={active ? 0 : -1} onClick={onSelect} onKeyDown={onKeyDown}
       className={`flex flex-col items-center gap-3 rounded-3xl border p-5 text-center transition ${
         active ? 'border-primary bg-primary text-white shadow-pop' : 'bg-background text-foreground hover:border-primary'}`}>
       <MaskIcon src={THEME_ICONS[theme.key]} className="h-7 w-7" />
@@ -88,24 +93,39 @@ function ThemeTab({ theme, active, onSelect }: {
       <span className="min-h-4 text-xs leading-4 opacity-70">{data ? t.themes.count(data.total) : ''}</span>
     </button>
   )
-}
+})
 
-/** "Bạn thích kiểu du lịch nào?": tab theo chủ đề (tag), hiện tối đa 3 thẻ. */
+/** "Bạn thích kiểu du lịch nào?": tab theo chủ đề (tag), hiện tối đa 3 thẻ. Mẫu ARIA tabs (←/→/Home/End). */
 export function ThemesSection() {
   const [active, setActive] = useState(0)
-  const theme = t.themes.items[active]
+  const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  const baseId = useId()
+  const items = t.themes.items
+  const theme = items[active]
   // Cùng queryKey với ThemeTab nên không gọi API lần nữa
   const { data } = usePlaces(themeQuery(theme.tags, 3))
+
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    const next = { ArrowRight: active + 1, ArrowLeft: active - 1, Home: 0, End: items.length - 1 }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    const i = (next + items.length) % items.length
+    setActive(i)
+    tabs.current[i]?.focus()
+  }
+
   return (
     <section className="mt-24 bg-ocean-soft py-20">
       <div className="container-page">
         <Heading eyebrow={t.themes.eyebrow} title={t.themes.title} body={t.themes.body} />
         <div role="tablist" aria-label={t.themes.title} className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {t.themes.items.map((th, i) => (
-            <ThemeTab key={th.key} theme={th} active={i === active} onSelect={() => setActive(i)} />
+          {items.map((th, i) => (
+            <ThemeTab key={th.key} ref={(el) => { tabs.current[i] = el }} theme={th} active={i === active}
+              id={`${baseId}-tab-${i}`} panelId={`${baseId}-panel`} onSelect={() => setActive(i)} onKeyDown={onKeyDown} />
           ))}
         </div>
-        <div role="tabpanel" aria-label={theme.label} className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div role="tabpanel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-tab-${active}`} tabIndex={0}
+          className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {data ? data.items.map((p) => <PlaceCardView key={p.id} place={p} />) : <Skeletons n={3} className="h-[380px]" />}
         </div>
         <Link to={`/search?tags=${encodeURIComponent(theme.tags.join(','))}`}
@@ -115,6 +135,13 @@ export function ThemesSection() {
       </div>
     </section>
   )
+}
+
+/** "Từ 40.000đ" / "Miễn phí" / "Chưa có giá" */
+function priceLine(p: PlaceCard): string {
+  const price = formatPriceFrom(p.priceFrom, p.tags)
+  if (!price) return NO_PRICE
+  return p.priceFrom ? `${vi.search.from} ${price}` : price
 }
 
 /** "Hương vị Đà Nẵng": địa điểm gắn tag ẩm thực, giá "từ" lấy từ dữ liệu. */
@@ -134,7 +161,7 @@ export function FoodSection() {
                     <Link to={`/places/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
                   </h3>
                   <p className="mt-1 text-sm leading-5 text-muted-foreground">{p.area.name}</p>
-                  <p className="mt-3 text-sm leading-5 font-bold text-primary">{vi.search.from} {formatPriceFrom(p.priceFrom)}</p>
+                  <p className="mt-3 text-sm leading-5 font-bold text-primary">{priceLine(p)}</p>
                 </div>
               </article>
             ))

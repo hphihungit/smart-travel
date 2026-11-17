@@ -22,24 +22,39 @@ export const CATEGORIES: Category[] = ['ATTRACTION', 'FOOD', 'CAFE', 'ACTIVITY',
 export const BUDGET_STEPS = [0, 50_000, 100_000, 200_000, 300_000, 500_000, 1_000_000, null] as const
 export const RATING_OPTIONS = [3, 4, 4.5] as const
 
-function positiveInt(v: string | null): number | null {
+/** Trần cho số trên URL: page × 12 phải nằm trong int của BE; giá trên 1 tỷ đồng coi như gõ nhầm. */
+export const MAX_PAGE = 10_000
+export const MAX_PRICE = 1_000_000_000
+
+function positiveInt(v: string | null, max: number): number | null {
   if (!v || !/^\d+$/.test(v)) return null
   const n = Number(v)
-  return Number.isSafeInteger(n) ? n : null
+  return n <= max ? n : null
 }
+
+// BE trả 400 với ký tự điều khiển (vd %00); bỏ cả giá trị thay vì để trang hiện lỗi.
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
+const clean = (v: string | null): string | null => (v == null || CONTROL.test(v) ? null : v)
+
+/** Thay ký tự điều khiển (vd tab dán vào ô tìm kiếm) bằng dấu cách. */
+// eslint-disable-next-line no-control-regex
+export const replaceControlChars = (s: string): string => s.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ')
 
 /** Đọc bộ lọc từ URL; giá trị lạ bị bỏ qua (link cũ/gõ tay không làm trang lỗi). */
 export function parseFilters(params: URLSearchParams): SearchFilters {
   const category = params.get('category')?.toUpperCase() as Category | undefined
   const sort = params.get('sort') as Sort | null
   const rating = Number(params.get('ratingMin'))
-  const page = positiveInt(params.get('page'))
+  const page = positiveInt(params.get('page'), MAX_PAGE)
   return {
-    q: (params.get('q') ?? '').trim().slice(0, 100),
+    // q: ký tự điều khiển thành dấu cách (vd tab từ ô tìm kiếm trang chủ) thay vì bỏ cả từ khoá; BE nhận được
+    // Cắt 100 ký tự (theo code point, không cắt đôi emoji) RỒI mới trim, để không còn dấu cách ở cuối
+    q: [...replaceControlChars(params.get('q') ?? '').trimStart()].slice(0, 100).join('').trimEnd(),
     category: category && CATEGORIES.includes(category) ? category : null,
-    area: params.get('area') || null,
-    tags: [...new Set((params.get('tags') ?? '').split(',').map((s) => s.trim()).filter(Boolean))],
-    priceMax: positiveInt(params.get('priceMax')),
+    area: clean(params.get('area')) || null,
+    tags: [...new Set((params.get('tags') ?? '').split(',').map((s) => s.trim()).filter((s) => s && clean(s)))],
+    priceMax: positiveInt(params.get('priceMax'), MAX_PRICE),
     ratingMin: params.has('ratingMin') && rating > 0 && rating <= 5 ? rating : null,
     sort: sort && SORTS.includes(sort) ? sort : 'relevance',
     page: page && page >= 1 ? page : 1,

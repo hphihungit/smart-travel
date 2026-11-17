@@ -242,6 +242,8 @@ export const vi = {
     copied: 'Đã sao chép liên kết',
     gallery: 'Ảnh địa điểm',
     showImage: (n: number) => `Xem ảnh ${n}`,
+    prevImage: 'Ảnh trước',
+    nextImage: 'Ảnh sau',
     about: 'Giới thiệu',
     highlights: 'Hoạt động nổi bật',
     tips: 'Mẹo du lịch',

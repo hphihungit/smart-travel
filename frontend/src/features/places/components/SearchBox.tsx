@@ -1,12 +1,16 @@
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import searchIcon from '@/assets/figma/icons/search-explore.svg'
 import pinIcon from '@/assets/figma/icons/map-pin-small.svg'
 import { useAutocomplete } from '@/features/places/api'
+import { parseFilters, replaceControlChars } from '@/features/places/searchParams'
 import { vi } from '@/shared/i18n/vi'
 
 const t = vi.search
 export const AUTOCOMPLETE_DEBOUNCE_MS = 250
+
+/** `q` sau đúng bước chuẩn hoá mà /search áp lên URL (parseFilters). */
+const normalizeQ = (raw: string) => parseFilters(new URLSearchParams([['q', raw]])).q
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value)
@@ -33,12 +37,35 @@ export function SearchBox({ initial, onSubmit }: { initial: string; onSubmit: (q
   const items = q.trim().length >= 2 && debounced === q ? (data ?? []) : []
   const show = open && items.length > 0
 
-  // Bộ lọc trên URL đổi từ nơi khác (Đặt lại, Back) → đồng bộ lại ô nhập.
-  const [lastInitial, setLastInitial] = useState(initial)
-  if (initial !== lastInitial) {
-    setLastInitial(initial)
-    setQ(initial)
-  }
+  // `q` trên URL đổi (Xoá bộ lọc, Back/Forward) → đồng bộ ô nhập, nhưng chỉ khi ô vẫn đang khớp giá trị URL trước đó
+  // (người dùng chưa gõ gì mới). Làm trong effect (lần render đã commit): điều hướng của React Router chạy trong
+  // startTransition, đồng bộ ngay lúc render từng ghi đè chữ vừa gõ (tái hiện 21/25 lần: "cau ro" → "hoi").
+  //
+  // Chạy sau MỌI lần commit (không mảng phụ thuộc): Enter rồi Back thật nhanh thì router có thể bỏ hẳn mục history vừa
+  // push, giá trị đã commit vẫn "hoi" → "hoi" (location.key cũng không đổi) nên effect theo deps không chạy (tái hiện
+  // 11/15 lần khi CPU chậm ×6, đã log xác nhận).
+  // `pending` = giá trị vừa submit mà router chưa commit. Trong lúc đó các lần commit còn mang `initial` cũ: nếu URL thật
+  // của trình duyệt vẫn là giá trị vừa gửi thì chờ (coi như cũ là chưa cập nhật, không phải đổi từ ngoài — nếu không sẽ
+  // đặt lại ô khi người dùng đang gõ: đã gặp "hoicau ro"); nếu URL đã khác (Back bỏ mục vừa push) thì coi như URL đã đi
+  // tới `pending` rồi quay lại, và đồng bộ bình thường.
+  const syncedInitial = useRef(initial)
+  const pending = useRef<string | null>(null)
+  // Không có deps là chủ ý (xem trên). Không lặp vô hạn: setQ chỉ chạy khi `initial` khác mốc, và mốc được cập nhật
+  // ngay trước đó nên lần commit kế tiếp dừng ở `initial === prev`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (pending.current != null) {
+      // Chuẩn hoá giống `initial` (parseFilters: lọc ký tự điều khiển, cắt 100) để so sánh được với nhau
+      const urlQ = parseFilters(new URLSearchParams(window.location.search)).q
+      if (urlQ === pending.current && initial !== pending.current) return
+      syncedInitial.current = pending.current
+      pending.current = null
+    }
+    const prev = syncedInitial.current
+    if (initial === prev) return
+    syncedInitial.current = initial
+    setQ((cur) => (cur.trim() === prev ? initial : cur))
+  })
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -47,7 +74,15 @@ export function SearchBox({ initial, onSubmit }: { initial: string; onSubmit: (q
       return
     }
     setOpen(false)
-    onSubmit(q.trim())
+    // URL sắp thành giá trị này; effect đồng bộ chờ tới khi router commit (hoặc phát hiện mục này bị Back bỏ qua).
+    // Gửi lại đúng giá trị URL đang có thì không có điều hướng nào để chờ.
+    // Ký tự điều khiển (vd tab) → dấu cách: nếu không parseFilters sẽ bỏ cả q (đã tái hiện: "ba\tna" ra cả 15 điểm)
+    // và ô hiện chữ khác với kết quả. So sánh trên giá trị đã chuẩn hoá để không kẹt chờ.
+    const text = replaceControlChars(q).trim()
+    if (text !== q) setQ(text)
+    const submitted = normalizeQ(text)
+    if (submitted !== initial) pending.current = submitted
+    onSubmit(text)
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -72,7 +107,8 @@ export function SearchBox({ initial, onSubmit }: { initial: string; onSubmit: (q
           role="combobox"
           aria-label={t.searchLabel}
           aria-expanded={show}
-          aria-controls={listId}
+          // Chỉ trỏ tới listbox khi nó đang render (tránh tham chiếu id không tồn tại)
+          aria-controls={show ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={show && active >= 0 ? `${listId}-${active}` : undefined}
           value={q}

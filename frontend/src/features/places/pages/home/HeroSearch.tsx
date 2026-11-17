@@ -9,6 +9,7 @@ import mapPin from '@/assets/figma/icons/map-pin.svg'
 import searchWhite from '@/assets/figma/icons/search-white.svg'
 import sparkles from '@/assets/figma/icons/sparkles-hero.svg'
 import walletIcon from '@/assets/figma/icons/wallet.svg'
+import { replaceControlChars } from '@/features/places/searchParams'
 import { vi } from '@/shared/i18n/vi'
 
 const vnd = new Intl.NumberFormat('vi-VN')
@@ -53,7 +54,9 @@ export function HeroSearch() {
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     const params = new URLSearchParams()
-    if (q.trim()) params.set('q', q.trim())
+    // Ký tự điều khiển (vd tab dán vào) thành dấu cách cho URL gọn; /search cũng tự xử lý nếu URL vẫn còn
+    const text = replaceControlChars(q).trim()
+    if (text) params.set('q', text)
     if (category) params.set('category', category)
     // `days` không lọc kết quả (GET /places không có tham số này); /search chỉ chuyển nó sang planner để điền sẵn.
     if (days) params.set('days', days)

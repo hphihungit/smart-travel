@@ -84,21 +84,17 @@ public final class SeedValidator {
                 for (var pr : p.prices()) price(e, w, pr);
             }
             if (p.hours() != null) hours(e, w, p.hours());
-            if (p.imageUrl() != null && !imageUrl(p.imageUrl())) e.add(w + ": imageUrl không hợp lệ: " + p.imageUrl());
+            if (p.imageUrl() != null && !PlaceRules.isSafeImageUrl(p.imageUrl())) {
+                e.add(w + ": imageUrl không hợp lệ: " + p.imageUrl());
+            }
             if (p.imagesOrEmpty().size() > MAX_IMAGES) e.add(w + ": images tối đa " + MAX_IMAGES);
             for (String url : p.imagesOrEmpty()) {
-                if (!imageUrl(url)) e.add(w + ": images có URL không hợp lệ: " + url);
+                if (!PlaceRules.isSafeImageUrl(url)) e.add(w + ": images có URL không hợp lệ: " + url);
             }
             textList(e, w, "highlights", p.highlightsOrEmpty());
             textList(e, w, "tips", p.tipsOrEmpty());
         }
         return e;
-    }
-
-    /** Đường dẫn tương đối của site (/images/...) hoặc https; chặn http, `//host`, `javascript:`... */
-    private static boolean imageUrl(String url) {
-        return url != null && ((url.startsWith("/") && !url.startsWith("//")) || url.startsWith("https://"))
-            && url.length() <= 500 && url.chars().noneMatch(Character::isWhitespace);
     }
 
     private static void textList(List<String> e, String w, String field, List<String> items) {

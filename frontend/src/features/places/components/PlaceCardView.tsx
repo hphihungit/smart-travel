@@ -4,7 +4,7 @@ import pinIcon from '@/assets/figma/icons/map-pin-small.svg'
 import starIcon from '@/assets/figma/icons/star-small.svg'
 import { PlaceImage } from '@/features/places/components/PlaceImage'
 import type { PlaceCard } from '@/shared/api/types'
-import { formatPriceFrom, formatRating, formatVisit } from '@/shared/format'
+import { NO_PRICE, formatPriceFrom, formatRating, formatVisit } from '@/shared/format'
 import { vi } from '@/shared/i18n/vi'
 
 const t = vi.search
@@ -12,6 +12,7 @@ const t = vi.search
 /** Thẻ địa điểm theo Figma "02 · Khám phá". `tagNames` để hiện tên chủ đề thay cho slug. */
 export function PlaceCardView({ place, tagNames }: { place: PlaceCard; tagNames?: Map<string, string> }) {
   const rating = formatRating(place.avgRating, place.reviewCount)
+  const price = formatPriceFrom(place.priceFrom, place.tags)
   const topics = place.tags.map((s) => tagNames?.get(s) ?? s).join(' · ')
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-3xl border bg-background shadow-soft transition hover:-translate-y-0.5 hover:shadow-card">
@@ -50,8 +51,11 @@ export function PlaceCardView({ place, tagNames }: { place: PlaceCard; tagNames?
         {topics && <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">{topics}</p>}
         <div className="mt-auto flex items-end justify-between pt-4">
           <p>
-            <span className="block text-xs leading-4 text-muted-foreground">{t.from}</span>
-            <span className="block text-base leading-6 font-bold text-primary">{formatPriceFrom(place.priceFrom)}</span>
+            {/* "Từ" chỉ khi có giá > 0; giữ chiều cao dòng để các thẻ thẳng hàng */}
+            <span className="block min-h-4 text-xs leading-4 text-muted-foreground">{place.priceFrom ? t.from : ''}</span>
+            {price
+              ? <span className="block text-base leading-6 font-bold text-primary">{price}</span>
+              : <span className="block text-sm leading-6 text-muted-foreground">{NO_PRICE}</span>}
           </p>
           <span className="text-xs leading-4 text-muted-foreground">{formatVisit(place.avgVisitMinutes)}</span>
         </div>

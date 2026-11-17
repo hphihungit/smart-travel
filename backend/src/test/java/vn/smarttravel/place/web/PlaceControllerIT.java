@@ -20,6 +20,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +32,7 @@ class PlaceControllerIT {
     @Autowired MockMvc mvc;
     @Autowired SeedService seed;
     @Autowired JdbcClient jdbc;
+    @Autowired vn.smarttravel.place.service.StatsService stats;
 
     // Clock cố định (FixedClockTestConfiguration): thứ Hai 2026-11-16 06:00 giờ VN →
     // Ngũ Hành Sơn (07:00–17:30) chưa mở, Cầu Rồng (00:00–23:59) đang mở.
@@ -38,6 +40,8 @@ class PlaceControllerIT {
     @BeforeEach
     void load() {
         seed.load();
+        // Context test dùng chung: cache 10 phút của /stats/public không được mang kết quả từ test khác sang
+        stats.invalidate();
     }
 
     @AfterEach
@@ -223,10 +227,12 @@ class PlaceControllerIT {
 
     @Test
     void publicStatsCountPublishedData() throws Exception {
-        // Một địa điểm DRAFT không được đếm. Chỉ gọi một lần: kết quả được cache 10 phút trong context dùng chung.
+        // Một địa điểm DRAFT không được đếm.
         jdbc.sql("UPDATE place SET status = 'DRAFT' WHERE slug = 'banh-xeo-ba-duong'").update();
         mvc.perform(get("/api/v1/stats/public"))
             .andExpect(status().isOk())
+            // Header của controller phải thắng mặc định no-cache của Spring Security
+            .andExpect(header().string("Cache-Control", "max-age=600, public"))
             .andExpect(jsonPath("$.places").value(14))
             .andExpect(jsonPath("$.foodPlaces").value(2))  // mi-quang (FOOD) + ca-phe-cong (CAFE)
             .andExpect(jsonPath("$.categories").value(6))

@@ -25,7 +25,9 @@ test('trang chủ tải được, không lỗi console', async ({ page }) => {
 
 for (const path of ['/', '/search', '/places/ngu-hanh-son']) test(`${path} không có phần tử tràn ngang ra ngoài màn hình`, async ({ page }) => {
   await page.goto(path)
-  await page.waitForLoadState('networkidle')
+  // Không dùng networkidle: trang chi tiết có iframe OpenStreetMap (mạng ngoài) làm test chậm/chập chờn
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await page.waitForTimeout(500)
   // Khung cha có overflow-hidden thì scrollWidth không lộ lỗi, nên đo từng phần tử nhìn thấy được.
   const overflowing = await page.evaluate(() =>
     [...document.querySelectorAll('body *')]
@@ -86,4 +88,19 @@ test('đăng nhập, tải lại vẫn giữ phiên, rồi đăng xuất', async
   await userMenu.click()
   await page.getByRole('menuitem', { name: 'Đăng xuất' }).or(page.getByRole('button', { name: 'Đăng xuất' })).click()
   await expect(userMenu).toBeHidden()
+})
+
+// Fix "scrollKey" (Layout.tsx): mục đầu của mỗi lần tải cứng có key "default" dùng chung → trang khác không được
+// nhận vị trí cuộn của trang trước. Bỏ getKey thì ca này đỏ.
+test('tải cứng sang URL khác trong cùng tab thì bắt đầu ở đầu trang', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('heading', { name: 'Câu chuyện từ Đà Nẵng' }).scrollIntoViewIfNeeded()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(2000)
+  await page.goto('/places/cau-rong')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(50)
+  // Kiểm lại sau mốc ổn định (quá thời gian chờ tối đa của route loader 1,5 s): khôi phục vị trí muộn cũng phải bị bắt
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(50)
 })

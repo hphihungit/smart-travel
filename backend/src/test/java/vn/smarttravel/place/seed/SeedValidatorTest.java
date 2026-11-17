@@ -84,6 +84,18 @@ class SeedValidatorTest {
     }
 
     @Test
+    void imageUrlRules() {
+        // Trình duyệt hiểu "/\host" và "//host" là URL tới host khác
+        for (String bad : List.of("/\\evil.com/a.jpg", "//evil.com/a.jpg", "/images/../x.jpg", "/images/a b.jpg",
+                "http://x.vn/a.jpg", "javascript:alert(1)", "/uploads/a.jpg", "https://x.vn/a\\b.jpg", "https:///a.jpg")) {
+            assertThat(vn.smarttravel.place.domain.PlaceRules.isSafeImageUrl(bad)).as(bad).isFalse();
+        }
+        for (String ok : List.of("/images/places/ba-na-hills.jpg", "https://cdn.example.com/p/1.webp")) {
+            assertThat(vn.smarttravel.place.domain.PlaceRules.isSafeImageUrl(ok)).as(ok).isTrue();
+        }
+    }
+
+    @Test
     void rejectsBlankOrTooManyHighlightsAndTips() {
         SeedData d = withPlace(p -> withV4(p, p.imageUrl(), null, List.of(" "),
             java.util.Collections.nCopies(SeedValidator.MAX_LIST_ITEMS + 1, "Mẹo")));

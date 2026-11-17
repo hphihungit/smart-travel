@@ -5,10 +5,17 @@ export function formatVnd(n: number): string {
   return `${vndFormat.format(n)}đ`
 }
 
-/** Giá "từ" trên thẻ: null hoặc 0 = miễn phí / chưa có giá. */
-export function formatPriceFrom(priceFrom: number | null): string {
-  return priceFrom ? formatVnd(priceFrom) : 'Miễn phí'
+/**
+ * Giá "từ" trên thẻ. Chỉ ghi "Miễn phí" khi có căn cứ (giá = 0 hoặc tag `mien-phi`); không có dữ liệu giá thì null
+ * (thẻ hiện "Chưa có giá"), không tự khẳng định là miễn phí.
+ */
+export function formatPriceFrom(priceFrom: number | null, tags: readonly string[] = []): string | null {
+  if (priceFrom) return formatVnd(priceFrom)
+  if (priceFrom === 0 || tags.includes('mien-phi')) return 'Miễn phí'
+  return null
 }
+
+export const NO_PRICE = 'Chưa có giá'
 
 /** Thời lượng tham quan trên thẻ: "45 phút", "1,5 giờ", "Nửa ngày", "Cả ngày". */
 export function formatVisit(minutes: number): string {

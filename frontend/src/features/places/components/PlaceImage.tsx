@@ -9,8 +9,9 @@ export function PlaceImage({ src, name, category, className }: {
   category: Category
   className?: string
 }) {
-  const [failed, setFailed] = useState(false)
-  if (!src || failed) {
+  // Lưu src đã lỗi thay vì cờ true/false: đổi sang ảnh khác (gallery) thì tự hiện lại ảnh mới
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (!src || failedSrc === src) {
     return (
       <div role="img" aria-label={name}
         className={`grid place-items-center bg-gradient-ocean text-sm font-semibold text-primary-foreground/90 ${className ?? ''}`}>
@@ -18,5 +19,5 @@ export function PlaceImage({ src, name, category, className }: {
       </div>
     )
   }
-  return <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} className={className} />
+  return <img src={src} alt={name} loading="lazy" onError={() => setFailedSrc(src)} className={className} />
 }
