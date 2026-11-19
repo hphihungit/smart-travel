@@ -14,12 +14,22 @@ spring:
   threads:
     virtual:
       enabled: true
+  # FormContentFilter chạy trước Security và đọc hết body form của PUT/PATCH/DELETE không giới hạn (OOM khi chưa
+  # đăng nhập). App không có endpoint nhận form PUT. Trần body: RequestSizeConfig.
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
 
 server:
   port: 8080
   # Mặc định không tin X-Forwarded-For (tránh giả IP để né rate limit).
   # Chạy sau reverse proxy (nginx) thì đặt FORWARD_HEADERS_STRATEGY=native, khi đó chỉ proxy nội bộ được tin.
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  tomcat:
+    # Form POST: Tomcat tự đọc body (getParameterMap, không qua stream đếm byte của RequestSizeConfig), kể cả chunked.
+    # Cùng trần 64 KB với RequestSizeConfig.MAX_BODY_BYTES.
+    max-http-form-post-size: 64KB
 
 management:
   endpoints:

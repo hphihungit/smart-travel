@@ -60,7 +60,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ProblemDetail unreadable() {
+    ProblemDetail unreadable(HttpMessageNotReadableException e) {
+        // Body chunked đọc quá trần (RequestSizeConfig): báo 413 như khi Content-Length vượt trần
+        for (Throwable c = e; c != null; c = c.getCause()) {
+            if (c instanceof BodyTooLargeException) {
+                return problem(HttpStatus.CONTENT_TOO_LARGE, codeFor(HttpStatus.CONTENT_TOO_LARGE), "Nội dung yêu cầu quá lớn");
+            }
+        }
         return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Nội dung yêu cầu không đọc được");
     }
 
@@ -84,7 +90,11 @@ public class GlobalExceptionHandler {
 
     /** Tomcat không giải mã được query string (vd `%e0` không phải UTF-8): lỗi phía client. */
     @ExceptionHandler(org.apache.tomcat.util.http.InvalidParameterException.class)
-    ProblemDetail undecodableParameter() {
+    ProblemDetail undecodableParameter(org.apache.tomcat.util.http.InvalidParameterException e) {
+        // Form POST vượt `server.tomcat.max-http-form-post-size` (Tomcat tự đọc body, kể cả chunked) → 413 như trần body
+        if (e.getErrorCode() == HttpStatus.CONTENT_TOO_LARGE.value()) {
+            return problem(HttpStatus.CONTENT_TOO_LARGE, codeFor(HttpStatus.CONTENT_TOO_LARGE), "Nội dung yêu cầu quá lớn");
+        }
         return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Tham số phải được mã hoá UTF-8");
     }
 

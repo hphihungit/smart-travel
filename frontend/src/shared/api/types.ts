@@ -83,3 +83,16 @@ export interface PublicStats {
   categories: number
   tags: number
 }
+
+export interface Review {
+  id: number
+  rating: number
+  content: string
+  author: { id: number; displayName: string }
+  createdAt: string
+  updatedAt: string
+  /** Review của người đang đăng nhập (luôn đứng đầu trang 0). */
+  mine: boolean
+}
+
+export type ReviewSort = 'new' | 'high' | 'low'

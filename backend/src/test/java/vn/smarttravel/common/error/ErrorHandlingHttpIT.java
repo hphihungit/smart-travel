@@ -178,4 +178,89 @@ class ErrorHandlingHttpIT {
             .header("Origin", "http://localhost:5173").method("HEAD", HttpRequest.BodyPublishers.noBody()).build();
         assertThat(http.send(cors, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
     }
+
+    // ---------- giới hạn kích thước body (RequestSizeConfig) ----------
+
+    private static String bigLoginJson() {
+        return "{\"email\":\"a@example.com\",\"password\":\"" + "x".repeat(200_000) + "\"}";
+    }
+
+    @Test
+    void jsonBodyOverLimitIsRejectedWith413BeforeParsing() throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/auth/login"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(bigLoginJson())).build();
+        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        assertThat(res.statusCode()).isEqualTo(413);
+        assertThat(res.body()).contains("\"code\":\"BAD_REQUEST\"").contains("quá lớn");
+    }
+
+    @Test
+    void chunkedJsonBodyOverLimitStopsReading() throws Exception {
+        // ofInputStream: không biết độ dài → gửi chunked, không có Content-Length; stream đếm byte phải tự dừng
+        byte[] body = bigLoginJson().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/auth/login"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(body))).build();
+        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        // 413 (stream đếm byte), không phải lỗi validate mật khẩu quá dài
+        assertThat(res.statusCode()).isEqualTo(413);
+        assertThat(res.body()).contains("\"code\":\"BAD_REQUEST\"").contains("quá lớn");
+    }
+
+    @Test
+    void nonJsonBodiesAreLimitedTooAnd413KeepsCorsHeaders() throws Exception {
+        for (String type : new String[] {"application/x-www-form-urlencoded", "text/plain"}) {
+            HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/auth/login"))
+                .header("Content-Type", type).header("Origin", "http://localhost:5173")
+                .POST(HttpRequest.BodyPublishers.ofString("a=" + "x".repeat(200_000))).build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            assertThat(res.statusCode()).as(type).isEqualTo(413);
+            // Filter chạy sau CorsFilter của Security: FE khác origin vẫn đọc được lỗi
+            assertThat(res.headers().firstValue("Access-Control-Allow-Origin")).as(type).hasValue("http://localhost:5173");
+        }
+    }
+
+    @Test
+    void chunkedFormPostOverLimitIs413() throws Exception {
+        // Form POST do Tomcat tự đọc (getParameterMap), không qua stream đếm byte: trần là max-http-form-post-size.
+        // ofInputStream → chunked, không có Content-Length. Trước: 1 MB đọc hết rồi 415; 3 MB → 400 "mã hoá UTF-8".
+        for (int size : new int[] {100_000, 3_000_000}) {
+            byte[] body = ("a=" + "x".repeat(size)).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+            HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/auth/login"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(body))).build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            assertThat(res.statusCode()).as("size " + size).isEqualTo(413);
+            assertThat(res.body()).as("size " + size).contains("quá lớn");
+        }
+    }
+
+    /**
+     * FormContentFilter (mặc định bật, chạy trước Security) đọc hết body form của PUT trước khi trả 401: khách chưa
+     * đăng nhập làm server giữ thread và bộ nhớ. Đã tắt → server trả lời ngay khi chưa gửi xong body.
+     */
+    @Test
+    void unauthenticatedFormPutIsAnsweredWithoutReadingBody() throws Exception {
+        try (var socket = new java.net.Socket("localhost", port)) {
+            socket.setSoTimeout(5000);
+            var out = socket.getOutputStream();
+            out.write(("PUT /api/v1/reviews/1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+                + "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 50000\r\n\r\na=b")
+                .getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+            out.flush();
+            // Chỉ gửi 3/50000 byte: nếu server chờ đọc hết body thì hết 5 s → SocketTimeoutException
+            String status = new String(socket.getInputStream().readNBytes(12), java.nio.charset.StandardCharsets.ISO_8859_1);
+            assertThat(status).isEqualTo("HTTP/1.1 401");
+        }
+    }
+
+    @Test
+    void normalSizedJsonStillWorks() throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/auth/login"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"nobody@example.com\",\"password\":\"wrong-pass-1\"}"))
+            .build();
+        assertThat(http.send(req, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+    }
 }

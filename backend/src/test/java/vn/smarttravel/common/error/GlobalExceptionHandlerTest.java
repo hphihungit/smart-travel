@@ -35,9 +35,18 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void undecodableQueryIs400() {
-        ProblemDetail pd = handler.undecodableParameter();
+        ProblemDetail pd = handler.undecodableParameter(
+            new org.apache.tomcat.util.http.InvalidParameterException("bad %ZZ", 400));
         assertThat(pd.getStatus()).isEqualTo(400);
         assertThat(pd.getProperties()).containsEntry("code", "VALIDATION_ERROR");
+    }
+
+    @Test
+    void formPostTooLargeIs413() {
+        ProblemDetail pd = handler.undecodableParameter(
+            new org.apache.tomcat.util.http.InvalidParameterException("too big", 413));
+        assertThat(pd.getStatus()).isEqualTo(413);
+        assertThat(pd.getProperties()).containsEntry("code", "BAD_REQUEST");
     }
 
     @Test

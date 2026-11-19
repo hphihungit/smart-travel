@@ -19,6 +19,7 @@ import { PlaceTile } from '@/features/places/components/PlaceTile'
 import {
   directionsLink, hoursRows, hoursSummary, osmEmbedUrl, osmLink, priceRange, surveyedLabel, todayDow,
 } from '@/features/places/placeDetail'
+import { ReviewSection } from '@/features/reviews/components/ReviewSection'
 import { ApiError } from '@/shared/api/client'
 import type { PlaceDetail } from '@/shared/api/types'
 import { NO_PRICE, formatPriceFrom, formatRating, formatVisit } from '@/shared/format'
@@ -302,6 +303,8 @@ function Detail({ place }: { place: PlaceDetail }) {
           </div>
         </section>
       )}
+
+      <ReviewSection place={place} />
     </div>
   )
 }

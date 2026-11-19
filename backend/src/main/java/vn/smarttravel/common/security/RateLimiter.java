@@ -20,7 +20,9 @@ public class RateLimiter {
         LOGIN(5, Duration.ofMinutes(1)),
         /** Đếm số lần đăng nhập SAI theo email (không tính lần thành công). */
         LOGIN_FAILURE_EMAIL(10, Duration.ofMinutes(1)),
-        REGISTER(3, Duration.ofDays(1));
+        REGISTER(3, Duration.ofDays(1)),
+        /** Số review mới mỗi user mỗi ngày (sửa/xoá không tính). */
+        REVIEW(10, Duration.ofDays(1));
 
         final int capacity;
         final Duration period;

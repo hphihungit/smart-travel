@@ -4,7 +4,7 @@
 
 **Quy ước**
 - Lỗi theo ProblemDetail: `{type, title, status, detail, code, errors?: [{field, message}]}`.
-- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL, BAD_REQUEST 🆕, INTERNAL_ERROR 🆕`. Mọi lỗi 400 (body/tham số sai, URL sai định dạng) dùng `VALIDATION_ERROR`; `BAD_REQUEST` cho các 4xx còn lại không có mã riêng (405, 406, 415…); `INTERNAL_ERROR` cho 5xx. Lỗi bị chặn ở tầng Tomcat cũng trả ProblemDetail.
+- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, REVIEW_HIDDEN 🆕, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL, BAD_REQUEST 🆕, INTERNAL_ERROR 🆕`. Mọi lỗi 400 (body/tham số sai, URL sai định dạng) dùng `VALIDATION_ERROR`; `BAD_REQUEST` cho các 4xx còn lại không có mã riêng (405, 406, 415…); `INTERNAL_ERROR` cho 5xx. Lỗi bị chặn ở tầng Tomcat cũng trả ProblemDetail. 🆕 Body request (trừ multipart) tối đa 64 KB: vượt → 413 `BAD_REQUEST` (cả body chunked không có Content-Length).
 - 🆕 Endpoint 🔓 có thể nhận Bearer (không bắt buộc): khi có thì trả thêm các trường riêng của user (vd `favorite`).
 - Phân trang: `?page=0&size=12` → `{items, page, size, total}`.
 - Tiền: số nguyên VND. Ngày: `YYYY-MM-DD`. Giờ: `HH:mm`. Timestamp: ISO-8601 UTC.
@@ -58,10 +58,10 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | GET /places | 🔓 | `q,category,area,tags(csv),priceMax,ratingMin,favoritesOnly 🆕(👤),indoor 🆕,sort(relevance\|rating\|price\|price_desc 🆕),page,size` → Page<PlaceCard> |
 | GET /places/autocomplete?q= | 🔓 | → `[{id,slug,name,area}]` (≤ 8) |
 | GET /places/{slug} | 🔓 | → PlaceDetail |
-| GET /places/{id}/reviews?sort=new\|high\|low&page | 🔓 | → Page<Review> |
-| POST /places/{id}/reviews | 👤 | `{rating,content}` → 201 Review · 409 `ALREADY_REVIEWED` |
-| PUT/DELETE /reviews/{id} | 👤 chủ | → Review / 204 |
-| POST /reviews/{id}/report | 👤 | `{reason?}` → 204 · 409 `ALREADY_REPORTED` |
+| GET /places/{id}/reviews?sort=new\|high\|low&page | 🔓 | → Page<Review> (10/trang; chỉ review VISIBLE + review của chính người gọi kể cả đã ẩn; có Bearer thì review của mình luôn đứng đầu trang 0) · place không PUBLISHED → 404 |
+| POST /places/{id}/reviews | 👤 | `{rating,content}` (`rating` phải là số nguyên JSON 1–5: `4.7`, `"4"` → 400) → 201 Review · 409 `ALREADY_REVIEWED` · 429 `RATE_LIMITED` |
+| PUT/DELETE /reviews/{id} | 👤 chủ | → Review / 204 · người khác → 403 `FORBIDDEN` (sửa review đã ẩn vẫn giữ ẩn; XOÁ review đang ẩn → 409 `REVIEW_HIDDEN`, chờ admin) |
+| POST /reviews/{id}/report | 👤 | `{reason?}` (body tuỳ chọn, ≤ 300 ký tự) → 204 · 409 `ALREADY_REPORTED` · review của mình → 403 `FORBIDDEN` · review đã ẩn → 404 |
 | GET /weather/forecast | 🔓 | → `{current 🆕:{temp,feelsLike,code,rainProb,humidity,windKmh,updatedAt}, days:[{date,code,tMin,tMax,rainProb}], bestTime:{month,score,note}}` · Open-Meteo lỗi → 503 (FE vẫn hiện best-time) |
 | GET /weather/best-time | 🔓 | → 12 × `{month,score,note,avgHighC 🆕,rainfallMm 🆕,best 🆕:boolean}` (từ bảng `best_time`, không phụ thuộc Open-Meteo) |
 | GET /weather/suggestions 🆕 | 🔓 | → PlaceCard[3] hợp thời tiết hôm nay (mưa → `indoor=true`; Open-Meteo lỗi → theo tháng) |
