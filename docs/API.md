@@ -4,7 +4,7 @@
 
 **Quy ước**
 - Lỗi theo ProblemDetail: `{type, title, status, detail, code, errors?: [{field, message}]}`.
-- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, REVIEW_HIDDEN 🆕, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL, BAD_REQUEST 🆕, INTERNAL_ERROR 🆕`. Mọi lỗi 400 (body/tham số sai, URL sai định dạng) dùng `VALIDATION_ERROR`; `BAD_REQUEST` cho các 4xx còn lại không có mã riêng (405, 406, 415…); `INTERNAL_ERROR` cho 5xx. Lỗi bị chặn ở tầng Tomcat cũng trả ProblemDetail. 🆕 Body request (trừ multipart) tối đa 64 KB: vượt → 413 `BAD_REQUEST` (cả body chunked không có Content-Length).
+- `code` ∈ `VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, EMAIL_TAKEN, INVALID_CREDENTIALS, ACCOUNT_LOCKED, ALREADY_REVIEWED, ALREADY_REPORTED, REVIEW_HIDDEN 🆕, WEATHER_UNAVAILABLE 🆕, VERSION_CONFLICT, BUDGET_TOO_LOW, RATE_LIMITED, AI_UNAVAILABLE, LIST_FULL, BAD_REQUEST 🆕, INTERNAL_ERROR 🆕`. Mọi lỗi 400 (body/tham số sai, URL sai định dạng) dùng `VALIDATION_ERROR`; `BAD_REQUEST` cho các 4xx còn lại không có mã riêng (405, 406, 415…); `INTERNAL_ERROR` cho 5xx. Lỗi bị chặn ở tầng Tomcat cũng trả ProblemDetail. 🆕 Body request (trừ multipart) tối đa 64 KB: vượt → 413 `BAD_REQUEST` (cả body chunked không có Content-Length).
 - 🆕 Endpoint 🔓 có thể nhận Bearer (không bắt buộc): khi có thì trả thêm các trường riêng của user (vd `favorite`).
 - Phân trang: `?page=0&size=12` → `{items, page, size, total}`.
 - Tiền: số nguyên VND. Ngày: `YYYY-MM-DD`. Giờ: `HH:mm`. Timestamp: ISO-8601 UTC.
@@ -25,17 +25,16 @@ TripRequest{ mode:AI|MANUAL 🆕, startDate, days:1-5, adults:1-10, children:0-1
    interests:tag[1..5] (MANUAL: bỏ qua), pace:RELAXED|NORMAL|PACKED, transport:MOTORBIKE|CAR|WALK_GRAB,
    lodging:{mode:AUTO|PLACE|NONE, placeId?}, mustInclude:id[<=5], exclude:id[], notes?:string(<=500) 🆕 }
 TripPlan   { request:TripRequest, hotel:PlaceCard|null,
-   days:[{dayIndex, date, zone|null (MANUAL: null), title 🆕, weather:DayWeather|null 🆕, items:[ItineraryItem]}],
+   days:[{dayIndex, date, zone|null (MANUAL: null), title 🆕, items:[ItineraryItem]}],
    totals:{lodging, meals, tickets, transport, other 🆕 (hoạt động tự do), grand}, budgetVnd|null,
    warnings:[{code, params}], unscheduled:[{placeId, reason}] }
 ItineraryItem { id?, type:HOTEL|VISIT|MEAL|FREE 🆕, slot:MORNING|AFTERNOON|EVENING 🆕, place:PlaceCard|null (FREE: null),
    title? 🆕 (FREE: bắt buộc, 1..80), address? 🆕, start, end, startLocked:boolean 🆕 (true = giờ do user đặt, recompute giữ nguyên),
    durationMinutes 🆕, travelMinutes, estCostVnd, userCostVnd? 🆕 (FREE: user nhập), costPerPerson? 🆕, note?(<=300) }
-DayWeather 🆕 { source:FORECAST|MONTHLY, code?, tMin?, tMax?, rainProb?, score?(1-5), note? }
 Itinerary  extends TripPlan { id, title, version, shareToken|null, createdAt, updatedAt, narrative|null }
 UserDto  ✏️ { id, email, displayName, role, createdAt }
 ```
-Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE_OPENING_HOURS`, `DAY_UNDERFILLED`, `DAY_OVERFILLED`, `NO_HOTEL_IN_BUDGET`, `TIME_OVERLAP` 🆕 (giờ user đặt chồng nhau), `RAIN_OUTDOOR` 🆕 (ngày dự báo mưa có điểm ngoài trời).
+Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE_OPENING_HOURS`, `DAY_UNDERFILLED`, `DAY_OVERFILLED`, `NO_HOTEL_IN_BUDGET`, `TIME_OVERLAP` 🆕 (giờ user đặt chồng nhau).
 
 **Nguyên tắc**: mọi trường số trong TripPlan (giờ, tiền, travelMinutes, totals) do Java tính hoặc do user nhập (`startLocked`, `userCostVnd`); không trường nào lấy từ LLM.
 
@@ -62,9 +61,8 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | POST /places/{id}/reviews | 👤 | `{rating,content}` (`rating` phải là số nguyên JSON 1–5: `4.7`, `"4"` → 400) → 201 Review · 409 `ALREADY_REVIEWED` · 429 `RATE_LIMITED` |
 | PUT/DELETE /reviews/{id} | 👤 chủ | → Review / 204 · người khác → 403 `FORBIDDEN` (sửa review đã ẩn vẫn giữ ẩn; XOÁ review đang ẩn → 409 `REVIEW_HIDDEN`, chờ admin) |
 | POST /reviews/{id}/report | 👤 | `{reason?}` (body tuỳ chọn, ≤ 300 ký tự) → 204 · 409 `ALREADY_REPORTED` · review của mình → 403 `FORBIDDEN` · review đã ẩn → 404 |
-| GET /weather/forecast | 🔓 | → `{current 🆕:{temp,feelsLike,code,rainProb,humidity,windKmh,updatedAt}, days:[{date,code,tMin,tMax,rainProb}], bestTime:{month,score,note}}` · Open-Meteo lỗi → 503 (FE vẫn hiện best-time) |
-| GET /weather/best-time | 🔓 | → 12 × `{month,score,note,avgHighC 🆕,rainfallMm 🆕,best 🆕:boolean}` (từ bảng `best_time`, không phụ thuộc Open-Meteo) |
-| GET /weather/suggestions 🆕 | 🔓 | → PlaceCard[3] hợp thời tiết hôm nay (mưa → `indoor=true`; Open-Meteo lỗi → theo tháng) |
+| GET /weather/forecast | 🔓 | → `{current 🆕:{temp,feelsLike,code,rainProb,humidity,windKmh,updatedAt}, days:[{date,code,tMin,tMax,rainProb}]}` (`days` 7 ngày, phần tử đầu là hôm nay; `rainProb` có thể null; `updatedAt` ISO +07:00; `Cache-Control: max-age=300, public`) · Open-Meteo lỗi → 503 `WEATHER_UNAVAILABLE` |
+| GET /weather/suggestions | 🔓 | ✏️ → `{rainy:boolean, places: PlaceCard[≤3]}`: hợp thời tiết hôm nay, không gồm HOTEL, rating cao trước (mưa → chỉ `indoor=true`, không mưa → `indoor=false`) · Open-Meteo lỗi → 503 `WEATHER_UNAVAILABLE` |
 | POST /itineraries/generate | 🔓 | TripRequest → TripPlan · 422 `BUDGET_TOO_LOW {minBudgetVnd}` |
 | POST /itineraries/recompute ✏️ | 🔓 | `{request, days:[{dayIndex, items:[{type, slot, placeId?, start?, startLocked?, durationMinutes?, title?, address?, userCostVnd?, costPerPerson?, note?}]}]}` → TripPlan (giữ nguyên thứ tự và giờ khoá; FREE không cần placeId) |
 | POST /itineraries | 👤 | `{title, plan:TripPlan}` → 201 Itinerary |
@@ -77,7 +75,7 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | POST/DELETE /itineraries/{id}/share | 👤 chủ | → `{shareToken}` / 204 |
 | GET /public/itineraries/{token} | 🔓 | → Itinerary (bỏ các trường riêng tư) |
 | POST /public/itineraries/{token}/copy 🆕 | 👤 | → 201 Itinerary ("Tạo bản sao cho tôi") |
-| POST /itineraries/copilot 🆕 | 🔓 | `{plan:TripPlan, dayIndex, action?:REDUCE_COST\|RAIN\|ADD\|SWAP\|OPTIMIZE_ROUTE, message?(1..300)}` (đúng 1 trong `action`/`message`) → `{plan:TripPlan, operations:[{op:ADD\|REMOVE\|REPLACE\|MOVE\|REORDER, dayIndex, itemIndex?, placeId?, toSlot?}], reply}` · LLM chỉ dùng để hiểu `message` thành action; ứng viên + số liệu từ DB/engine; luôn recompute · 503 `AI_UNAVAILABLE` · tính vào rate limit generate |
+| POST /itineraries/copilot 🆕 | 🔓 | `{plan:TripPlan, dayIndex, action?:REDUCE_COST\|ADD\|SWAP\|OPTIMIZE_ROUTE, message?(1..300)}` (đúng 1 trong `action`/`message`) → `{plan:TripPlan, operations:[{op:ADD\|REMOVE\|REPLACE\|MOVE\|REORDER, dayIndex, itemIndex?, placeId?, toSlot?}], reply}` · LLM chỉ dùng để hiểu `message` thành action; ứng viên + số liệu từ DB/engine; luôn recompute · 503 `AI_UNAVAILABLE` · tính vào rate limit generate |
 | POST /itineraries/suggestions 🆕 | 🔓 | `{plan:TripPlan, dayIndex, slot?, filters?:[CHEAPER\|INDOOR\|NEAR_HOTEL\|KIDS], message?(1..300)}` → `{items:[{place:PlaceCard, slot, start, estCostVnd, reason, overBudget}] (≤3), remainingBudgetVnd}` · `reason` theo mẫu câu cố định · 503 `AI_UNAVAILABLE` khi có `message` |
 | POST /itineraries/narrative | 🔓 | TripPlan → SSE `token*`, `done` |
 | GET /ai/status | 🔓 | → `{online:boolean}` |

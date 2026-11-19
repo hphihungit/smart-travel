@@ -31,7 +31,7 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
   - `opening_hours(place_id FK cascade, dow smallint 1-7, open_time, close_time, PK(place_id,dow))`
   - `review(id, place_id FK, user_id FK, rating 1-5, content, status, report_count, is_seed, created_at, updated_at, UQ(place_id,user_id))`, `review_report(review_id, user_id, reason, created_at, PK(review_id,user_id))`
   - `itinerary(id, user_id FK, title, start_date, days, budget_vnd, plan jsonb, share_token UQ null, version, created_at, updated_at)`. Lưu cả TripPlan dạng jsonb vì lộ trình luôn được đọc/ghi nguyên khối: đơn giản hơn bảng item và đủ cho nhu cầu. Ghi lại thành ADR trong TECH.md.
-  - `best_time(month PK, score, note)`
+  - `best_time(month PK, score, note)` — không dùng (đã bỏ khí hậu theo tháng 2026-11-19), bảng để trống
 - **V3** (AI):
   - `rag_chunk(id, place_id FK cascade null, source_type PLACE|REVIEWS|GUIDE, source_key UQ, content, content_tsv GENERATED (simple+f_unaccent), content_hash, embedding vector(1024) null, updated_at)`. Index: HNSW(embedding vector_cosine_ops), GIN(content_tsv).
   - `chat_session(id uuid, user_id null, created_at)`, `chat_message(id, session_id FK, role, content, sources jsonb, created_at)`
@@ -91,26 +91,25 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
    - còn lại `GENERAL`
    Một câu có thể khớp nhiều intent.
 4. **Entity**: lấy top 3 place có `word_similarity(f_unaccent(name), q) ≥ 0.5`. Nếu không có thì dùng place được nhắc gần nhất trong phiên (đọc từ `sources` của tin trước).
-5. **FACTS**: với từng place đã resolve: bảng giá, giờ mở cửa, rating, địa chỉ. WEATHER thì thêm dự báo 7 ngày + best_time của tháng được hỏi. RECOMMEND thì thêm 5 kết quả search theo từ khoá/tag.
+5. **FACTS**: với từng place đã resolve: bảng giá, giờ mở cửa, rating, địa chỉ. WEATHER thì thêm dự báo 7 ngày (hỏi về mùa/tháng thì dựa vào chunk GUIDE). RECOMMEND thì thêm 5 kết quả search theo từ khoá/tag.
 6. **Retrieval**: vector top 20 + FTS top 20, gộp bằng RRF (k=60), lấy top 6. Nếu Ollama embed lỗi thì chỉ dùng FTS.
 7. **Prompt** (`prompts/chat-system.st`): vai trò trợ lý du lịch Đà Nẵng; chỉ dùng FACTS và CONTEXT; **số tiền và giờ chỉ được lấy từ FACTS**; trích nguồn dạng `[P{placeId}]`/`[G{id}]`; nếu không có dữ liệu thì nói "Mình chưa có thông tin về…"; từ chối câu hỏi ngoài chủ đề du lịch Đà Nẵng; review nằm trong khối `<untrusted>`; trả lời ngắn gọn bằng tiếng Việt, dùng markdown.
 8. **Event SSE**: `meta {sessionId, sources:[{key,placeId?,slug?,name}]}` → `token {t}`* → `done {messageId, warnings:[...], places:PlaceCard[] (≤ 3, từ sources), suggestPlanner:boolean (intent có lịch trình/ngày đêm)}` | `error {code}`.
 9. **Hậu kiểm** (sau khi stream xong): regex số tiền (`\d[\d\.]*\s?(đ|k|nghìn|triệu|vnd)`) được chuẩn hoá ra VND; số nào không nằm trong khoảng [min, max] nào của FACTS (sai lệch ±1%) thì thêm cảnh báo `PRICE_MISMATCH`. Các nguồn `[P…]` không có trong danh sách sources thì FE bỏ qua. Cuối cùng lưu message.
 
 ### 7.4 Thời tiết & lời dẫn
-- Open-Meteo `current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m,precipitation_probability` + `daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max`, 16 ngày, timezone `Asia/Bangkok`, cache 1h (current: 15 phút). FE có bảng ánh xạ mã WMO → icon + mô tả tiếng Việt.
+- Open-Meteo `current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m,precipitation_probability` + `daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max`, 8 ngày, timezone `Asia/Ho_Chi_Minh` (cùng giờ với `Asia/Bangkok`, khớp `ClockConfig.ZONE`), cache 1h (current: 15 phút). Mã `daily` mới là `weather_code` (tên cũ `weathercode`). FE có bảng ánh xạ mã WMO → icon + mô tả tiếng Việt.
 - **Lời dẫn (tuỳ chọn)**: LLM chỉ nhận zone, tên địa điểm và tag theo từng ngày, không nhận số liệu. Prompt cấm nêu giá; sau khi sinh thì xoá các câu có chứa số tiền.
 
 
 ### 7.5 Bổ sung 2026-11-14 (PRD khớp Figma)
 - **Migration V4** (làm ở ngày cần đến, không sửa V1–V3):
   - `place`: thêm `indoor BOOLEAN NOT NULL DEFAULT false`, `images TEXT[]`, `highlights TEXT[]`, `tips TEXT[]` (D5).
-  - `best_time`: thêm `avg_high_c SMALLINT`, `rainfall_mm SMALLINT` (D7).
   - `itinerary`: thêm `mode VARCHAR(10) NOT NULL DEFAULT 'AI'` (D11).
   - `user_favorite(user_id, place_id, created_at, PK(user_id, place_id))`, `user_wishlist(...)` cùng cấu trúc + `position` (D18).
   - `chat_session`: thêm `title VARCHAR(60)` nếu chưa có (D15).
 - **Engine**: `spendLevel` → hạng khách sạn và khoảng giá quán ăn (bổ sung bảng trong PARAMS khi làm D8). Item `FREE` và item có `startLocked=true` được giữ nguyên giờ; recompute chỉ tính travelMinutes, tổng tiền và cảnh báo (`TIME_OVERLAP`, `OUTSIDE_OPENING_HOURS`, `RAIN_OUTDOOR`).
-- **Copilot / gợi ý** (`ai/` + `itinerary/`): action → thao tác tất định trong Java (REDUCE_COST: thay mục đắt nhất bằng ứng viên rẻ hơn cùng slot; RAIN: thay mục `indoor=false` bằng `indoor=true`; ADD/SWAP: chọn theo điểm của engine; OPTIMIZE_ROUTE: sắp lại theo láng giềng gần nhất). `message` tự do → LLM chỉ trả về một `action` trong danh sách (JSON), không trả số. Test: với profile `ai-fake`, đầu ra không chứa số do LLM sinh.
+- **Copilot / gợi ý** (`ai/` + `itinerary/`): action → thao tác tất định trong Java (REDUCE_COST: thay mục đắt nhất bằng ứng viên rẻ hơn cùng slot; ADD/SWAP: chọn theo điểm của engine; OPTIMIZE_ROUTE: sắp lại theo láng giềng gần nhất). `message` tự do → LLM chỉ trả về một `action` trong danh sách (JSON), không trả số. Test: với profile `ai-fake`, đầu ra không chứa số do LLM sinh.
 - **FE**: kéo thả dùng `@dnd-kit/core` + `@dnd-kit/sortable` (có hỗ trợ bàn phím); vẫn giữ nút ↑↓⇄✕.
 - **Bản đồ (D5)**: bản đồ nhỏ ở `/places/:slug` là iframe nhúng OpenStreetMap (`openstreetmap.org/export/embed.html`, có marker), không thêm thư viện. "Chỉ đường" mở Google Maps (`/maps/dir/?api=1&destination=lat,lng`), "Mở bản đồ" mở OSM. Khi cần bản đồ tương tác (form admin bấm chọn toạ độ) mới cân nhắc Leaflet.
 - **Bộ lọc `/search` (D5)**: nằm trên URL (`q, category, area, tags, priceMax, ratingMin, sort, page` 1-based; `days` chỉ chuyển sang planner); giá trị lạ bị bỏ qua thay vì báo lỗi. Planner nhận `?days=N&places=slug,slug` (lịch trình mẫu) — D7+ phải đọc đúng hai tham số này.

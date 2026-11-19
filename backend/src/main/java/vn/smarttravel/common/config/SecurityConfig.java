@@ -33,7 +33,7 @@ public class SecurityConfig {
 
     /** Endpoint đọc công khai (GET và HEAD). */
     private static final String[] PUBLIC_GET = {"/api/v1/areas", "/api/v1/tags", "/api/v1/places", "/api/v1/places/**",
-        "/api/v1/stats/public"};
+        "/api/v1/stats/public", "/api/v1/weather/*"};
 
     @Bean
     PasswordEncoder passwordEncoder() {

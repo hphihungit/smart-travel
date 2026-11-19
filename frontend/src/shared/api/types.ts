@@ -84,6 +84,33 @@ export interface PublicStats {
   tags: number
 }
 
+/** docs/API.md GET /weather/forecast. Nhiệt độ °C, `code` là mã WMO. */
+export interface CurrentWeather {
+  temp: number
+  feelsLike: number
+  code: number
+  rainProb: number | null
+  humidity: number
+  windKmh: number
+  updatedAt: string
+}
+export interface DayForecast {
+  date: string
+  code: number
+  tMin: number
+  tMax: number
+  rainProb: number | null
+}
+export interface Forecast {
+  current: CurrentWeather
+  days: DayForecast[]
+}
+/** GET /weather/suggestions */
+export interface WeatherSuggestions {
+  rainy: boolean
+  places: PlaceCard[]
+}
+
 export interface Review {
   id: number
   rating: number

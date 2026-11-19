@@ -14,7 +14,7 @@
 | E3 Review | Viết/sửa/xoá review của mình (1 review mỗi địa điểm), báo cáo review; rating trung bình |
 | E4 Lộ trình | Hai cách lập: **Nhờ AI lập** (form 4 bước → thuật toán sinh) và **Tự lập** (kéo thả). Xem theo ngày + bản đồ tuyến → lưu, sửa (kéo thả hoặc ↑↓⇄✕, thêm, tính lại), AI Copilot chỉnh lịch, đổi tên/nhân bản/xoá, chia sẻ qua link, in/PDF bằng trình duyệt |
 | E5 Chatbot | Trang `/chat` có lịch sử hội thoại, stream, RAG kết hợp FACTS từ DB, trích nguồn, cảnh báo giá |
-| E6 Thời tiết | Trang `/weather`: dự báo 7 ngày (Open-Meteo), gợi ý điểm đến theo thời tiết, khí hậu 12 tháng và "mùa đẹp nhất"; thời tiết theo ngày trong lộ trình |
+| E6 Thời tiết | Trang `/weather`: thời tiết hiện tại, dự báo 7 ngày (Open-Meteo), gợi ý điểm đến theo thời tiết hôm nay. Không làm khí hậu theo tháng/"mùa đẹp nhất" và không gắn thời tiết vào lộ trình (bỏ 2026-11-19) |
 | E7 Admin | CRUD địa điểm (kèm giá, giờ mở cửa, tag), ẩn/hiện review, khoá user, thống kê số lượng, reindex AI |
 | E8 Gói AI (chỉ giao diện) | Trang `/pricing` Free/Plus/Premium + bảng so sánh; chọn gói chỉ mở hộp thoại "Thanh toán sẽ ra mắt sớm". **Không thanh toán, không giới hạn theo gói** |
 
@@ -29,7 +29,7 @@
 - Mọi số liệu thống kê trên trang chủ phải lấy từ dữ liệu thật (số địa điểm, quán ăn, chủ đề); không ghi số giả định.
 
 ### 1.4 Thứ tự cắt bớt nếu bị trễ
-(1) lời dẫn AI cho lộ trình → (2) thống kê admin → (3) panel "Nhờ AI gợi ý thêm" khi tự lập → (4) AI Copilot (giữ sửa thủ công) → (5) kéo thả (giữ nút ↑↓⇄✕) → (6) thời tiết trong lộ trình → (7) trang Gói AI.
+(1) lời dẫn AI cho lộ trình → (2) thống kê admin → (3) panel "Nhờ AI gợi ý thêm" khi tự lập → (4) AI Copilot (giữ sửa thủ công) → (5) kéo thả (giữ nút ↑↓⇄✕) → (6) trang Gói AI.
 
 ### 1.5 Nguyên tắc không đổi
 - Mọi con số (giá, giờ, thời gian di chuyển, tổng tiền) do **thuật toán Java** và DB tính. LLM không bao giờ là nguồn của con số; Copilot và gợi ý AI chỉ chọn **thao tác** (thêm/xoá/đổi/thay), sau đó luôn gọi `recompute`.
@@ -61,14 +61,14 @@
 **E4 — Lộ trình**
 - **US4.0 Chọn cách lập** (`/planner`): hai thẻ "Tự lập lịch trình" và "Nhờ AI lập"; nếu có bản nháp thì hiện thanh "Tiếp tục chỉnh sửa".
 - **US4.1 Nhờ AI lập**: form 4 bước có thanh tiến trình, tự lưu nháp: (1) ngày đi/về (1–5 ngày), người lớn 1–10 / trẻ em 0–10, nơi xuất phát; (2) ngân sách tổng (VND, ≥ 500.000) + mức chi tiêu (Tiết kiệm/Tiêu chuẩn/Cao cấp); (3) sở thích (1–5 tag), nhịp độ (Thư thả/Vừa/Dày); (4) phương tiện (Đi bộ+Grab / Xe máy thuê / Ô tô Grab), khách sạn (tự chọn / chọn cụ thể / không cần), địa điểm bắt buộc (tối đa 5, mặc định lấy từ "Điểm muốn đi"), địa điểm loại trừ, ghi chú. Bấm "Tạo lịch trình" hiện màn "AI đang lên lịch trình…". AC: kết quả trả về dưới 1 giây; có tổng chi phí chia theo lưu trú/ăn/vé/di chuyển; mọi điểm nằm trong giờ mở cửa; tổng ≤ ngân sách, nếu vượt thì có cảnh báo rõ ràng (thanh ngân sách chuyển màu); ngân sách quá thấp thì báo "Ngân sách tối thiểu khoảng X đ".
-- **US4.2 Xem lộ trình** (frame "Kết quả lịch trình"): khối đầu màu navy (tên, ngày, số người, tổng chi phí dự kiến, thanh so với ngân sách, các nút hành động); tab theo ngày; mỗi ngày có tiêu đề, thời tiết (dự báo nếu trong 7 ngày tới, ngược lại đánh giá theo tháng) và cảnh báo "Mang áo mưa"; timeline chia Buổi sáng/chiều/tối: ảnh, giờ, thời lượng, phương tiện, thời gian di chuyển từ điểm trước, tên, mô tả, chi phí; cột phải: biểu đồ cơ cấu chi phí và chi phí theo ngày; bản đồ có đường nối theo thứ tự; danh sách cảnh báo.
+- **US4.2 Xem lộ trình** (frame "Kết quả lịch trình"): khối đầu màu navy (tên, ngày, số người, tổng chi phí dự kiến, thanh so với ngân sách, các nút hành động); tab theo ngày; mỗi ngày có tiêu đề; timeline chia Buổi sáng/chiều/tối: ảnh, giờ, thời lượng, phương tiện, thời gian di chuyển từ điểm trước, tên, mô tả, chi phí; cột phải: biểu đồ cơ cấu chi phí và chi phí theo ngày; bản đồ có đường nối theo thứ tự; danh sách cảnh báo.
 - **US4.3 Lưu**: cần đăng nhập (nếu chưa thì đăng nhập xong quay lại và giữ kết quả). Trang "Chuyến đi của tôi" (`/trips`) có 3 tab: Lộ trình đã lưu (thẻ ảnh, tên, ngày, số ngày, tổng tiền, menu đổi tên/nhân bản/xoá), Điểm muốn đi, Yêu thích; mỗi tab có trạng thái rỗng.
 - **US4.4 Sửa**: kéo thả để đổi thứ tự trong buổi, chuyển sang buổi/ngày khác; vẫn có nút ↑↓⇄✕ (bàn phím, mobile); xoá mục; thêm địa điểm (ô tìm kiếm); "Tạo lại ngày". Sau mỗi lần sửa thì gọi `recompute` để tính lại giờ, tiền và cảnh báo. Lưu kèm `version`: nếu đã bị sửa ở tab khác thì báo 409 và yêu cầu tải lại.
 - **US4.5 Chia sẻ**: bật/tắt link chia sẻ; người có link xem được (chỉ đọc) mà không cần đăng nhập; tắt chia sẻ thì link trả về 404.
 - **US4.6 In/PDF**: nút "In / Lưu PDF" dùng CSS `@media print` (ẩn header và nút, mỗi ngày một trang); tiếng Việt hiển thị đúng.
 - **US4.7 Chi tiết lộ trình đã lưu** (`/itineraries/:id`): như US4.2 + liên kết "← Chuyến đi của tôi", nhãn "Đã lưu · cập nhật lúc…", các nút Lưu thay đổi, Nhân bản, Đổi tên, Chia sẻ, In, AI Copilot, Xoá (hộp thoại xác nhận).
 - **US4.8 Tự lập lịch trình**: (a) form ngắn: ngày đi/về (1–5 ngày), người lớn/trẻ em, nơi xuất phát, ngân sách (không bắt buộc, có chip mức nhanh); (b) bảng kéo thả 3 cột: thư viện (tab Điểm đến / Quán ăn / Tự do, tìm kiếm, lọc loại, đánh dấu "Đã thêm"), bảng ngày (tab ngày + thêm ngày, 3 buổi Sáng/Chiều/Tối, ô thả), cột tổng chi phí so với ngân sách + cơ cấu chi phí + khối AI gợi ý; mỗi hoạt động sửa được giờ bắt đầu, xoá, xem chi phí; (c) hộp thoại "Thêm hoạt động tự do": tên (bắt buộc), ngày, buổi, giờ bắt đầu, thời lượng, chi phí (cho cả nhóm hoặc mỗi người), địa chỉ, ghi chú. AC: thời gian di chuyển, tổng tiền và cảnh báo (ngoài giờ mở cửa, trùng giờ, vượt ngân sách) do `recompute` tính; tự lưu nháp; lưu thành lộ trình như US4.3.
-- **US4.9 AI Copilot** (panel bên phải trong lộ trình): chip nhanh "Giảm chi phí", "Trời mưa thì sao?", "Thêm điểm", "Đổi điểm khác", "Tối ưu di chuyển" và ô nhập tự do. AI chỉ chọn thao tác (thay điểm rẻ hơn, thay điểm ngoài trời bằng trong nhà, thêm/đổi điểm, sắp lại thứ tự); ứng viên lấy từ DB/thuật toán; sau thao tác gọi `recompute` và trả lời bằng câu ngắn nêu thay đổi. Hoàn tác được thao tác gần nhất.
+- **US4.9 AI Copilot** (panel bên phải trong lộ trình): chip nhanh "Giảm chi phí", "Thêm điểm", "Đổi điểm khác", "Tối ưu di chuyển" và ô nhập tự do. AI chỉ chọn thao tác (thay điểm rẻ hơn, thêm/đổi điểm, sắp lại thứ tự); ứng viên lấy từ DB/thuật toán; sau thao tác gọi `recompute` và trả lời bằng câu ngắn nêu thay đổi. Hoàn tác được thao tác gần nhất.
 - **US4.10 Nhờ AI gợi ý thêm** (khi tự lập): panel chọn ngày, chỉ ra buổi còn trống và ngân sách còn lại, đề xuất tối đa 3 hoạt động (thẻ ảnh, loại, buổi, giờ gợi ý, chi phí, lý do), nút "Thêm" từng mục hoặc "Thêm các gợi ý phù hợp"; cảnh báo nếu gợi ý làm vượt ngân sách.
 
 **E5 — Chatbot**
@@ -80,7 +80,7 @@
 - **US5.6 Giới hạn**: khách tối đa 20 tin/giờ, user 60 tin/giờ; bộ đếm hiển thị "x/N câu trong giờ này"; vượt thì 429, khoá ô nhập kèm thông báo và link "Xem các gói".
 
 **E6 — Thời tiết**
-- **US6.1** (`/weather`): thẻ thời tiết hiện tại (nhiệt độ, trạng thái, cảm giác như, khả năng mưa, độ ẩm, gió, thấp/cao, nhãn mùa); "Gợi ý cho hôm nay" (3 địa điểm phù hợp thời tiết, lấy từ DB); dự báo 7 ngày (icon, min/max, xác suất mưa); biểu đồ khí hậu 12 tháng (lượng mưa + nhiệt độ cao) và thẻ "Mùa đẹp nhất" theo `best_time`; nút "Lập lịch trình theo thời tiết". Open-Meteo lỗi thì ẩn phần dự báo, vẫn hiện khí hậu theo tháng, không làm lỗi cả trang.
+- **US6.1** (`/weather`): thẻ thời tiết hiện tại (nhiệt độ, trạng thái, cảm giác như, khả năng mưa, độ ẩm, gió, thấp/cao); "Gợi ý cho hôm nay" (3 địa điểm phù hợp thời tiết hôm nay, lấy từ DB: mưa → trong nhà, không mưa → ngoài trời); dự báo 7 ngày (icon, min/max, xác suất mưa). Open-Meteo lỗi thì hiện thông báo + "Thử lại" thay cho các khối trên, không làm lỗi trang. Không có khí hậu theo tháng, "mùa đẹp nhất" hay nút lập lịch trình theo thời tiết/tháng (bỏ 2026-11-19).
 
 **E7 — Admin**
 - **US7.1 Địa điểm**: bảng có tìm kiếm, lọc theo trạng thái; form tạo/sửa gồm thông tin, toạ độ (chọn trên bản đồ), tag, giá (nhiều dòng), giờ mở cửa 7 ngày; chuyển trạng thái DRAFT/PUBLISHED. Lưu xong thì địa điểm được reindex AI tự động (bất đồng bộ).
