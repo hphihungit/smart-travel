@@ -2,6 +2,7 @@ package vn.smarttravel.itinerary.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static vn.smarttravel.itinerary.engine.EngineFixture.MONDAY;
 import static vn.smarttravel.itinerary.engine.EngineFixture.TUESDAY;
 import static vn.smarttravel.itinerary.engine.EngineFixture.request;
@@ -91,6 +92,37 @@ class ItineraryEnginePrepareTest {
         }
 
         @Test
+        void reportedMinimumBudgetIsAlwaysEnough() {
+            // Chi phí cố định phụ thuộc trần khách sạn (theo ngân sách): gửi lại đúng minBudgetVnd không được lỗi nữa.
+            int tooLow = 0;
+            for (SpendLevel spend : SpendLevel.values()) {
+                for (int days = 1; days <= 5; days++) {
+                    for (int adults = 1; adults <= 10; adults++) {
+                        for (int children = 0; children <= 10; children++) {
+                            for (Transport t : Transport.values()) {
+                                EngineFixture.Builder b = request().spend(spend).days(days).adults(adults)
+                                        .children(children).transport(t).budget(500_000);
+                                long min;
+                                try {
+                                    prepare(b);
+                                    continue;
+                                } catch (BudgetTooLowException e) {
+                                    min = e.minBudgetVnd();
+                                }
+                                tooLow++;
+                                Preparation p = prepare(b.budget(min));
+                                assertThat(p.budgetVisitVnd())
+                                        .as("%s %d ngày %d NL %d TE %s, min=%d", spend, days, adults, children, t, min)
+                                        .isGreaterThanOrEqualTo(0);
+                            }
+                        }
+                    }
+                }
+            }
+            assertThat(tooLow).as("quét phải có ca ngân sách thấp").isGreaterThan(1000);
+        }
+
+        @Test
         void visitCostUsesChildTicketOrAdultTicketOrDrinkPrice() {
             Preparation p = prepare(request().adults(2).children(1).budget(20_000_000));
             assertThat(cost(p, 2)).isEqualTo(2 * 60_000 + 30_000);   // có vé trẻ em
@@ -153,13 +185,25 @@ class ItineraryEnginePrepareTest {
 
         @Test
         void autoWarnsAndTakesCheapestWhenNothingFitsCap() {
-            // trần = 360.000 < 400.000 (khách sạn rẻ nhất, 1 đêm)
+            // trần = min(40% = 360.000, 810.000 − bữa 360.000 − tham quan 2 × 200.000 = 50.000) < 400.000
             Preparation p = prepare(request().days(2).adults(1).transport(Transport.CAR).budget(900_000));
             assertThat(p.hotel().place().id()).isEqualTo(22);
             assertThat(p.warnings()).singleElement().satisfies(w -> {
                 assertThat(w.code()).isEqualTo(WarningCode.NO_HOTEL_IN_BUDGET);
-                assertThat(w.params()).containsEntry("capVnd", 360_000L).containsEntry("hotelCostVnd", 400_000L);
+                assertThat(w.params()).containsEntry("capVnd", 50_000L).containsEntry("hotelCostVnd", 400_000L);
             });
+        }
+
+        @Test
+        void autoCapLeavesRoomForMealsVehicleAndMinimumVisits() {
+            // 40% = 2.471.200 vừa khách sạn 24 (2 triệu), nhưng 8 người × 2 bữa × 2 ngày × 150k = 4,8 triệu
+            // → trần = 5.560.200 − 4.800.000 − 400.000 = 360.200 → không khách sạn nào vừa, lấy rẻ nhất
+            Preparation p = prepare(request().spend(SpendLevel.PREMIUM).adults(2).children(6).days(2)
+                    .transport(Transport.CAR).budget(6_178_000));
+            assertThat(p.hotel().place().id()).isEqualTo(22);
+            assertThat(p.budgetVisitVnd()).isGreaterThanOrEqualTo(0);
+            assertThat(p.warnings()).singleElement().satisfies(
+                    w -> assertThat(w.params()).containsEntry("capVnd", 360_200L));
         }
 
         @Test
@@ -203,6 +247,59 @@ class ItineraryEnginePrepareTest {
                         .as("thứ tự tại %d", i).isTrue();
             }
             assertThat(c).filteredOn(ScoredCandidate::mustInclude).extracting(x -> x.place().id()).containsExactly(15L);
+        }
+
+        /** m = rating trung bình 26 địa điểm fixture (đều có review); review nhiều nhất trong ứng viên = 500 (id 13). */
+        private static final double M = 115.0 / 26;
+
+        @Test
+        void scoreMatchesFormulaWithNormalLambdaAndFullFit() {
+            // Mặc định: sở thích lich-su + thien-nhien, Vừa (7h → Fit khi ≤ 168'), budgetVisit 5.870.000 / 3 ngày
+            ScoredCandidate c = candidate(prepare(request()), 2); // bảo tàng: lich-su, 90', 40 review 4.3, vé 60k
+            double bayes = (5 * M + 40 * 4.3) / (5 + 40);
+            double pop = Math.log(41) / Math.log(501);
+            double costNorm = 120_000 / (5_870_000 / 3.0);
+            double expected = 0.45 * 0.5 + 0.25 * bayes / 5 + 0.15 * pop + 0.15 * 1.0 - 0.2 * costNorm;
+            assertThat(c.costNorm()).isCloseTo(costNorm, within(1e-12));
+            assertThat(c.score()).isCloseTo(expected, within(1e-12));
+            assertThat(c.score()).isCloseTo(0.668022, within(1e-6));
+        }
+
+        @Test
+        void scoreMatchesFormulaWithLowBudgetLambdaAndHalfFit() {
+            // Ngân sách 3.189.000: budgetVisit 540.100 → 90.017đ/người/ngày < 300k → λ = 0,5
+            Preparation p = prepare(request().budget(3_189_000));
+            assertThat(p.budgetVisitVnd()).isEqualTo(540_100);
+            ScoredCandidate c = candidate(p, 13); // khu núi: thien-nhien, 480' > 168', 500 review 4.5, vé 900k
+            double bayes = (5 * M + 500 * 4.5) / (5 + 500);
+            double costNorm = 1_800_000 / (540_100 / 3.0);
+            double expected = 0.45 * 0.5 + 0.25 * bayes / 5 + 0.15 * 1.0 + 0.15 * 0.5 - 0.5 * costNorm;
+            assertThat(c.costNorm()).isCloseTo(costNorm, within(1e-12));
+            assertThat(c.score()).isCloseTo(expected, within(1e-12));
+        }
+
+        @Test
+        void fitThresholdIsFortyPercentOfPaceVisitHours() {
+            // Phố cổ 180': Vừa (7h) → 0,4 × 420 = 168 < 180 → Fit 0,5; Dày (9h) → 216 ≥ 180 → Fit 1
+            double normal = candidate(prepare(request()), 9).score();
+            double packed = candidate(prepare(request().pace(EngineTypes.Pace.PACKED)), 9).score();
+            assertThat(packed - normal).isCloseTo(0.15 * 0.5, within(1e-3)); // budgetVisit hai ca bằng nhau
+        }
+
+        @Test
+        void popularityIsRelativeToCandidatesOnly() {
+            // Thêm quán ăn 1000 review (không phải ứng viên, không có giá, rating = m nên không đổi m):
+            // Pop vẫn so với 500 review của ứng viên đông nhất
+            List<PlaceSnapshot> withBusyFood = new ArrayList<>(places);
+            withBusyFood.add(new PlaceSnapshot(99, "quan-dong", "quan-dong", Category.FOOD, Zone.TRUNG_TAM,
+                    16.0, 108.2, 45, 1, M, 1000, true, Set.of(), List.of(), List.of()));
+            ScoredCandidate base = candidate(prepare(request()), 2);
+            ScoredCandidate c = candidate(engine.prepare(request().build(), withBusyFood), 2);
+            assertThat(c.score()).isCloseTo(base.score(), within(1e-9));
+        }
+
+        private ScoredCandidate candidate(Preparation p, long id) {
+            return p.candidates().stream().filter(c -> c.place().id() == id).findFirst().orElseThrow();
         }
 
         @Test
@@ -268,12 +365,34 @@ class ItineraryEnginePrepareTest {
         }
 
         @Test
-        void moreDaysThanZonesRepeatsTopZone() {
+        void moreDaysThanZonesRepeatsZoneWithMostCandidatesLeft() {
+            // TRUNG_TAM 7 ứng viên, NAM 5; mỗi ngày coi như dùng 4 → ngày 3: TRUNG_TAM còn 3, NAM còn 1;
+            // ngày 4: TRUNG_TAM còn -1, NAM còn 1
             Preparation p = prepare(request().days(4).exclude(13L, 14L, 15L, 16L));
             assertThat(p.dayZones()).hasSize(4);
-            Zone top = p.dayZones().get(0);
-            assertThat(p.dayZones().get(1)).isNotEqualTo(top);
-            assertThat(p.dayZones().subList(2, 4)).containsOnly(top);
+            assertThat(p.dayZones().subList(0, 2)).containsExactlyInAnyOrder(Zone.TRUNG_TAM, Zone.NAM);
+            assertThat(p.dayZones().subList(2, 4)).containsExactly(Zone.TRUNG_TAM, Zone.NAM);
+        }
+
+        @Test
+        void repeatPrefersHighestRealScoreAmongZonesWithEnoughCandidates() {
+            // A (TRUNG_TAM) 8 điểm rating thấp, B (NAM) 8 điểm rating cao, C (MY_SON) 1 điểm bắt buộc
+            List<PlaceSnapshot> list = new ArrayList<>();
+            for (int i = 1; i <= 8; i++) {
+                list.add(place(i, Zone.TRUNG_TAM, 3.0, 5, Set.of("bien")));
+                list.add(place(10 + i, Zone.NAM, 5.0, 500, Set.of("bien")));
+            }
+            list.add(place(30, Zone.MY_SON, 4.0, 10, Set.of()));
+            Preparation p = engine.prepare(request().interests("bien").days(4).must(30L)
+                    .lodging(LodgingMode.NONE, null).build(), list);
+            assertThat(p.dayZones()).containsExactly(Zone.MY_SON, Zone.NAM, Zone.TRUNG_TAM, Zone.NAM);
+        }
+
+        @Test
+        void mustIncludeZoneWithOneCandidateIsNotRepeated() {
+            Preparation p = prepare(request().days(4).must(15L).exclude(13L, 14L, 16L));
+            assertThat(p.dayZones().getFirst()).isEqualTo(Zone.MY_SON);
+            assertThat(p.dayZones().subList(1, 4)).doesNotContain(Zone.MY_SON);
         }
     }
 

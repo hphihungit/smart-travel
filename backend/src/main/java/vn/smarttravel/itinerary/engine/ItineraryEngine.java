@@ -69,12 +69,13 @@ public final class ItineraryEngine {
         int rooms = ceilDiv(in.adults(), params.adultsPerRoom());
         List<Warning> warnings = new ArrayList<>();
 
-        // Bước 2
-        HotelChoice hotel = chooseHotel(in, sorted, byId, rooms, nights, warnings);
+        // Bước 2 (trần khách sạn cần bữa ăn + thuê xe của bước 3, hai khoản này không phụ thuộc khách sạn)
+        long spendable = share(in.budgetVnd(), 1 - params.reserveShare());
+        long otherFixed = fixedCosts(in, sorted, null).totalVnd();
+        HotelChoice hotel = chooseHotel(in, sorted, byId, rooms, nights, spendable - otherFixed, warnings);
 
         // Bước 3
         FixedCosts fixed = fixedCosts(in, sorted, hotel);
-        long spendable = share(in.budgetVnd(), 1 - params.reserveShare());
         long budgetVisit = spendable - fixed.totalVnd();
         if (budgetVisit < 0) {
             throw new BudgetTooLowException(minBudget(fixed.totalVnd(), in.days()));
@@ -135,8 +136,13 @@ public final class ItineraryEngine {
 
     // ---------------------------------------------------------------- bước 2
 
+    /**
+     * @param leftAfterOtherFixedVnd ngân sách chi được trừ bữa ăn và thuê xe. Trần khách sạn AUTO =
+     *        min(40% ngân sách, phần này − tham quan tối thiểu 200.000đ/ngày), nên khách sạn vừa trần
+     *        không bao giờ gây {@code BUDGET_TOO_LOW}, và {@code minBudgetVnd} tính từ khách sạn rẻ nhất là đủ.
+     */
     HotelChoice chooseHotel(TripInput in, List<PlaceSnapshot> sorted, Map<Long, PlaceSnapshot> byId,
-                            int rooms, int nights, List<Warning> warnings) {
+                            int rooms, int nights, long leftAfterOtherFixedVnd, List<Warning> warnings) {
         if (nights == 0 || in.lodgingMode() == LodgingMode.NONE) {
             return null;
         }
@@ -149,7 +155,8 @@ public final class ItineraryEngine {
                 .filter(p -> p.maxPrice(PriceType.ROOM_PER_NIGHT).isPresent())
                 .map(p -> hotelChoice(p, rooms, nights))
                 .toList();
-        long cap = share(in.budgetVnd(), params.hotelBudgetShare());
+        long cap = Math.max(0, Math.min(share(in.budgetVnd(), params.hotelBudgetShare()),
+                leftAfterOtherFixedVnd - params.minVisitBudgetPerDayVnd() * in.days()));
         if (options.isEmpty()) {
             warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET, Map.of("capVnd", cap)));
             return null;
@@ -322,11 +329,33 @@ public final class ItineraryEngine {
                 .toList();
 
         List<Zone> days = new ArrayList<>(in.days());
+        Map<Zone, Integer> used = new EnumMap<>(Zone.class);
         for (int i = 0; i < in.days(); i++) {
-            days.add(i < order.size() ? order.get(i) : order.get(0));
+            Zone z = i < order.size() ? order.get(i) : repeatZone(byZone, zoneScore, used);
+            days.add(z);
+            used.merge(z, 1, Integer::sum);
         }
         swapForClosingDays(in.startDate(), days, byZone);
         return days;
+    }
+
+    /**
+     * Zone cho ngày dư (số ngày > số zone). Mỗi ngày đã gán coi như dùng {@code zoneTopN} ứng viên của zone.
+     * Ưu tiên zone còn ≥ {@code zoneTopN} ứng viên chưa dùng, điểm thật cao nhất (không cộng ưu tiên điểm bắt buộc);
+     * không zone nào còn đủ thì lấy zone còn nhiều ứng viên nhất.
+     */
+    private Zone repeatZone(Map<Zone, List<ScoredCandidate>> byZone, Map<Zone, Double> zoneScore,
+                            Map<Zone, Integer> used) {
+        int n = params.zoneTopN();
+        Comparator<Zone> byScore = Comparator.comparingDouble((Zone z) -> zoneScore.get(z)).reversed()
+                .thenComparing(Comparator.naturalOrder());
+        java.util.function.ToIntFunction<Zone> remaining = z -> byZone.get(z).size() - used.getOrDefault(z, 0) * n;
+        return byZone.keySet().stream()
+                .filter(z -> remaining.applyAsInt(z) >= n)
+                .min(byScore)
+                .orElseGet(() -> byZone.keySet().stream()
+                        .min(Comparator.comparingInt(remaining).reversed().thenComparing(byScore))
+                        .orElseThrow());
     }
 
     /**
