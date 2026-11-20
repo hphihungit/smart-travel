@@ -83,43 +83,61 @@ class ItineraryEnginePrepareTest {
         void budgetTooLowReportsMinimumThatActuallyWorks() {
             assertThatThrownBy(() -> prepare(request().budget(2_000_000)))
                     .isInstanceOfSatisfying(BudgetTooLowException.class,
-                            // cố định 2.330.000 / 0,9 = 2.588.889 + 200.000 × 3 → làm tròn lên nghìn
-                            e -> assertThat(e.minBudgetVnd()).isEqualTo(3_189_000));
+                            // (cố định 2.330.000 + 200.000 × 3) / 0,9 = 3.255.556 > khách sạn 800.000 / 0,4
+                            // → làm tròn lên nghìn
+                            e -> assertThat(e.minBudgetVnd()).isEqualTo(3_256_000));
 
-            Preparation atMin = prepare(request().budget(3_189_000));
-            assertThat(atMin.budgetVisitVnd()).isGreaterThanOrEqualTo(0);
+            Preparation atMin = prepare(request().budget(3_256_000));
+            assertThat(atMin.hotel().place().id()).isEqualTo(22);
+            assertThat(atMin.warnings()).isEmpty();
+            assertThat(atMin.budgetVisitVnd()).isEqualTo(600_400);
             assertThat(atMin.lambda()).as("ngân sách tham quan < 300k/người/ngày").isEqualTo(0.5);
         }
 
         @Test
         void reportedMinimumBudgetIsAlwaysEnough() {
-            // Chi phí cố định phụ thuộc trần khách sạn (theo ngân sách): gửi lại đúng minBudgetVnd không được lỗi nữa.
+            // Gửi lại đúng minBudgetVnd phải "sạch": không lỗi, tham quan ≥ 200.000/ngày, không NO_HOTEL_IN_BUDGET.
+            // min − 1000 thì không sạch (mức tối thiểu sát). Quét cả khách sạn tự chọn lẫn chỉ định.
             int tooLow = 0;
-            for (SpendLevel spend : SpendLevel.values()) {
-                for (int days = 1; days <= 5; days++) {
-                    for (int adults = 1; adults <= 10; adults++) {
-                        for (int children = 0; children <= 10; children++) {
-                            for (Transport t : Transport.values()) {
-                                EngineFixture.Builder b = request().spend(spend).days(days).adults(adults)
-                                        .children(children).transport(t).budget(500_000);
-                                long min;
-                                try {
-                                    prepare(b);
-                                    continue;
-                                } catch (BudgetTooLowException e) {
-                                    min = e.minBudgetVnd();
+            for (Long chosenHotel : new Long[] {null, 22L}) {
+                for (SpendLevel spend : SpendLevel.values()) {
+                    for (int days = 1; days <= 5; days++) {
+                        for (int adults = 1; adults <= 10; adults++) {
+                            for (int children = 0; children <= 10; children++) {
+                                for (Transport t : Transport.values()) {
+                                    EngineFixture.Builder b = request().spend(spend).days(days).adults(adults)
+                                            .children(children).transport(t).budget(500_000)
+                                            .lodging(chosenHotel == null ? LodgingMode.AUTO : LodgingMode.PLACE,
+                                                    chosenHotel);
+                                    long min;
+                                    try {
+                                        prepare(b);
+                                        continue;
+                                    } catch (BudgetTooLowException e) {
+                                        min = e.minBudgetVnd();
+                                    }
+                                    tooLow++;
+                                    String ca = "%s %s %d ngày %d NL %d TE %s, min=%d".formatted(
+                                            chosenHotel, spend, days, adults, children, t, min);
+                                    assertThat(isClean(b.budget(min), days)).as(ca).isTrue();
+                                    assertThat(isClean(b.budget(min - 1000), days)).as("min − 1000: " + ca).isFalse();
                                 }
-                                tooLow++;
-                                Preparation p = prepare(b.budget(min));
-                                assertThat(p.budgetVisitVnd())
-                                        .as("%s %d ngày %d NL %d TE %s, min=%d", spend, days, adults, children, t, min)
-                                        .isGreaterThanOrEqualTo(0);
                             }
                         }
                     }
                 }
             }
-            assertThat(tooLow).as("quét phải có ca ngân sách thấp").isGreaterThan(1000);
+            assertThat(tooLow).as("quét phải có ca ngân sách thấp").isGreaterThan(2000);
+        }
+
+        private boolean isClean(EngineFixture.Builder b, int days) {
+            try {
+                Preparation p = prepare(b);
+                return p.budgetVisitVnd() >= 200_000L * days
+                        && p.warnings().stream().noneMatch(w -> w.code() == WarningCode.NO_HOTEL_IN_BUDGET);
+            } catch (BudgetTooLowException e) {
+                return false;
+            }
         }
 
         @Test

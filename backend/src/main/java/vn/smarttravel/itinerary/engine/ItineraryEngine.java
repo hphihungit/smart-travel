@@ -78,7 +78,9 @@ public final class ItineraryEngine {
         FixedCosts fixed = fixedCosts(in, sorted, hotel);
         long budgetVisit = spendable - fixed.totalVnd();
         if (budgetVisit < 0) {
-            throw new BudgetTooLowException(minBudget(fixed.totalVnd(), in.days()));
+            // AUTO mà đi tới đây thì không khách sạn nào vừa trần → hotel là khách sạn rẻ nhất
+            long autoHotel = in.lodgingMode() == LodgingMode.AUTO && hotel != null ? hotel.costVnd() : 0;
+            throw new BudgetTooLowException(minBudget(fixed.totalVnd(), autoHotel, in.days()));
         }
 
         // Bước 4
@@ -238,11 +240,22 @@ public final class ItineraryEngine {
         return (sum + 1) / 2; // làm tròn lên
     }
 
-    /** {@code ceil(cố định / 0,9) + 200.000 × ngày}, làm tròn lên tới nghìn đồng. */
-    long minBudget(long fixedTotal, int days) {
-        long base = (long) Math.ceil(fixedTotal / (1 - params.reserveShare()) - EPS);
-        long total = base + params.minVisitBudgetPerDayVnd() * days;
+    /**
+     * Ngân sách nhỏ nhất (làm tròn lên nghìn đồng) để chi được ≥ cố định + 200.000 × ngày, và với AUTO thì
+     * khách sạn rẻ nhất còn ≤ 40% ngân sách: {@code max(ceil((cố định + 200.000 × ngày) / 0,9), ceil(khách sạn / 0,4))}.
+     * Ở mức này khách sạn rẻ nhất vừa trần AUTO nên không có {@code NO_HOTEL_IN_BUDGET}.
+     *
+     * @param autoHotelVnd chi phí khách sạn rẻ nhất khi AUTO; 0 khi PLACE/NONE/1 ngày
+     */
+    long minBudget(long fixedTotal, long autoHotelVnd, int days) {
+        long needed = fixedTotal + params.minVisitBudgetPerDayVnd() * days;
+        long total = Math.max(ceilRatio(needed, 1 - params.reserveShare()),
+                ceilRatio(autoHotelVnd, params.hotelBudgetShare()));
         return ceilDiv(total, 1000) * 1000;
+    }
+
+    private static long ceilRatio(long amountVnd, double ratio) {
+        return (long) Math.ceil(amountVnd / ratio - EPS);
     }
 
     // ---------------------------------------------------------------- bước 4
