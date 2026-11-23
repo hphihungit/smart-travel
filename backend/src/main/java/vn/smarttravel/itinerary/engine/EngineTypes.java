@@ -24,6 +24,11 @@ public final class EngineTypes {
 
     public enum LodgingMode { AUTO, PLACE, NONE }
 
+    public enum ItemType { HOTEL, VISIT, MEAL, FREE }
+
+    /** Buổi: bắt đầu trước 12:00 → sáng, trước 18:00 → chiều, còn lại → tối. */
+    public enum Slot { MORNING, AFTERNOON, EVENING }
+
     public enum WarningCode {
         OVER_BUDGET, MUST_INCLUDE_DROPPED, PLACE_CLOSED, OUTSIDE_OPENING_HOURS,
         DAY_UNDERFILLED, DAY_OVERFILLED, NO_HOTEL_IN_BUDGET, TIME_OVERLAP

@@ -2,6 +2,7 @@ package vn.smarttravel.itinerary.engine;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 
 import vn.smarttravel.itinerary.engine.EngineTypes.Pace;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
@@ -31,11 +32,47 @@ public record EngineParams(
         double fitShareOfDay,
         double fitPenalty,
         int zoneTopN,
-        long minVisitBudgetPerDayVnd) {
+        long minVisitBudgetPerDayVnd,
+        RouteParams route) {
 
     public EngineParams {
         pace = Map.copyOf(pace);
         spendTiers = Map.copyOf(spendTiers);
+        Objects.requireNonNull(route, "route");
+    }
+
+    /**
+     * Tham số bước 6–10 (PARAMS "Tham số lộ trình"): khung giờ, bữa ăn, di chuyển, sửa lỗi.
+     * Giờ tính bằng phút từ 00:00.
+     */
+    public record RouteParams(
+            int dayStartMinute,
+            int dayEndMinute,
+            MealWindow lunch,
+            MealWindow dinner,
+            double detourFactor,
+            double motorbikeKmh,
+            long motorbikeFuelPerKmVnd,
+            double carKmh,
+            long carPerKmVnd,
+            long carMinPerLegVnd,
+            int carSeats,
+            double walkKmh,
+            double walkMaxKm,
+            double grabBikeKmh,
+            long grabBikePerKmVnd,
+            long grabBikeMinPerLegVnd,
+            double sameCategoryPenalty,
+            int maxRepairRounds,
+            int fillFreeMinutes,
+            int mealInsideMinVisitMinutes,
+            double minVisitShare,
+            double dailyTransportKm,
+            int mealMaxTravelMinutes) {
+    }
+
+    /** Khung giờ bữa ăn: bắt đầu sớm nhất, bắt đầu muộn nhất, thời lượng (phút). */
+    public record MealWindow(int fromMinute, int toMinute, int durationMinutes) {
     }
 
     /** Số giờ tham quan và phút đệm mỗi điểm theo nhịp độ. */
@@ -66,6 +103,17 @@ public record EngineParams(
                 5.0,
                 0.40, 0.5,
                 4,
-                200_000L);
+                200_000L,
+                new RouteParams(
+                        8 * 60, 21 * 60,
+                        new MealWindow(11 * 60 + 30, 13 * 60 + 30, 60),
+                        new MealWindow(18 * 60, 20 * 60, 75),
+                        1.3,
+                        30, 2_000L,
+                        30, 14_000L, 30_000L, 4,
+                        4.5, 1.2,
+                        30, 6_000L, 15_000L,
+                        0.8, 10, 90, 240, 0.75,
+                        30, 20));
     }
 }

@@ -18,8 +18,10 @@ import vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException;
 import vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException;
 import vn.smarttravel.itinerary.engine.EngineParams.SpendTier;
 import vn.smarttravel.itinerary.engine.EngineTypes.Category;
+import vn.smarttravel.itinerary.engine.EngineTypes.ItemType;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
 import vn.smarttravel.itinerary.engine.EngineTypes.PriceType;
+import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
 import vn.smarttravel.itinerary.engine.EngineTypes.Transport;
 import vn.smarttravel.itinerary.engine.EngineTypes.WarningCode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Zone;
@@ -29,7 +31,8 @@ import vn.smarttravel.itinerary.engine.Preparation.ScoredCandidate;
 import vn.smarttravel.itinerary.engine.Preparation.Warning;
 
 /**
- * Engine lộ trình tất định (TECH 7.1), Java thuần. D8: bước 1–5 ({@link #prepare}).
+ * Engine lộ trình tất định (TECH 7.1), Java thuần: bước 1–5 ({@link #prepare}), 1–10 ({@link #generate}),
+ * recompute ({@link #recompute}).
  * Mọi tập hợp được duyệt theo id tăng dần và hoà điểm xếp theo id, nên cùng đầu vào → cùng kết quả.
  */
 public final class ItineraryEngine {
@@ -93,6 +96,151 @@ public final class ItineraryEngine {
         List<Zone> dayZones = assignZones(in, candidates);
 
         return new Preparation(rooms, nights, hotel, fixed, budgetVisit, lambda, candidates, dayZones, warnings);
+    }
+
+    /** Bước 1–10: lập lộ trình (chế độ AI). Ném {@link TripValidationException} hoặc {@link BudgetTooLowException}. */
+    public Plan generate(TripInput in, List<PlaceSnapshot> places) {
+        Preparation prep = prepare(in, places);
+        return new TripPlanner(params, in, prep, sortedById(places)).generate();
+    }
+
+    /**
+     * Chỉ bước 8 và 10 trên đúng thứ tự người dùng xếp: giữ nguyên thứ tự và giờ của mục khoá, không chèn bữa,
+     * không bỏ điểm. Cảnh báo: {@code TIME_OVERLAP}, {@code OUTSIDE_OPENING_HOURS}, {@code PLACE_CLOSED},
+     * {@code DAY_OVERFILLED}, {@code OVER_BUDGET} (khi {@code budgetVnd > 0}).
+     *
+     * @param hotelPlaceId khách sạn của lộ trình (null = không lưu trú); đi 1 ngày thì bỏ qua
+     * @param days         đúng {@code in.days()} ngày, {@code dayIndex} 1..n theo thứ tự
+     */
+    public Plan recompute(TripInput in, Long hotelPlaceId, List<Plan.DayInput> days, List<PlaceSnapshot> places) {
+        Map<Long, PlaceSnapshot> byId = new TreeMap<>();
+        for (PlaceSnapshot p : places) {
+            byId.put(p.id(), p);
+        }
+        List<PlaceSnapshot> sorted = List.copyOf(byId.values());
+        require(in.startDate() != null, "startDate", "Chọn ngày bắt đầu");
+        require(in.days() >= MIN_DAYS && in.days() <= MAX_DAYS, "days", "Số ngày từ 1 đến 5");
+        require(in.adults() >= 1 && in.adults() <= MAX_ADULTS, "adults", "Số người lớn từ 1 đến 10");
+        require(in.children() >= 0 && in.children() <= MAX_CHILDREN, "children", "Số trẻ em từ 0 đến 10");
+        require(in.pace() != null, "pace", "Chọn nhịp độ");
+        require(in.transport() != null, "transport", "Chọn phương tiện");
+        require(days != null && days.size() == in.days(), "days", "Số ngày của lộ trình không khớp");
+        for (int i = 0; i < days.size(); i++) {
+            require(days.get(i) != null && days.get(i).dayIndex() == i + 1, "days", "Thứ tự ngày không hợp lệ");
+        }
+
+        int nights = in.days() - 1;
+        HotelChoice hotel = null;
+        if (hotelPlaceId != null && nights > 0) {
+            PlaceSnapshot h = byId.get(hotelPlaceId);
+            require(h != null && h.category() == Category.HOTEL
+                    && h.maxPrice(PriceType.ROOM_PER_NIGHT).isPresent(), "lodging.placeId", "Khách sạn không hợp lệ");
+            hotel = hotelChoice(h, ceilDiv(in.adults(), params.adultsPerRoom()), nights);
+        }
+
+        EngineParams.RouteParams rp = params.route();
+        SpendTier tier = params.spendTiers().get(in.spendLevel() == null ? SpendLevel.STANDARD : in.spendLevel());
+        long mealPrice = medianMealPrice(sorted, tier);
+        Routing routing = new Routing(rp, in.transport(), in.adults(), in.people(), params.adultsPerMotorbike());
+        int buffer = params.pace().get(in.pace()).bufferMinutes();
+        DayTimer timer = new DayTimer(rp, routing, buffer, mealPrice, in.adults(), in.children());
+        Routing.Point hotelPt = hotel == null ? null : Routing.Point.of(hotel.place());
+
+        List<Warning> warnings = new ArrayList<>();
+        List<Plan.Day> outDays = new ArrayList<>();
+        long meals = 0;
+        long tickets = 0;
+        long transport = in.transport() == Transport.MOTORBIKE
+                ? (long) ceilDiv(in.adults(), params.adultsPerMotorbike()) * in.days() * params.motorbikeRentalPerDayVnd()
+                : 0;
+        long other = 0;
+        for (Plan.DayInput day : days) {
+            List<DayTimer.Draft> drafts = new ArrayList<>();
+            for (Plan.ItemInput it : day.items()) {
+                drafts.add(toDraft(it, byId, rp));
+            }
+            LocalDate date = in.startDate().plusDays(day.dayIndex() - 1L);
+            DayTimer.DayResult r = timer.run(date, hotelPt, drafts);
+            for (DayTimer.Timed t : r.items()) {
+                switch (t.draft().type()) {
+                    case VISIT -> tickets += t.costVnd();
+                    case MEAL -> meals += t.costVnd();
+                    case FREE, HOTEL -> other += t.costVnd();
+                }
+            }
+            transport += r.legCostVnd();
+            reportTimingWarnings(day.dayIndex(), r, rp.dayEndMinute(), warnings);
+            outDays.add(new Plan.Day(day.dayIndex(), date, null,
+                    r.items().stream().map(DayTimer.Timed::toItem).toList(), r.returnLeg().minutes()));
+        }
+
+        Plan.Totals totals = new Plan.Totals(hotel == null ? 0 : hotel.costVnd(), meals, tickets, transport, other);
+        addOverBudget(totals, in.budgetVnd(), warnings);
+        return new Plan(hotel, outDays, totals, in.budgetVnd(), warnings, List.of());
+    }
+
+    private static DayTimer.Draft toDraft(Plan.ItemInput it, Map<Long, PlaceSnapshot> byId,
+                                          EngineParams.RouteParams rp) {
+        require(it != null && it.type() != null, "days.items.type", "Thiếu loại hoạt động");
+        PlaceSnapshot p = it.placeId() == null ? null : byId.get(it.placeId());
+        require(it.placeId() == null || p != null, "days.items.placeId", "Địa điểm không tồn tại");
+        switch (it.type()) {
+            case VISIT -> require(p != null && VISIT_CATEGORIES.contains(p.category()), "days.items.placeId",
+                    "Điểm tham quan không hợp lệ");
+            case HOTEL -> require(p != null && p.category() == Category.HOTEL, "days.items.placeId",
+                    "Khách sạn không hợp lệ");
+            case MEAL -> require(p == null || p.category() != Category.HOTEL, "days.items.placeId",
+                    "Quán ăn không hợp lệ");
+            case FREE -> require(it.title() != null && !it.title().isBlank(), "days.items.title",
+                    "Nhập tên hoạt động");
+        }
+        require(!it.startLocked() || it.start() != null, "days.items.start", "Chọn giờ bắt đầu");
+        require(it.durationMinutes() == null || (it.durationMinutes() >= 0 && it.durationMinutes() <= 24 * 60),
+                "days.items.durationMinutes", "Thời lượng không hợp lệ");
+        require(it.userCostVnd() == null || it.userCostVnd() >= 0, "days.items.userCostVnd", "Chi phí không hợp lệ");
+        EngineParams.MealWindow window = it.type() == ItemType.MEAL
+                ? (it.slot() == EngineTypes.Slot.EVENING ? rp.dinner() : rp.lunch()) : null;
+        int duration = it.durationMinutes() != null ? it.durationMinutes() : switch (it.type()) {
+            case VISIT -> p.avgVisitMinutes();
+            case MEAL -> window.durationMinutes();
+            case FREE -> 60;
+            case HOTEL -> 0;
+        };
+        Integer locked = it.startLocked() ? DayTimer.minuteOf(it.start()) : null;
+        return new DayTimer.Draft(it.type(), it.slot(), p, it.title(), locked, duration, it.userCostVnd(),
+                it.costPerPerson(), window);
+    }
+
+    /** Vi phạm giờ của một ngày thành cảnh báo (dùng chung generate/recompute). */
+    static void reportTimingWarnings(int dayIndex, DayTimer.DayResult r, int dayEndMinute, List<Warning> warnings) {
+        for (int k = 0; k < r.items().size(); k++) {
+            DayTimer.Timed t = r.items().get(k);
+            if (t.overlap()) {
+                warnings.add(new Warning(WarningCode.TIME_OVERLAP, Map.of("dayIndex", dayIndex, "itemIndex", k)));
+            }
+            if (t.closedDay() || t.outsideHours()) {
+                warnings.add(new Warning(t.closedDay() ? WarningCode.PLACE_CLOSED : WarningCode.OUTSIDE_OPENING_HOURS,
+                        Map.of("dayIndex", dayIndex, "itemIndex", k, "placeId", t.draft().place().id())));
+            }
+        }
+        if (r.endMinute() > dayEndMinute) {
+            warnings.add(new Warning(WarningCode.DAY_OVERFILLED, Map.of("dayIndex", dayIndex)));
+        }
+    }
+
+    static void addOverBudget(Plan.Totals totals, long budgetVnd, List<Warning> warnings) {
+        if (budgetVnd > 0 && totals.grandVnd() > budgetVnd) {
+            warnings.add(new Warning(WarningCode.OVER_BUDGET,
+                    Map.of("grandVnd", totals.grandVnd(), "budgetVnd", budgetVnd)));
+        }
+    }
+
+    private static List<PlaceSnapshot> sortedById(List<PlaceSnapshot> places) {
+        Map<Long, PlaceSnapshot> byId = new TreeMap<>();
+        for (PlaceSnapshot p : places) {
+            byId.put(p.id(), p);
+        }
+        return List.copyOf(byId.values());
     }
 
     // ---------------------------------------------------------------- bước 1
@@ -167,6 +315,7 @@ public final class ItineraryEngine {
         double m = systemMeanRating(sorted);
         Comparator<HotelChoice> best = Comparator
                 .comparingDouble((HotelChoice h) -> hotelScore(h, m)).reversed()
+                .thenComparingLong(HotelChoice::costVnd)
                 .thenComparingLong(h -> h.place().id());
         SpendTier tier = params.spendTiers().get(in.spendLevel());
 
@@ -211,7 +360,9 @@ public final class ItineraryEngine {
                 ? (long) ceilDiv(in.adults(), params.adultsPerMotorbike()) * in.days()
                         * params.motorbikeRentalPerDayVnd()
                 : 0;
-        return new FixedCosts(lodging, meals, vehicle, mealPrice);
+        long transport = new Routing(params.route(), in.transport(), in.adults(), in.people(),
+                params.adultsPerMotorbike()).costForKm(params.route().dailyTransportKm()) * in.days();
+        return new FixedCosts(lodging, meals, vehicle, transport, mealPrice);
     }
 
     /**
@@ -344,7 +495,7 @@ public final class ItineraryEngine {
         List<Zone> days = new ArrayList<>(in.days());
         Map<Zone, Integer> used = new EnumMap<>(Zone.class);
         for (int i = 0; i < in.days(); i++) {
-            Zone z = i < order.size() ? order.get(i) : repeatZone(byZone, zoneScore, used);
+            Zone z = i < order.size() ? order.get(i) : repeatZone(byZone, used);
             days.add(z);
             used.merge(z, 1, Integer::sum);
         }
@@ -354,13 +505,20 @@ public final class ItineraryEngine {
 
     /**
      * Zone cho ngày dư (số ngày > số zone). Mỗi ngày đã gán coi như dùng {@code zoneTopN} ứng viên của zone.
-     * Ưu tiên zone còn ≥ {@code zoneTopN} ứng viên chưa dùng, điểm thật cao nhất (không cộng ưu tiên điểm bắt buộc);
+     * Ưu tiên zone còn ≥ {@code zoneTopN} ứng viên chưa dùng, điểm thật của phần còn lại cao nhất
+     * (không cộng ưu tiên điểm bắt buộc);
      * không zone nào còn đủ thì lấy zone còn nhiều ứng viên nhất.
      */
-    private Zone repeatZone(Map<Zone, List<ScoredCandidate>> byZone, Map<Zone, Double> zoneScore,
-                            Map<Zone, Integer> used) {
+    private Zone repeatZone(Map<Zone, List<ScoredCandidate>> byZone, Map<Zone, Integer> used) {
         int n = params.zoneTopN();
-        Comparator<Zone> byScore = Comparator.comparingDouble((Zone z) -> zoneScore.get(z)).reversed()
+        // Điểm của zone = tổng n ứng viên tốt nhất CÒN LẠI (n × số ngày đã gán đầu danh sách coi như đã dùng)
+        Map<Zone, Double> remainingScore = new EnumMap<>(Zone.class);
+        byZone.forEach((zone, list) -> {
+            int from = Math.min(list.size(), used.getOrDefault(zone, 0) * n);
+            remainingScore.put(zone, list.subList(from, Math.min(list.size(), from + n)).stream()
+                    .mapToDouble(ScoredCandidate::score).sum());
+        });
+        Comparator<Zone> byScore = Comparator.comparingDouble((Zone z) -> remainingScore.get(z)).reversed()
                 .thenComparing(Comparator.naturalOrder());
         java.util.function.ToIntFunction<Zone> remaining = z -> byZone.get(z).size() - used.getOrDefault(z, 0) * n;
         return byZone.keySet().stream()

@@ -51,8 +51,9 @@ class ItineraryEnginePrepareTest {
             assertThat(p.fixed().mealPerPersonVnd()).isEqualTo(90_000);    // trung vị 40k,60k,120k,150k
             assertThat(p.fixed().mealsVnd()).isEqualTo(1_080_000);         // 2 bữa × 3 ngày × 2 người × 90k
             assertThat(p.fixed().vehicleRentalVnd()).isEqualTo(450_000);   // 1 xe × 3 ngày × 150k
-            assertThat(p.fixed().totalVnd()).isEqualTo(3_130_000);
-            assertThat(p.budgetVisitVnd()).isEqualTo(9_000_000 - 3_130_000);
+            assertThat(p.fixed().transportVnd()).isEqualTo(180_000);       // 30 km × 2.000đ × 1 xe × 3 ngày
+            assertThat(p.fixed().totalVnd()).isEqualTo(3_310_000);
+            assertThat(p.budgetVisitVnd()).isEqualTo(9_000_000 - 3_310_000);
             assertThat(p.lambda()).isEqualTo(0.2);
             assertThat(p.warnings()).isEmpty();
         }
@@ -83,11 +84,11 @@ class ItineraryEnginePrepareTest {
         void budgetTooLowReportsMinimumThatActuallyWorks() {
             assertThatThrownBy(() -> prepare(request().budget(2_000_000)))
                     .isInstanceOfSatisfying(BudgetTooLowException.class,
-                            // (cố định 2.330.000 + 200.000 × 3) / 0,9 = 3.255.556 > khách sạn 800.000 / 0,4
-                            // → làm tròn lên nghìn
-                            e -> assertThat(e.minBudgetVnd()).isEqualTo(3_256_000));
+                            // (cố định 2.510.000 (gồm dự phòng di chuyển 180.000) + 200.000 × 3) / 0,9
+                            // = 3.455.556 > khách sạn 800.000 / 0,4 → làm tròn lên nghìn
+                            e -> assertThat(e.minBudgetVnd()).isEqualTo(3_456_000));
 
-            Preparation atMin = prepare(request().budget(3_256_000));
+            Preparation atMin = prepare(request().budget(3_456_000));
             assertThat(atMin.hotel().place().id()).isEqualTo(22);
             assertThat(atMin.warnings()).isEmpty();
             assertThat(atMin.budgetVisitVnd()).isEqualTo(600_400);
@@ -193,35 +194,38 @@ class ItineraryEnginePrepareTest {
 
         @Test
         void autoFallsBackToOtherTierWithinBudgetWithoutWarning() {
-            // trần 40% = 1,2 triệu; hạng 3–4 không vừa → xét mọi hạng
+            // trần = min(40% = 1,6 triệu, 3,6 triệu − bữa 1,2 triệu − dự phòng ô tô 840.000 − tham quan 400.000
+            // = 1.160.000); hạng 3–4 (2 triệu, 4 triệu) không vừa → xét mọi hạng
             Preparation p = prepare(request().spend(SpendLevel.PREMIUM).days(2).transport(Transport.CAR)
-                    .budget(3_000_000));
+                    .budget(4_000_000));
             assertThat(p.hotel().place().id()).isEqualTo(23);
-            assertThat(p.hotel().costVnd()).isLessThanOrEqualTo(1_200_000);
+            assertThat(p.hotel().costVnd()).isLessThanOrEqualTo(1_160_000);
             assertThat(p.warnings()).isEmpty();
         }
 
         @Test
         void autoWarnsAndTakesCheapestWhenNothingFitsCap() {
-            // trần = min(40% = 360.000, 810.000 − bữa 360.000 − tham quan 2 × 200.000 = 50.000) < 400.000
-            Preparation p = prepare(request().days(2).adults(1).transport(Transport.CAR).budget(900_000));
+            // trần = min(40% = 800.000, 1,8 triệu − bữa 360.000 − dự phòng ô tô 840.000 − tham quan 2 × 200.000
+            // = 200.000) < 400.000
+            Preparation p = prepare(request().days(2).adults(1).transport(Transport.CAR).budget(2_000_000));
             assertThat(p.hotel().place().id()).isEqualTo(22);
             assertThat(p.warnings()).singleElement().satisfies(w -> {
                 assertThat(w.code()).isEqualTo(WarningCode.NO_HOTEL_IN_BUDGET);
-                assertThat(w.params()).containsEntry("capVnd", 50_000L).containsEntry("hotelCostVnd", 400_000L);
+                assertThat(w.params()).containsEntry("capVnd", 200_000L).containsEntry("hotelCostVnd", 400_000L);
             });
         }
 
         @Test
         void autoCapLeavesRoomForMealsVehicleAndMinimumVisits() {
-            // 40% = 2.471.200 vừa khách sạn 24 (2 triệu), nhưng 8 người × 2 bữa × 2 ngày × 150k = 4,8 triệu
-            // → trần = 5.560.200 − 4.800.000 − 400.000 = 360.200 → không khách sạn nào vừa, lấy rẻ nhất
+            // 40% = 3.120.000 vừa khách sạn 24 (2 triệu), nhưng 8 người × 2 bữa × 2 ngày × 150k = 4,8 triệu và
+            // dự phòng 2 ô tô × 420.000 × 2 ngày = 1.680.000 → trần = 7.020.000 − 4.800.000 − 1.680.000 − 400.000
+            // = 140.000 → không khách sạn nào vừa, lấy rẻ nhất
             Preparation p = prepare(request().spend(SpendLevel.PREMIUM).adults(2).children(6).days(2)
-                    .transport(Transport.CAR).budget(6_178_000));
+                    .transport(Transport.CAR).budget(7_800_000));
             assertThat(p.hotel().place().id()).isEqualTo(22);
             assertThat(p.budgetVisitVnd()).isGreaterThanOrEqualTo(0);
             assertThat(p.warnings()).singleElement().satisfies(
-                    w -> assertThat(w.params()).containsEntry("capVnd", 360_200L));
+                    w -> assertThat(w.params()).containsEntry("capVnd", 140_000L));
         }
 
         @Test
@@ -272,25 +276,25 @@ class ItineraryEnginePrepareTest {
 
         @Test
         void scoreMatchesFormulaWithNormalLambdaAndFullFit() {
-            // Mặc định: sở thích lich-su + thien-nhien, Vừa (7h → Fit khi ≤ 168'), budgetVisit 5.870.000 / 3 ngày
+            // Mặc định: sở thích lich-su + thien-nhien, Vừa (7h → Fit khi ≤ 168'), budgetVisit 5.690.000 / 3 ngày
             ScoredCandidate c = candidate(prepare(request()), 2); // bảo tàng: lich-su, 90', 40 review 4.3, vé 60k
             double bayes = (5 * M + 40 * 4.3) / (5 + 40);
             double pop = Math.log(41) / Math.log(501);
-            double costNorm = 120_000 / (5_870_000 / 3.0);
+            double costNorm = 120_000 / (5_690_000 / 3.0);
             double expected = 0.45 * 0.5 + 0.25 * bayes / 5 + 0.15 * pop + 0.15 * 1.0 - 0.2 * costNorm;
             assertThat(c.costNorm()).isCloseTo(costNorm, within(1e-12));
             assertThat(c.score()).isCloseTo(expected, within(1e-12));
-            assertThat(c.score()).isCloseTo(0.668022, within(1e-6));
+            assertThat(c.score()).isCloseTo(0.667634, within(1e-6));
         }
 
         @Test
         void scoreMatchesFormulaWithLowBudgetLambdaAndHalfFit() {
-            // Ngân sách 3.189.000: budgetVisit 540.100 → 90.017đ/người/ngày < 300k → λ = 0,5
+            // Ngân sách 3.189.000: budgetVisit 360.100 → 60.017đ/người/ngày < 300k → λ = 0,5
             Preparation p = prepare(request().budget(3_189_000));
-            assertThat(p.budgetVisitVnd()).isEqualTo(540_100);
+            assertThat(p.budgetVisitVnd()).isEqualTo(360_100);
             ScoredCandidate c = candidate(p, 13); // khu núi: thien-nhien, 480' > 168', 500 review 4.5, vé 900k
             double bayes = (5 * M + 500 * 4.5) / (5 + 500);
-            double costNorm = 1_800_000 / (540_100 / 3.0);
+            double costNorm = 1_800_000 / (360_100 / 3.0);
             double expected = 0.45 * 0.5 + 0.25 * bayes / 5 + 0.15 * 1.0 + 0.15 * 0.5 - 0.5 * costNorm;
             assertThat(c.costNorm()).isCloseTo(costNorm, within(1e-12));
             assertThat(c.score()).isCloseTo(expected, within(1e-12));

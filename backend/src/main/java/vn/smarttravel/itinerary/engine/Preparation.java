@@ -31,10 +31,15 @@ public record Preparation(
     public record HotelChoice(PlaceSnapshot place, long pricePerNightVnd, long costVnd) {
     }
 
-    /** Chi phí cố định (bước 3); {@code mealPerPersonVnd} = trung vị giá một bữa / người. */
-    public record FixedCosts(long lodgingVnd, long mealsVnd, long vehicleRentalVnd, long mealPerPersonVnd) {
+    /**
+     * Chi phí cố định (bước 3); {@code mealPerPersonVnd} = trung vị giá một bữa / người.
+     * {@code transportVnd} = dự phòng tiền chặng (xăng/Grab/ô tô) cho {@code dailyTransportKm} km mỗi ngày;
+     * bước 6–9 tiêu khoản này cùng ngân sách tham quan.
+     */
+    public record FixedCosts(long lodgingVnd, long mealsVnd, long vehicleRentalVnd, long transportVnd,
+                             long mealPerPersonVnd) {
         public long totalVnd() {
-            return lodgingVnd + mealsVnd + vehicleRentalVnd;
+            return lodgingVnd + mealsVnd + vehicleRentalVnd + transportVnd;
         }
     }
 
