@@ -74,6 +74,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.HEAD, PUBLIC_GET).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                // Lập lộ trình không cần đăng nhập (docs/API.md 🔓); lưu lộ trình mới cần
+                .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/generate", "/api/v1/itineraries/recompute")
+                    .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/places/*/reviews", "/api/v1/reviews/*/report")
                     .hasAnyRole("USER", "ADMIN")

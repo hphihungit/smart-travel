@@ -22,7 +22,9 @@ public class RateLimiter {
         LOGIN_FAILURE_EMAIL(10, Duration.ofMinutes(1)),
         REGISTER(3, Duration.ofDays(1)),
         /** Số review mới mỗi user mỗi ngày (sửa/xoá không tính). */
-        REVIEW(10, Duration.ofDays(1));
+        REVIEW(10, Duration.ofDays(1)),
+        /** Lần tạo lộ trình (generate, sau này cả copilot) mỗi IP mỗi giờ. */
+        GENERATE(30, Duration.ofHours(1));
 
         final int capacity;
         final Duration period;

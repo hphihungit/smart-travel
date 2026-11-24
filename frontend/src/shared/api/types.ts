@@ -123,3 +123,55 @@ export interface Review {
 }
 
 export type ReviewSort = 'new' | 'high' | 'low'
+
+// ---------------------------------------------------------------- Lộ trình (docs/API.md TripRequest / TripPlan)
+export type SpendLevel = 'SAVING' | 'STANDARD' | 'PREMIUM'
+export type Pace = 'RELAXED' | 'NORMAL' | 'PACKED'
+export type Transport = 'MOTORBIKE' | 'CAR' | 'WALK_GRAB'
+export type LodgingMode = 'AUTO' | 'PLACE' | 'NONE'
+
+export interface TripRequest {
+  mode: 'AI' | 'MANUAL'
+  startDate: string
+  days: number
+  adults: number
+  children: number
+  origin?: string
+  budgetVnd?: number
+  spendLevel: SpendLevel
+  interests: string[]
+  pace: Pace
+  transport: Transport
+  lodging: { mode: LodgingMode; placeId?: number }
+  mustInclude: number[]
+  exclude: number[]
+  notes?: string
+}
+
+export interface ItineraryItem {
+  id?: number
+  type: 'HOTEL' | 'VISIT' | 'MEAL' | 'FREE'
+  slot: 'MORNING' | 'AFTERNOON' | 'EVENING'
+  place: PlaceCard | null
+  title?: string
+  address?: string
+  start: string
+  end: string
+  startLocked: boolean
+  durationMinutes: number
+  travelMinutes: number
+  estCostVnd: number
+  userCostVnd?: number
+  costPerPerson?: boolean
+  note?: string
+}
+
+export interface TripPlan {
+  request: TripRequest
+  hotel: PlaceCard | null
+  days: { dayIndex: number; date: string; zone: Area['zone'] | null; title: string; items: ItineraryItem[] }[]
+  totals: { lodging: number; meals: number; tickets: number; transport: number; other: number; grand: number }
+  budgetVnd: number | null
+  warnings: { code: string; params: Record<string, unknown> }[]
+  unscheduled: { placeId: number; reason: string }[]
+}

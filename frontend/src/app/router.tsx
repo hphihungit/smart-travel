@@ -11,6 +11,8 @@ import { PlaceDetailPage } from '@/features/places/pages/PlaceDetailPage'
 import { queryClient } from '@/shared/api/queryClient'
 import { SearchPage } from '@/features/places/pages/SearchPage'
 import { WeatherPage } from '@/features/weather/pages/WeatherPage'
+import { AiPlannerPage } from '@/features/planner/pages/AiPlannerPage'
+import { PlannerChoosePage } from '@/features/planner/pages/PlannerChoosePage'
 
 function Root() {
   return (
@@ -62,6 +64,8 @@ export const routes = [
             loader: placeLoader,
           },
           { path: '/weather', element: <WeatherPage /> },
+          { path: '/planner', element: <PlannerChoosePage /> },
+          { path: '/planner/ai', element: <AiPlannerPage /> },
           // Trang auth nằm trong Layout (có header/footer) theo Figma 10a/10b
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },

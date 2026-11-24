@@ -12,6 +12,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException;
+import vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -45,6 +47,21 @@ public class GlobalExceptionHandler {
     ProblemDetail api(ApiException e) {
         ProblemDetail pd = problem(e.status(), e.code(), e.getMessage());
         if (!e.errors().isEmpty()) pd.setProperty("errors", e.errors());
+        return pd;
+    }
+
+    @ExceptionHandler(TripValidationException.class)
+    ProblemDetail tripInvalid(TripValidationException e) {
+        ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ");
+        pd.setProperty("errors", List.of(new FieldIssue(e.field(), e.getMessage())));
+        return pd;
+    }
+
+    /** 422 `BUDGET_TOO_LOW {minBudgetVnd}` theo docs/API.md. */
+    @ExceptionHandler(BudgetTooLowException.class)
+    ProblemDetail budgetTooLow(BudgetTooLowException e) {
+        ProblemDetail pd = problem(HttpStatus.UNPROCESSABLE_CONTENT, "BUDGET_TOO_LOW", "Ngân sách quá thấp cho chuyến đi này");
+        pd.setProperty("minBudgetVnd", e.minBudgetVnd());
         return pd;
     }
 

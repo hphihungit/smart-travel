@@ -187,6 +187,14 @@ public class PlaceRepository {
             .query(cardMapper(false)).list().stream().map(CardRow::card).toList();
     }
 
+    /** Thẻ của các địa điểm PUBLISHED theo id (thứ tự không bảo đảm; id không có thì bỏ qua). */
+    public List<PlaceCard> findCardsByIds(java.util.Collection<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.sql("SELECT " + CARD_COLUMNS + FROM_PUBLISHED + " AND p.id IN (:ids)")
+            .param("ids", ids)
+            .query(cardMapper(false)).list().stream().map(CardRow::card).toList();
+    }
+
     // ---------- gợi ý khi gõ ----------
 
     /** `q` đã chuẩn hoá; ưu tiên tên có một từ bắt đầu bằng `q` (không dấu), sau đó theo độ giống trigram. */
