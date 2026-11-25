@@ -82,6 +82,10 @@ public class SecurityConfig {
                     .hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/reviews/*").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/reviews/*").hasAnyRole("USER", "ADMIN")
+                // Lộ trình đã lưu (D11); quyền chủ sở hữu kiểm ở service (không phải chủ → 404)
+                .requestMatchers(HttpMethod.POST, "/api/v1/itineraries").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/itineraries", "/api/v1/itineraries/*")
+                    .hasAnyRole("USER", "ADMIN")
                 .anyRequest().denyAll());
         return http.build();
     }

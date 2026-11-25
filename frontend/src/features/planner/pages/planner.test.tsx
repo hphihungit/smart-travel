@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi as vitest } from 'vitest'
 import { addDays, DRAFT_KEY, emptyDraft, isoDate, saveDraft } from '@/features/planner/draft'
+import { AuthProvider } from '@/features/auth/AuthContext'
 import { AiPlannerPage } from '@/features/planner/pages/AiPlannerPage'
+import { PENDING_SAVE_KEY, RESULT_KEY } from '@/features/planner/result'
 import { PlannerChoosePage } from '@/features/planner/pages/PlannerChoosePage'
 import type { TripPlan } from '@/shared/api/types'
 
@@ -17,7 +19,7 @@ const END = addDays(TODAY, 9)
 const tags = [{ slug: 'bien', name: 'Biển' }, { slug: 'van-hoa', name: 'Văn hoá' }]
 const place = (id: number, slug: string, name: string, category = 'ATTRACTION') => ({
   id, slug, name, category, area: { slug: 'hai-chau', name: 'Hải Châu' }, imageUrl: null, avgRating: 4.5, reviewCount: 1,
-  priceFrom: null, tags: [], avgVisitMinutes: 60, indoor: false, favorite: null, wishlisted: null,
+  priceFrom: null, tags: [], avgVisitMinutes: 60, indoor: false, favorite: null, wishlisted: null, lat: 16.06, lng: 108.22,
 })
 
 const item = (over: Partial<TripPlan['days'][number]['items'][number]>) => ({
@@ -41,21 +43,38 @@ const plan: TripPlan = {
 
 type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>
 
-function setup(path: string, generate: Handler = () => json(200, plan)) {
+const USER = { id: 1, email: 'a@example.com', displayName: 'An', role: 'USER' as const }
+const saved = (body: { title: string }) => ({ ...plan, id: 42, title: body.title, mode: 'AI', version: 0, shareToken: null,
+  createdAt: '2026-11-24T08:00:00Z', updatedAt: '2026-11-24T08:00:00Z', narrative: null })
+
+function setup(path: string, generate: Handler = () => json(200, plan),
+  opts: { loggedIn?: boolean; save?: Handler; refresh?: Handler } = {}) {
   const calls: { url: string; init?: RequestInit }[] = []
   vitest.stubGlobal('fetch', vitest.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     calls.push({ url, init })
     if (url.endsWith('/tags')) return Promise.resolve(json(200, tags))
     if (url.endsWith('/itineraries/generate')) return Promise.resolve(generate(url, init))
+    if (url.endsWith('/auth/refresh')) {
+      if (opts.refresh) return Promise.resolve(opts.refresh(url, init))
+      return Promise.resolve(opts.loggedIn ? json(200, { accessToken: 't', user: USER }) : json(401, { status: 401 }))
+    }
+    if (url.endsWith('/api/v1/itineraries') && init?.method === 'POST') {
+      return Promise.resolve((opts.save ?? ((_u, i) => json(201, saved(JSON.parse(String(i?.body))))))(url, init))
+    }
     if (url.includes('/places/cau-rong')) return Promise.resolve(json(200, place(7, 'cau-rong', 'Cầu Rồng')))
     if (url.includes('/places/novotel')) return Promise.resolve(json(200, place(9, 'novotel', 'Novotel', 'HOTEL')))
     return Promise.resolve(json(404, {}))
   }))
-  const router = createMemoryRouter([
-    { path: '/planner', element: <PlannerChoosePage /> },
-    { path: '/planner/ai', element: <AiPlannerPage /> },
-  ], { initialEntries: [path] })
+  const router = createMemoryRouter([{
+    element: <AuthProvider><Outlet /></AuthProvider>,
+    children: [
+      { path: '/planner', element: <PlannerChoosePage /> },
+      { path: '/planner/ai', element: <AiPlannerPage /> },
+      { path: '/login', element: <p>Trang đăng nhập</p> },
+      { path: '/itineraries/:id', element: <p>Trang lộ trình</p> },
+    ],
+  }], { initialEntries: [path] })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>)
   return { calls, router }
@@ -77,6 +96,7 @@ async function fillToStep4() {
 
 afterEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   vitest.unstubAllGlobals()
 })
 
@@ -129,37 +149,183 @@ describe('/planner/ai (form 4 bước)', () => {
     })
 
     await act(async () => release(json(200, plan)))
-    const heading = await screen.findByRole('heading', { name: 'Lịch trình đã sẵn sàng' })
+    const heading = await screen.findByRole('heading', { name: 'Đà Nẵng 2N1Đ – Trung tâm Đà Nẵng & Bà Nà Hills' })
     await waitFor(() => expect(heading).toHaveFocus())
-    expect(screen.getByText('2 ngày · 3 người · Novotel')).toBeInTheDocument()
-    // Vượt ngân sách: nhãn + thanh đỏ + câu cảnh báo (PRD US4.1)
-    expect(screen.getByText(/Vượt ngân sách · Ngân sách 5\.000\.000đ/)).toBeInTheDocument()
+    expect(screen.getByText(/2 ngày · 2 người lớn · 1 trẻ em/)).toBeInTheDocument()
+    // Vượt ngân sách: số tiền vượt + thanh đầy + câu cảnh báo (PRD US4.1)
+    expect(screen.getByText('Ngân sách: 5.000.000đ')).toBeInTheDocument()
+    expect(screen.getByText('Vượt 200.000đ')).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Mức dùng ngân sách' })).toHaveAttribute('aria-valuenow', '100')
     expect(screen.getByText('Tổng chi phí 5.200.000đ vượt ngân sách 5.000.000đ.')).toBeInTheDocument()
-    // Cơ cấu chi phí: lưu trú / ăn / vé / di chuyển; "Khác" = 0 thì ẩn
-    for (const [label, vnd] of [['Lưu trú', '2.000.000đ'], ['Ăn uống', '1.500.000đ'], ['Vé tham quan', '1.000.000đ'], ['Di chuyển', '700.000đ']]) {
-      expect(screen.getByText(label).nextElementSibling).toHaveTextContent(vnd)
+    // Cơ cấu chi phí theo Figma; "Khác" = 0 thì ẩn
+    const breakdown = screen.getByRole('heading', { name: 'Cơ cấu chi phí' }).parentElement!
+    for (const [label, vnd] of [['Tham quan', '1.000.000đ'], ['Ăn uống', '1.500.000đ'], ['Di chuyển', '700.000đ'], ['Lưu trú', '2.000.000đ']]) {
+      expect(within(breakdown).getByText(label).closest('div')).toHaveTextContent(vnd)
     }
-    expect(screen.queryByText('Khác')).toBeNull()
-    // Ngày 1: điểm + bữa không có quán
-    expect(screen.getByText('Cầu Rồng')).toBeInTheDocument()
-    expect(screen.getByText('Bữa ăn (tự chọn quán gần đó)')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Ngày 2' }))
-    expect(screen.getByRole('heading', { name: 'Ngày 2 · Bà Nà Hills' })).toBeInTheDocument()
+    expect(within(breakdown).queryByText('Khác')).toBeNull()
+    // Chi phí theo ngày = tổng chi phí các mục trong ngày
+    const byDay = screen.getByRole('heading', { name: 'Chi phí theo ngày' }).parentElement!
+    expect(within(byDay).getByText(/^Ngày 1/).nextElementSibling).toHaveTextContent('300.000đ')
+    expect(within(byDay).getByText(/^Ngày 2/).nextElementSibling).toHaveTextContent('0đ')
+    // Ngày 1: timeline theo buổi
+    const morning = screen.getByRole('region', { name: 'Buổi sáng' })
+    expect(within(morning).getByText('Cầu Rồng')).toBeInTheDocument()
+    expect(within(morning).getByText(/08:30–10:00 · 1 giờ 30 phút · 15 phút/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Buổi chiều' })).getByText('Bữa ăn (tự chọn quán gần đó)')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Buổi tối' })).toBeNull()
+    // Tab ngày: mũi tên phải chuyển sang ngày 2
+    const tab1 = screen.getByRole('tab', { name: 'Ngày 1' })
+    expect(tab1).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(tab1, { key: 'ArrowRight' })
+    const tab2 = screen.getByRole('tab', { name: 'Ngày 2' })
+    expect(tab2).toHaveAttribute('aria-selected', 'true')
+    expect(tab2).toHaveFocus()
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', tab2.id)
+    expect(screen.getByRole('heading', { name: 'Bà Nà Hills' })).toBeInTheDocument()
     expect(screen.getByText('Chưa có hoạt động nào cho ngày này.')).toBeInTheDocument()
 
-    // Sửa thông tin → về form, nháp còn nguyên ở bước 4
-    fireEvent.click(screen.getByRole('button', { name: 'Sửa thông tin' }))
+    // Sửa yêu cầu → về form, nháp còn nguyên ở bước 4, kết quả không còn giữ
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa yêu cầu' }))
     expect(screen.getByRole('heading', { name: 'Di chuyển & ghi chú' })).toBeInTheDocument()
+    await waitFor(() => expect(sessionStorage.getItem(RESULT_KEY)).toBeNull())
   })
 
-  it('"Tạo lại" ở màn kết quả mà lỗi → quay về form và báo lỗi', async () => {
-    let n = 0
-    setup('/planner/ai', () => (++n === 1 ? json(200, plan) : json(500, { status: 500 })))
+  it('đã đăng nhập: "Lưu chuyến đi" gửi lộ trình dạng recompute + tên mặc định rồi mở trang lộ trình', async () => {
+    const { calls, router } = setup('/planner/ai', undefined, { loggedIn: true })
     await fillToStep4()
     fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Tạo lại' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa tạo được lịch trình. Vui lòng thử lại.')
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu chuyến đi' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/itineraries/42'))
+    const req = calls.find((c) => c.url.endsWith('/api/v1/itineraries'))!
+    const body = JSON.parse(String(req.init?.body))
+    expect(body.title).toBe('Đà Nẵng 2N1Đ – Trung tâm Đà Nẵng & Bà Nà Hills')
+    expect(body.plan.days[0]).toEqual({ dayIndex: 1, zone: 'TRUNG_TAM', items: [
+      { type: 'VISIT', slot: 'MORNING', placeId: 7, start: '08:30', startLocked: false, durationMinutes: 90 },
+      { type: 'MEAL', slot: 'AFTERNOON', start: '12:00', startLocked: false, durationMinutes: 90 },
+    ] })
+    expect(body.plan).not.toHaveProperty('totals')
+    expect(new Headers(req.init?.headers).get('Authorization')).toBe('Bearer t')
+    expect(sessionStorage.getItem(RESULT_KEY)).toBeNull()
+  })
+
+  it('chưa đăng nhập: giữ kết quả, đi đăng nhập; quay lại thì thấy lại kết quả và tự lưu một lần', async () => {
+    const first = setup('/planner/ai')
+    await fillToStep4()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Đăng nhập để lưu chuyến đi' }))
+    await waitFor(() => expect(first.router.state.location.pathname).toBe('/login'))
+    expect(first.router.state.location.state).toEqual({ from: '/planner/ai' })
+    expect(sessionStorage.getItem(PENDING_SAVE_KEY)).not.toBeNull()
+    expect(first.calls.some((c) => c.url.endsWith('/api/v1/itineraries'))).toBe(false)
+    first.router.dispose()
+    document.body.innerHTML = ''
+
+    // Đăng nhập xong quay về /planner/ai (trang mới, phiên đã có)
+    const second = setup('/planner/ai', undefined, { loggedIn: true })
+    await waitFor(() => expect(second.router.state.location.pathname).toBe('/itineraries/42'))
+    expect(second.calls.filter((c) => c.url.endsWith('/api/v1/itineraries'))).toHaveLength(1)
+    expect(second.calls.some((c) => c.url.endsWith('/itineraries/generate'))).toBe(false)
+    expect(sessionStorage.getItem(PENDING_SAVE_KEY)).toBeNull()
+  })
+
+  it('bấm "Đăng nhập để lưu" rồi đổi ý (Sửa yêu cầu), đăng nhập, tạo lịch trình khác → KHÔNG tự lưu', async () => {
+    const first = setup('/planner/ai')
+    await fillToStep4()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Đăng nhập để lưu chuyến đi' }))
+    await waitFor(() => expect(first.router.state.location.pathname).toBe('/login'))
+    // Quay lại (chưa đăng nhập), sửa yêu cầu → cờ bị xoá
+    await act(async () => { await first.router.navigate('/planner/ai') })
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa yêu cầu' }))
+    expect(sessionStorage.getItem(PENDING_SAVE_KEY)).toBeNull()
+    first.router.dispose()
+    document.body.innerHTML = ''
+
+    // Đăng nhập qua header, tạo lịch trình (kết quả khác) → ở lại màn kết quả, không POST
+    const other = { ...plan, totals: { ...plan.totals, grand: 4_000_000 } }
+    const second = setup('/planner/ai', () => json(200, other), { loggedIn: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo lịch trình' }))
+    expect(await screen.findByRole('button', { name: 'Lưu chuyến đi' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(second.calls.some((c) => c.url.endsWith('/api/v1/itineraries'))).toBe(false)
+    expect(second.router.state.location.pathname).toBe('/planner/ai')
+  })
+
+  it('cờ của một kết quả khác (bị bỏ lại) không làm tự lưu kết quả đang hiện', async () => {
+    sessionStorage.setItem(PENDING_SAVE_KEY, JSON.stringify({ ...plan, budgetVnd: 1 }))
+    sessionStorage.setItem(RESULT_KEY, JSON.stringify(plan))
+    const { calls, router } = setup('/planner/ai', undefined, { loggedIn: true })
+    expect(await screen.findByRole('button', { name: 'Lưu chuyến đi' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(calls.some((c) => c.url.endsWith('/api/v1/itineraries'))).toBe(false)
+    expect(router.state.location.pathname).toBe('/planner/ai')
+    expect(sessionStorage.getItem(PENDING_SAVE_KEY)).toBeNull()
+  })
+
+  it('F5 ở màn kết quả vẫn thấy kết quả; vào bằng link điền sẵn thì về form', async () => {
+    sessionStorage.setItem(RESULT_KEY, JSON.stringify(plan))
+    const a = setup('/planner/ai')
+    expect(await screen.findByRole('button', { name: /Lưu chuyến đi/ })).toBeInTheDocument()
+    expect(a.calls.some((c) => c.url.endsWith('/itineraries/generate'))).toBe(false)
+    a.router.dispose()
+    document.body.innerHTML = ''
+
+    sessionStorage.setItem(RESULT_KEY, JSON.stringify(plan))
+    setup('/planner/ai?days=2')
+    expect(await screen.findByRole('heading', { name: 'Khi nào bạn đi, đi cùng ai?' })).toBeInTheDocument()
+
+    // Dữ liệu hỏng → bỏ qua
+    document.body.innerHTML = ''
+    sessionStorage.setItem(RESULT_KEY, '{"days":"x"}')
+    setup('/planner/ai')
+    expect(await screen.findByRole('heading', { name: 'Khi nào bạn đi, đi cùng ai?' })).toBeInTheDocument()
+  })
+
+  it('lưu lỗi 409 LIST_FULL → hiện câu của BE; lỗi khác → câu chung, vẫn ở màn kết quả', async () => {
+    let n = 0
+    setup('/planner/ai', undefined, {
+      loggedIn: true,
+      save: () => (++n === 1
+        ? json(409, { status: 409, code: 'LIST_FULL', detail: 'Bạn đã lưu tối đa 50 lộ trình. Xoá bớt để lưu thêm.' })
+        : json(500, { status: 500 })),
+    })
+    await fillToStep4()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu chuyến đi' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bạn đã lưu tối đa 50 lộ trình. Xoá bớt để lưu thêm.')
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu chuyến đi' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Chưa lưu được chuyến đi. Vui lòng thử lại.'))
+    expect(screen.getByRole('button', { name: 'Sửa yêu cầu' })).toBeInTheDocument()
+  })
+
+  it('lưu bị 401 mà refresh lỗi 503 (phiên còn) → báo lỗi tại chỗ, không đi đăng nhập / không lặp lưu', async () => {
+    let r = 0
+    const { calls, router } = setup('/planner/ai', undefined, {
+      loggedIn: true,
+      refresh: () => (++r === 1 ? json(200, { accessToken: 't', user: USER }) : json(503, { status: 503 })),
+      save: () => json(401, { status: 401 }),
+    })
+    await fillToStep4()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu chuyến đi' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa lưu được chuyến đi. Vui lòng thử lại.')
+    await new Promise((res) => setTimeout(res, 50))
+    expect(router.state.location.pathname).toBe('/planner/ai')
+    expect(calls.filter((c) => c.url.endsWith('/api/v1/itineraries'))).toHaveLength(1)
+    expect(sessionStorage.getItem(PENDING_SAVE_KEY)).toBeNull()
+  })
+
+  it('lưu bị 401 và refresh 401 (phiên hết thật) → đi đăng nhập, giữ cờ tự lưu', async () => {
+    let r = 0
+    const { router } = setup('/planner/ai', undefined, {
+      refresh: () => (++r === 1 ? json(200, { accessToken: 't', user: USER }) : json(401, { status: 401 })),
+      save: () => json(401, { status: 401 }),
+    })
+    await fillToStep4()
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu chuyến đi' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(sessionStorage.getItem(PENDING_SAVE_KEY)).not.toBeNull()
   })
 
   it('422 BUDGET_TOO_LOW → quay về bước ngân sách, báo mức tối thiểu và cho dùng ngay', async () => {

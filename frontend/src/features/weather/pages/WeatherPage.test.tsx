@@ -17,7 +17,7 @@ const forecast: Forecast = {
 
 const place = (slug: string, name: string): PlaceCard => ({
   id: slug.length, slug, name, category: 'ATTRACTION', area: { slug: 'ngu-hanh-son', name: 'Ngũ Hành Sơn' }, imageUrl: null,
-  avgRating: 4.5, reviewCount: 3, priceFrom: 40000, tags: [], avgVisitMinutes: 90, indoor: true, favorite: null, wishlisted: null,
+  avgRating: 4.5, reviewCount: 3, priceFrom: 40000, tags: [], avgVisitMinutes: 90, indoor: true, favorite: null, wishlisted: null, lat: 16, lng: 108.26,
 })
 
 const suggestions: WeatherSuggestions = {

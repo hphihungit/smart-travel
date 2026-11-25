@@ -232,7 +232,8 @@ public class PlaceRepository {
                 rs.getLong("id"), rs.getString("slug"), rs.getString("name"), rs.getString("category"),
                 new AreaRef(rs.getString("area_slug"), rs.getString("area_name")), rs.getString("image_url"),
                 rs.getDouble("avg_rating"), rs.getInt("review_count"), rs.getObject("price_from", Long.class),
-                textArray(rs, "tags"), rs.getInt("avg_visit_minutes"), rs.getBoolean("indoor"), null, null, distance);
+                textArray(rs, "tags"), rs.getInt("avg_visit_minutes"), rs.getBoolean("indoor"), null, null,
+                rs.getDouble("lat"), rs.getDouble("lng"), distance);
             return new CardRow(card, rs.getLong("area_id"), rs.getDouble("lat"), rs.getDouble("lng"));
         };
     }

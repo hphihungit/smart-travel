@@ -5,7 +5,7 @@ import heartIcon from '@/assets/figma/icons/heart.svg'
 import sparklesWhite from '@/assets/figma/icons/sparkles-white.svg'
 import walletIcon from '@/assets/figma/icons/wallet.svg'
 import { resolvePlaceSlugs, useGenerateTrip } from '@/features/planner/api'
-import { PlanPreview } from '@/features/planner/components/PlanPreview'
+import { PlanResult } from '@/features/planner/components/PlanResult'
 import {
   StepBudget, StepInterests, StepTitle, StepTravel, StepWhen,
 } from '@/features/planner/components/Steps'
@@ -13,6 +13,7 @@ import {
   emptyDraft, firstInvalidStep, isoDate, loadDraft, MAX_MUST_INCLUDE, prefillFromSearch, saveDraft, stepErrors,
   stepOfField, STEPS, toTripRequest, type AiDraft, type Field, type FieldErrors, type Step,
 } from '@/features/planner/draft'
+import { clearPendingSave, loadResult, saveResult } from '@/features/planner/result'
 import { ApiError } from '@/shared/api/client'
 import type { TripPlan } from '@/shared/api/types'
 import { vi } from '@/shared/i18n/vi'
@@ -41,13 +42,15 @@ export function AiPlannerPage() {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [banner, setBanner] = useState<string | null>(null)
   const [minBudgetVnd, setMinBudgetVnd] = useState<number | null>(null)
-  const [plan, setPlan] = useState<TripPlan | null>(null)
+  // Kết quả gần nhất (sessionStorage): F5 / đăng nhập rồi quay lại vẫn thấy; vào từ link điền sẵn thì bắt đầu form mới
+  const [plan, setPlan] = useState<TripPlan | null>(() => (prefill ? null : loadResult()))
   const headingRef = useRef<HTMLHeadingElement>(null)
   const generate = useGenerateTrip()
   const step = draft.step
 
   // Tự lưu nháp mỗi lần đổi (PRD US4.1)
   useEffect(() => saveDraft(draft), [draft])
+  useEffect(() => saveResult(plan), [plan])
 
   // Điền sẵn: bỏ tham số khỏi URL (F5 không ghi đè nháp đang sửa), tra id cho các slug ?places=
   useEffect(() => {
@@ -107,10 +110,10 @@ export function AiPlannerPage() {
       return
     }
     setBanner(null)
+    clearPendingSave() // tạo lịch trình mới: không tự lưu theo cờ của kết quả cũ
     generate.mutate(toTripRequest(draft), {
       onSuccess: setPlan,
       onError: (err) => {
-        setPlan(null) // "Tạo lại" từ màn xem trước mà lỗi thì quay về form để thấy lỗi
         if (!(err instanceof ApiError)) {
           setBanner(t.errors.network)
           return
@@ -144,7 +147,10 @@ export function AiPlannerPage() {
 
   if (generate.isPending) return <Generating />
   if (plan) {
-    return <PlanPreview plan={plan} mustInclude={draft.mustInclude} onEdit={() => setPlan(null)} onRegenerate={submit} />
+    return <PlanResult plan={plan} mustInclude={draft.mustInclude} onEdit={() => {
+      clearPendingSave()
+      setPlan(null)
+    }} />
   }
 
   const stepTitle = [t.step1.title, t.step2.title, t.step3.title, t.step4.title][step - 1]

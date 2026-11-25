@@ -18,7 +18,7 @@ public final class PlaceDtos {
     public record PlaceCard(
         long id, String slug, String name, String category, AreaRef area, String imageUrl,
         double avgRating, int reviewCount, Long priceFrom, List<String> tags, int avgVisitMinutes,
-        boolean indoor, Boolean favorite, Boolean wishlisted,
+        boolean indoor, Boolean favorite, Boolean wishlisted, double lat, double lng,
         @JsonInclude(JsonInclude.Include.NON_NULL) Double distanceKm) {}
 
     public record PriceDto(String type, String label, long minVnd, long maxVnd, LocalDate surveyedAt) {}

@@ -1,3 +1,4 @@
+import { QueryClientContext } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { authApi } from '@/features/auth/api'
 import { tokenStore } from '@/shared/api/auth-token'
@@ -22,10 +23,28 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null)
 
+/** Tiền tố khoá query chứa dữ liệu riêng của người dùng (khớp `itineraryKeys`). */
+const PRIVATE_QUERY_KEYS = ['itineraries']
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [ready, setReady] = useState(false)
   const logoutRef = useRef<Promise<void> | null>(null)
+  // Không dùng useQueryClient: AuthProvider có thể nằm ngoài QueryClientProvider (test)
+  const queryClient = useContext(QueryClientContext)
+  const prevUserId = useRef<number | null | undefined>(undefined)
+
+  // Đổi người dùng (đăng xuất, hết phiên, đăng nhập tài khoản khác): bỏ dữ liệu riêng của người trước trong cache,
+  // nếu không người sau thấy lộ trình đã lưu của người trước tới khi cache hết hạn. Chỉ tính từ khi `ready`: lần
+  // khôi phục phiên lúc tải trang không xoá gì (effect cha chạy sau effect con — xoá lúc đó làm query của trang vừa
+  // tạo mất luôn). `resetQueries`: xoá dữ liệu cũ; query đang hiển thị thì tải lại bằng phiên mới thay vì treo.
+  const userId = user?.id ?? null
+  useEffect(() => {
+    if (!ready) return
+    const prev = prevUserId.current
+    prevUserId.current = userId
+    if (prev !== undefined && prev !== userId) void queryClient?.resetQueries({ queryKey: PRIVATE_QUERY_KEYS })
+  }, [ready, userId, queryClient])
 
   const apply = useCallback((r: AuthResponse) => {
     bumpAuthGeneration() // hủy kết quả của mọi lần refresh đang bay từ phiên trước

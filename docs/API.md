@@ -14,7 +14,7 @@
 ```
 PlaceCard  { id, slug, name, category, area:{slug,name}, imageUrl, avgRating, reviewCount, priceFrom|null, tags:string[],
    avgVisitMinutes ✏️ (thẻ hiện thời lượng tham quan theo Figma; trước đây chỉ có ở PlaceDetail),
-   indoor:boolean 🆕, favorite:boolean|null 🆕 (null khi chưa đăng nhập), wishlisted:boolean|null 🆕 }
+   indoor:boolean 🆕, favorite:boolean|null 🆕 (null khi chưa đăng nhập), wishlisted:boolean|null 🆕, lat, lng 🆕 (D11: bản đồ tuyến) }
 PlaceDetail extends PlaceCard { address, lat, lng, description,
    images:string[] 🆕 (gallery, ảnh đầu = imageUrl), highlights:string[] 🆕 (hoạt động nổi bật), tips:string[] 🆕 (mẹo du lịch),
    prices:[{type,label,minVnd,maxVnd,surveyedAt}], openingHours:[{dow:1-7,open,close}] (thiếu ngày = đóng cửa),
@@ -65,9 +65,9 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | GET /weather/suggestions | 🔓 | ✏️ → `{rainy:boolean, places: PlaceCard[≤3]}`: hợp thời tiết hôm nay, không gồm HOTEL, rating cao trước (mưa → chỉ `indoor=true`, không mưa → `indoor=false`) · Open-Meteo lỗi → 503 `WEATHER_UNAVAILABLE` |
 | POST /itineraries/generate | 🔓 | TripRequest → TripPlan · 422 `BUDGET_TOO_LOW {minBudgetVnd}` · 🆕 `request.lodging` trong kết quả = `{PLACE, placeId}` của khách sạn đã chọn (AUTO mà không có khách sạn nào → `{NONE}`) · `startDate` từ hôm qua tới +730 ngày (recompute: từ 365 ngày trước), ngoài khoảng → 400 · `budgetVnd` ≤ 100 tỷ |
 | POST /itineraries/recompute ✏️ | 🔓 | `{request, days:[{dayIndex, items:[{type, slot, placeId?, start?, startLocked?, durationMinutes?, title?, address?, userCostVnd?, costPerPerson?, note?}]}]}` → TripPlan (giữ nguyên thứ tự và giờ khoá; FREE không cần placeId). 🆕 Khách sạn của lộ trình gửi qua `request.lodging = {mode: PLACE, placeId}` — `generate` đã trả sẵn `request.lodging` dạng này khi có khách sạn, nên gửi lại nguyên `plan.request` là đúng; lộ trình > 1 ngày mà `lodging.mode = AUTO` → 400 `lodging.mode`; `PLACE` thiếu `placeId` → 400 `lodging.placeId`; NONE = không có khách sạn. Mỗi ngày có thể gửi `zone` (lấy từ TripPlan): mode AI giữ zone + tên ngày, MANUAL bỏ qua. `userCostVnd` ≤ 1 tỷ. `budgetVnd` không bắt buộc (không có thì không cảnh báo `OVER_BUDGET`); `address`/`note` được trả lại đúng mục; tối đa 30 mục/ngày |
-| POST /itineraries | 👤 | `{title, plan:TripPlan}` → 201 Itinerary |
-| GET /itineraries | 👤 | → `[{id,title,mode 🆕,startDate,days,grand,coverImageUrl 🆕,shared 🆕,updatedAt}]` |
-| GET /itineraries/{id} | 👤 chủ | → Itinerary |
+| POST /itineraries ✏️ | 👤 | `{title(1..100, không ký tự điều khiển), plan:{request, days}}` — `plan` cùng dạng body `/recompute` → 201 Itinerary. Server tính lại bằng recompute rồi mới lưu (con số không lấy từ client; lỗi recompute giữ nguyên field, vd `plan` nhiều ngày AUTO → 400 `lodging.mode`). Cảnh báo chỉ có lúc generate (`MUST_INCLUDE_DROPPED`, `NO_HOTEL_IN_BUDGET`, `DAY_UNDERFILLED`) và `unscheduled` không được lưu. Tối đa 50 lộ trình/người → 409 `LIST_FULL` |
+| GET /itineraries | 👤 | → `[{id,title,mode 🆕,startDate,days,grand,coverImageUrl 🆕,shared 🆕,updatedAt}]` (mới sửa trước; ảnh bìa = ảnh điểm tham quan đầu tiên có ảnh, không có thì ảnh khách sạn, không có thì null) |
+| GET /itineraries/{id} | 👤 chủ | → Itinerary (không phải chủ hoặc không tồn tại → 404 `NOT_FOUND`; id không phải số → 400) |
 | PUT /itineraries/{id} | 👤 chủ | `{title, plan, version}` → Itinerary · 409 `VERSION_CONFLICT` |
 | PATCH /itineraries/{id} 🆕 | 👤 chủ | `{title(1..100), version}` → Itinerary · 409 `VERSION_CONFLICT` (đổi tên) |
 | POST /itineraries/{id}/duplicate 🆕 | 👤 chủ | → 201 Itinerary (title "… (bản sao)", không copy shareToken) |

@@ -29,6 +29,8 @@ export interface PlaceCard {
   indoor: boolean
   favorite: boolean | null
   wishlisted: boolean | null
+  lat: number
+  lng: number
   /** Chỉ có trong danh sách `nearby` */
   distanceKm?: number
 }
@@ -174,4 +176,50 @@ export interface TripPlan {
   budgetVnd: number | null
   warnings: { code: string; params: Record<string, unknown> }[]
   unscheduled: { placeId: number; reason: string }[]
+}
+
+/** Body POST /itineraries/recompute và `plan` của POST /itineraries (docs/API.md). */
+export interface RecomputeBody {
+  request: TripRequest
+  days: {
+    dayIndex: number
+    zone: Area['zone'] | null
+    items: {
+      type: ItineraryItem['type']
+      slot: ItineraryItem['slot']
+      placeId?: number
+      start: string
+      startLocked: boolean
+      durationMinutes: number
+      title?: string
+      address?: string
+      userCostVnd?: number
+      costPerPerson?: boolean
+      note?: string
+    }[]
+  }[]
+}
+
+/** Lộ trình đã lưu (API.md: Itinerary extends TripPlan). */
+export interface Itinerary extends TripPlan {
+  id: number
+  title: string
+  mode: TripRequest['mode']
+  version: number
+  shareToken: string | null
+  createdAt: string
+  updatedAt: string
+  narrative: string | null
+}
+
+export interface ItinerarySummary {
+  id: number
+  title: string
+  mode: TripRequest['mode']
+  startDate: string
+  days: number
+  grand: number
+  coverImageUrl: string | null
+  shared: boolean
+  updatedAt: string
 }
