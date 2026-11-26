@@ -16,7 +16,7 @@ function storage(): Storage | null {
 }
 
 /** Kiểm hình dạng tối thiểu: dữ liệu hỏng / phiên bản cũ thì bỏ (về form) thay vì làm vỡ trang. */
-function isPlan(v: unknown): v is TripPlan {
+export function isPlan(v: unknown): v is TripPlan {
   if (!v || typeof v !== 'object') return false
   const p = v as Partial<TripPlan>
   return !!p.request && typeof p.request === 'object' && Array.isArray(p.days) && p.days.length > 0

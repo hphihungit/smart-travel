@@ -78,7 +78,7 @@ export function Layout() {
           <div className="h-full w-1/3 animate-[nav-progress_1s_ease-in-out_infinite] bg-primary motion-reduce:w-full motion-reduce:animate-none" />
         </div>
       )}
-      <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur-[8px]">
+      <header className="sticky top-0 z-50 border-b print:hidden bg-background/90 backdrop-blur-[8px]">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Logo compact />
           <nav className="hidden items-center gap-1 lg:flex">

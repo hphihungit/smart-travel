@@ -10,7 +10,7 @@ export function Footer() {
   const t = vi.footer
   const item = 'text-sm leading-5 text-cloud/75 transition hover:text-cloud'
   return (
-    <footer className="mt-24 bg-navy text-cloud">
+    <footer className="mt-24 bg-navy text-cloud print:hidden">
       <div className="container-page grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-5">
         <div className="sm:col-span-2">
           <div className="inline-block rounded-3xl bg-background p-3">

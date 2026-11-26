@@ -188,9 +188,11 @@ export interface RecomputeBody {
       type: ItineraryItem['type']
       slot: ItineraryItem['slot']
       placeId?: number
-      start: string
+      /** Bỏ trống = BE tự xếp giờ (mục mới / vừa chuyển chỗ) */
+      start?: string
       startLocked: boolean
-      durationMinutes: number
+      /** Bỏ trống = BE dùng thời lượng mặc định của địa điểm */
+      durationMinutes?: number
       title?: string
       address?: string
       userCostVnd?: number

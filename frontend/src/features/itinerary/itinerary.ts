@@ -127,3 +127,13 @@ export function routePoints(day: Day, hotel: TripPlan['hotel']): RoutePoint[] {
   }
   return points
 }
+
+/** "14/11, 18:24" theo giờ máy người xem. */
+export function formatUpdated(iso: string): string {
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}, ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** Link chia sẻ đầy đủ (trang /share/:token). */
+export const shareUrl = (token: string) => `${window.location.origin}/share/${token}`

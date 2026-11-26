@@ -68,13 +68,13 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | POST /itineraries ✏️ | 👤 | `{title(1..100, không ký tự điều khiển), plan:{request, days}}` — `plan` cùng dạng body `/recompute` → 201 Itinerary. Server tính lại bằng recompute rồi mới lưu (con số không lấy từ client; lỗi recompute giữ nguyên field, vd `plan` nhiều ngày AUTO → 400 `lodging.mode`). Cảnh báo chỉ có lúc generate (`MUST_INCLUDE_DROPPED`, `NO_HOTEL_IN_BUDGET`, `DAY_UNDERFILLED`) và `unscheduled` không được lưu. Tối đa 50 lộ trình/người → 409 `LIST_FULL` |
 | GET /itineraries | 👤 | → `[{id,title,mode 🆕,startDate,days,grand,coverImageUrl 🆕,shared 🆕,updatedAt}]` (mới sửa trước; ảnh bìa = ảnh điểm tham quan đầu tiên có ảnh, không có thì ảnh khách sạn, không có thì null) |
 | GET /itineraries/{id} | 👤 chủ | → Itinerary (không phải chủ hoặc không tồn tại → 404 `NOT_FOUND`; id không phải số → 400) |
-| PUT /itineraries/{id} | 👤 chủ | `{title, plan, version}` → Itinerary · 409 `VERSION_CONFLICT` |
-| PATCH /itineraries/{id} 🆕 | 👤 chủ | `{title(1..100), version}` → Itinerary · 409 `VERSION_CONFLICT` (đổi tên) |
-| POST /itineraries/{id}/duplicate 🆕 | 👤 chủ | → 201 Itinerary (title "… (bản sao)", không copy shareToken) |
-| DELETE /itineraries/{id} | 👤 chủ | → 204 |
-| POST/DELETE /itineraries/{id}/share | 👤 chủ | → `{shareToken}` / 204 |
-| GET /public/itineraries/{token} | 🔓 | → Itinerary (bỏ các trường riêng tư) |
-| POST /public/itineraries/{token}/copy 🆕 | 👤 | → 201 Itinerary ("Tạo bản sao cho tôi") |
+| PUT /itineraries/{id} | 👤 chủ | `{title, plan, version}` (`plan` cùng dạng body `/recompute`; server tính lại rồi lưu như POST) → Itinerary (`version` + 1) · 409 `VERSION_CONFLICT` · không phải chủ → 404 |
+| PATCH /itineraries/{id} 🆕 | 👤 chủ | `{title(1..100), version}` → Itinerary (`version` + 1) · 409 `VERSION_CONFLICT` (đổi tên) |
+| POST /itineraries/{id}/duplicate 🆕 | 👤 chủ | → 201 Itinerary (title "… (bản sao)", cắt tên gốc để ≤ 100; không copy shareToken) · 409 `LIST_FULL` |
+| DELETE /itineraries/{id} | 👤 chủ | → 204 · không phải chủ / không tồn tại → 404 |
+| POST/DELETE /itineraries/{id}/share | 👤 chủ | → `{shareToken}` / 204 (bật khi đang bật trả token cũ; không đổi `version`) |
+| GET /public/itineraries/{token} | 🔓 | → Itinerary bỏ `id, version, shareToken, createdAt` và `request.origin/notes` · tắt chia sẻ / token sai → 404 |
+| POST /public/itineraries/{token}/copy 🆕 | 👤 | → 201 Itinerary ("Tạo bản sao cho tôi", giữ tên) · 409 `LIST_FULL` · 404 như trên |
 | POST /itineraries/copilot 🆕 | 🔓 | `{plan:TripPlan, dayIndex, action?:REDUCE_COST\|ADD\|SWAP\|OPTIMIZE_ROUTE, message?(1..300)}` (đúng 1 trong `action`/`message`) → `{plan:TripPlan, operations:[{op:ADD\|REMOVE\|REPLACE\|MOVE\|REORDER, dayIndex, itemIndex?, placeId?, toSlot?}], reply}` · LLM chỉ dùng để hiểu `message` thành action; ứng viên + số liệu từ DB/engine; luôn recompute · 503 `AI_UNAVAILABLE` · tính vào rate limit generate |
 | POST /itineraries/suggestions 🆕 | 🔓 | `{plan:TripPlan, dayIndex, slot?, filters?:[CHEAPER\|INDOOR\|NEAR_HOTEL\|KIDS], message?(1..300)}` → `{items:[{place:PlaceCard, slot, start, estCostVnd, reason, overBudget}] (≤3), remainingBudgetVnd}` · `reason` theo mẫu câu cố định · 503 `AI_UNAVAILABLE` khi có `message` |
 | POST /itineraries/narrative | 🔓 | TripPlan → SSE `token*`, `done` |

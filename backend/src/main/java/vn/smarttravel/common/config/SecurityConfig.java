@@ -33,7 +33,7 @@ public class SecurityConfig {
 
     /** Endpoint đọc công khai (GET và HEAD). */
     private static final String[] PUBLIC_GET = {"/api/v1/areas", "/api/v1/tags", "/api/v1/places", "/api/v1/places/**",
-        "/api/v1/stats/public", "/api/v1/weather/*"};
+        "/api/v1/stats/public", "/api/v1/weather/*", "/api/v1/public/itineraries/*"};
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -86,6 +86,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/itineraries").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/itineraries", "/api/v1/itineraries/*")
                     .hasAnyRole("USER", "ADMIN")
+                // D12: sửa / đổi tên / xoá / nhân bản / chia sẻ (chủ sở hữu), sao chép từ link chia sẻ
+                .requestMatchers(HttpMethod.PUT, "/api/v1/itineraries/*").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/itineraries/*").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/itineraries/*", "/api/v1/itineraries/*/share")
+                    .hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/*/duplicate", "/api/v1/itineraries/*/share",
+                    "/api/v1/public/itineraries/*/copy").hasAnyRole("USER", "ADMIN")
                 .anyRequest().denyAll());
         return http.build();
     }

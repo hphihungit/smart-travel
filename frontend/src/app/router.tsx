@@ -15,6 +15,7 @@ import { AiPlannerPage } from '@/features/planner/pages/AiPlannerPage'
 import { PlannerChoosePage } from '@/features/planner/pages/PlannerChoosePage'
 import { RequireAuth } from '@/features/auth/guards'
 import { ItineraryPage } from '@/features/itinerary/pages/ItineraryPage'
+import { SharedItineraryPage } from '@/features/itinerary/pages/SharedItineraryPage'
 import { TripsPage } from '@/features/itinerary/pages/TripsPage'
 
 function Root() {
@@ -69,6 +70,7 @@ export const routes = [
           { path: '/weather', element: <WeatherPage /> },
           { path: '/planner', element: <PlannerChoosePage /> },
           { path: '/planner/ai', element: <AiPlannerPage /> },
+          { path: '/share/:token', element: <SharedItineraryPage /> },
           {
             element: <RequireAuth />,
             children: [
