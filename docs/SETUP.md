@@ -1,8 +1,8 @@
 <!-- Tách từ docs/plans/2026-11-09-smart-travel-danang.md -->
 
 ## 10. Setup môi trường (`SETUP.md`)
-- **Cài**: JDK 21 (Temurin), Maven 3.9+, Node 22 LTS, Docker Desktop, Git, Ollama for Windows (chạy native để dùng GPU).
-- **Model**: `ollama pull qwen2.5:7b-instruct` và `ollama pull bge-m3`. Máy yếu hoặc không có GPU thì dùng `qwen2.5:3b-instruct` qua biến `AI_CHAT_MODEL`, hoặc chạy profile `ai-fake`.
+- **Cài**: JDK 21 (Temurin), Maven 3.9+, Node 22 LTS, Docker Desktop, Git, Ollama for Windows (chạy native; máy dev chỉ dùng CPU, xem mục Model).
+- **Model**: `ollama pull qwen2.5:7b-instruct` và `ollama pull bge-m3`. (D13, 2026-11-25: đã cài Ollama 0.40.18 bằng bộ cài chính thức vì máy không có `winget`; model nằm ở `OLLAMA_MODELS` = `D:\DevCache\ollama\models` (biến môi trường người dùng) — chạy `ollama serve` từ một shell không có biến này thì Ollama không thấy model và embed báo 404 `model not found`. Máy: i5-4200H (2 nhân/4 luồng) + GeForce 845M 2 GB. GPU làm chậm hơn CPU (model 7B không vừa 2 GB, phải chia CPU/GPU; CUDA của Ollama crash khi dò card, chỉ Vulkan chạy được) nên đã TẮT GPU bằng biến môi trường người dùng `GGML_VK_VISIBLE_DEVICES=-1` và `CUDA_VISIBLE_DEVICES=-1` (2026-11-26; CUDA_VISIBLE_DEVICES ảnh hưởng mọi ứng dụng CUDA khác, xoá biến nếu cần GPU cho việc khác). Đo 2026-11-25 (prompt RAG 351 token, không cache, num_ctx 8192): chỉ CPU — `qwen2.5:7b-instruct` đọc prompt ~10 tok/s, sinh ~2,8 tok/s, ~70 s/câu, nạp ~47 s; `qwen2.5:3b-instruct` ~23 / ~6,4 tok/s, ~34 s/câu nhưng bịa giờ và tự mâu thuẫn trong câu thử; có Vulkan — 7B ~150 s/câu, 3B ~80 s/câu. Chọn 7B vì chính xác (quyết định của người dùng 2026-11-26); timeout LLM 120 s.) Muốn nhanh hơn có thể đặt `AI_CHAT_MODEL=qwen2.5:3b-instruct` (nhanh gấp đôi nhưng kém chính xác, từng bịa giờ — xem số đo trên); không cần AI thì chạy profile `ai-fake` trên DB riêng (vector giả sẽ ở lại nếu dùng chung DB dev).
 - **Chạy dev**:
   - `docker compose up -d postgres`
   - Backend: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local,seed`

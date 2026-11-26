@@ -77,8 +77,9 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
 ### 7.2 Indexing RAG
 - **Chunk `PLACE`** (1–2 chunk mỗi địa điểm): `"{Tên} — {loại} — khu {area}, Đà Nẵng. Địa chỉ… Tag… Giờ mở cửa… Giá: … (khảo sát MM/YYYY). {mô tả}"`. Mô tả dài hơn 350 từ thì cắt thành 2 chunk, phần đầu lặp lại ở cả hai.
 - **Chunk `REVIEWS`** (1 chunk mỗi địa điểm có review): rating trung bình + 5 review VISIBLE có report_count = 0, dài nhất trong số các review gần đây, mỗi review cắt tối đa 300 ký tự.
+- (D13) Chunk `PLACE` thêm dòng "Điểm nổi bật"/"Lưu ý" từ `highlights`/`tips` (V4) nếu có. Chi tiết định dạng ở PARAMS.md mục AI/RAG.
 - **Chunk `GUIDE`**: khoảng 10 bài tự viết trong `seed/guides/*.md` (di chuyển, mùa và thời tiết, ẩm thực, an toàn, giới thiệu từng zone…), mỗi heading `##` là một chunk.
-- **Kích hoạt**: khi khởi động thì embed các chunk chưa có vector; khi admin lưu place hoặc review thay đổi thì `@Async` reindex place đó; admin có nút reindex toàn bộ. Nội dung có `content_hash` không đổi thì bỏ qua. Ollama lỗi thì log và để `embedding = null`; lần chạy sau sẽ thử lại.
+- **Kích hoạt**: khi khởi động thì đồng bộ chunk (thêm/sửa/xoá theo dữ liệu) rồi embed các chunk chưa có vector; khi admin lưu place hoặc review thay đổi thì sau commit xếp việc reindex place đó vào hàng đợi một luồng của `RagIndexer` (không dùng `@Async`: các lần chạy phải nối tiếp); admin có nút reindex toàn bộ. Nội dung có `content_hash` không đổi thì bỏ qua. Ollama lỗi thì log và để `embedding = null`; lần chạy sau sẽ thử lại.
 
 ### 7.3 Pipeline chat (`POST /chat/messages`, SSE)
 1. Kiểm tra AI online (cache 30s), rate limit, semaphore(2). Nếu offline thì gửi event `error{code:AI_UNAVAILABLE}`.

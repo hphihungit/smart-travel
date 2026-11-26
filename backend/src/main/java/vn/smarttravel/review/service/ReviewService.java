@@ -1,5 +1,6 @@
 package vn.smarttravel.review.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,9 +36,11 @@ public class ReviewService {
     private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]");
 
     private final ReviewRepository reviews;
+    private final ApplicationEventPublisher events;
 
-    public ReviewService(ReviewRepository reviews) {
+    public ReviewService(ReviewRepository reviews, ApplicationEventPublisher events) {
         this.reviews = reviews;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +64,7 @@ public class ReviewService {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REVIEWED", "Bạn đã viết review cho địa điểm này");
         }
-        reviews.recomputeRating(placeId);
+        changed(placeId);
         return reviews.find(id, me).orElseThrow();
     }
 
@@ -70,7 +73,7 @@ public class ReviewService {
         String text = cleanContent(content);
         ReviewRef r = lockOwned(reviewId, me);
         reviews.update(r.id(), rating, text);
-        reviews.recomputeRating(r.placeId());
+        changed(r.placeId());
         return reviews.find(r.id(), me).orElseThrow();
     }
 
@@ -83,7 +86,7 @@ public class ReviewService {
                 "Review đang bị ẩn do nhiều báo cáo, chờ quản trị viên xem xét nên chưa thể xoá");
         }
         reviews.delete(r.id());
-        reviews.recomputeRating(r.placeId());
+        changed(r.placeId());
     }
 
     @Transactional
@@ -101,6 +104,14 @@ public class ReviewService {
         if (reviews.incrementReports(r.id(), HIDE_THRESHOLD)) {
             reviews.recomputeRating(r.placeId());
         }
+        // Chunk RAG chỉ lấy review chưa bị báo cáo nên lần báo cáo nào cũng cần index lại.
+        events.publishEvent(new ReviewsChangedEvent(r.placeId()));
+    }
+
+    /** Tính lại rating và báo cho RAG index lại địa điểm (sau commit). */
+    private void changed(long placeId) {
+        reviews.recomputeRating(placeId);
+        events.publishEvent(new ReviewsChangedEvent(placeId));
     }
 
     /** Khoá place của review (thứ tự khoá place → review giống lúc tạo, tránh deadlock) rồi đọc lại review. */

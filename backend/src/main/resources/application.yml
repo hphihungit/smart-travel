@@ -20,6 +20,32 @@ spring:
     formcontent:
       filter:
         enabled: false
+  # Mọi HTTP client do Boot dựng (RestClient + WebClient của Spring AI/Ollama). read-timeout 120 s là thời gian
+  # chờ đọc, KHÔNG phải hạn tổng của một câu trả lời (docs/PARAMS.md; 7B chạy CPU ~70 s/câu).
+  http:
+    clients:
+      connect-timeout: 3s
+      read-timeout: 120s
+  # Ollama chỉ nghe ở localhost, không mở ra Internet. Thiếu model thì không tự pull (`ollama pull` bằng tay).
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: never
+      chat:
+        model: ${AI_CHAT_MODEL:qwen2.5:7b-instruct}
+        temperature: 0.3
+        num-ctx: 8192
+      embedding:
+        model: ${AI_EMBED_MODEL:bge-m3}
+    # Chỉ áp cho chat (OllamaEmbeddingModel không retry): max-attempts = số lần THỬ LẠI (gọi tối đa 3 lần,
+    # cách 1 s rồi 2 s); mặc định 10 lần giãn tới phút. D14 cân nhắc 0 + hạn tổng riêng (BACKLOG "Review D13" (b)).
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 2s
 
 server:
   port: 8080
@@ -53,3 +79,10 @@ app:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  ai:
+    # Khởi động: đồng bộ rag_chunk + embed chunk thiếu vector (chạy nền, không chặn app).
+    index-on-startup: ${AI_INDEX_ON_STARTUP:true}
+    embed-batch-size: 16
+    # /ai/status: cache kết quả, hạn mỗi lần hỏi Ollama.
+    status-ttl: 30s
+    status-timeout: 2s
