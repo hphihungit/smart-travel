@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import vn.smarttravel.FixedClockTestConfiguration;
+import vn.smarttravel.ai.rag.RagIndexer;
 import vn.smarttravel.TestcontainersConfiguration;
 import vn.smarttravel.auth.repo.UserRepository;
 import vn.smarttravel.auth.service.TokenService;
@@ -52,6 +53,7 @@ class ReviewControllerIT {
     @Autowired JdbcClient jdbc;
     @Autowired UserRepository users;
     @Autowired TokenService tokens;
+    @Autowired RagIndexer indexer;
 
     long baNa;
 
@@ -62,7 +64,9 @@ class ReviewControllerIT {
     }
 
     @AfterEach
-    void cleanUp() {
+    void cleanUp() throws Exception {
+        // Review đổi → index nền ghi rag_chunk; xoá place (cascade rag_chunk) song song từng deadlock.
+        indexer.awaitIdle();
         jdbc.sql("DELETE FROM place").update();
         jdbc.sql("DELETE FROM area").update();
         jdbc.sql("DELETE FROM tag").update();

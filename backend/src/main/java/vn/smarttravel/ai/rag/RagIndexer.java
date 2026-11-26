@@ -98,8 +98,11 @@ public class RagIndexer {
         });
     }
 
-    /** Chờ các việc nền đã xếp hàng chạy xong (test). */
-    void awaitIdle() throws Exception {
+    /**
+     * Chờ các việc nền đã xếp hàng chạy xong. Chỉ dùng trong test: dọn dữ liệu (xoá place) trong lúc việc index
+     * đang ghi `rag_chunk` có thể deadlock.
+     */
+    public void awaitIdle() throws Exception {
         executor.submit(() -> {}).get(30, TimeUnit.SECONDS);
     }
 
