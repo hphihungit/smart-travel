@@ -112,6 +112,68 @@ public class ChatRepository {
             .param("s", sessionId).param("q", questionId).update();
     }
 
+    // ---------- lịch sử phiên (D15) ----------
+
+    public record SessionSummaryRow(UUID id, String title, java.time.OffsetDateTime updatedAt) {}
+
+    /** Một lượt: câu hỏi + câu trả lời MỚI NHẤT của chính nó theo `reply_to` (các cột a_* null nếu chưa có trả lời). */
+    public record TurnRow(long qId, String qContent, java.time.OffsetDateTime qCreatedAt,
+                          Long aId, String aContent, String aSourcesJson, String aMetaJson,
+                          java.time.OffsetDateTime aCreatedAt) {}
+
+    /**
+     * Phiên của user, mới cập nhật trước. Tên = tên tự đặt, không có thì câu hỏi đầu (gộp khoảng trắng, ≤ 60 ký tự);
+     * phiên chưa có câu hỏi nào (BE chỉ tạo phiên cùng câu hỏi đầu) không hiện.
+     */
+    public List<SessionSummaryRow> sessionsOf(long userId, int limit) {
+        return jdbc.sql("""
+                SELECT s.id, COALESCE(s.title, left(regexp_replace(btrim(q.content), '\\s+', ' ', 'g'), 60)) AS title,
+                       s.updated_at
+                FROM chat_session s
+                JOIN LATERAL (SELECT content FROM chat_message m WHERE m.session_id = s.id AND m.role = 'USER'
+                              ORDER BY m.id LIMIT 1) q ON true
+                WHERE s.user_id = :u
+                ORDER BY s.updated_at DESC, s.id
+                LIMIT :n""")
+            .param("u", userId).param("n", limit)
+            .query((rs, i) -> new SessionSummaryRow(rs.getObject("id", UUID.class), rs.getString("title"),
+                rs.getObject("updated_at", java.time.OffsetDateTime.class)))
+            .list();
+    }
+
+    /** {@code limit} câu hỏi gần nhất của phiên (cũ → mới), mỗi câu kèm câu trả lời mới nhất theo `reply_to`. */
+    public List<TurnRow> turns(UUID sessionId, int limit) {
+        return jdbc.sql("""
+                SELECT q.id AS q_id, q.content AS q_content, q.created_at AS q_created,
+                       a.id AS a_id, a.content AS a_content, a.sources::text AS a_sources, a.meta::text AS a_meta,
+                       a.created_at AS a_created
+                FROM (SELECT id, content, created_at FROM chat_message
+                      WHERE session_id = :s AND role = 'USER' ORDER BY id DESC LIMIT :n) q
+                LEFT JOIN LATERAL (SELECT id, content, sources, meta, created_at FROM chat_message
+                                   WHERE session_id = :s AND role = 'ASSISTANT' AND reply_to = q.id
+                                   ORDER BY id DESC LIMIT 1) a ON true
+                ORDER BY q.id""")
+            .param("s", sessionId).param("n", limit)
+            .query((rs, i) -> new TurnRow(rs.getLong("q_id"), rs.getString("q_content"),
+                rs.getObject("q_created", java.time.OffsetDateTime.class), (Long) rs.getObject("a_id"),
+                rs.getString("a_content"), rs.getString("a_sources"), rs.getString("a_meta"),
+                rs.getObject("a_created", java.time.OffsetDateTime.class)))
+            .list();
+    }
+
+    public void renameSession(UUID sessionId, String title) {
+        jdbc.sql("UPDATE chat_session SET title = :t WHERE id = :s").param("t", title).param("s", sessionId).update();
+    }
+
+    /** Xoá phiên (tin nhắn xoá theo FK cascade). */
+    public int deleteSession(UUID sessionId) {
+        return jdbc.sql("DELETE FROM chat_session WHERE id = :s").param("s", sessionId).update();
+    }
+
+    public int deleteSessionsOf(long userId) {
+        return jdbc.sql("DELETE FROM chat_session WHERE user_id = :u").param("u", userId).update();
+    }
+
     // ---------- tra cứu ----------
 
     /**

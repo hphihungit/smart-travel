@@ -70,6 +70,20 @@ public class RateLimiter {
         bucket(rule, key).tryConsume(1);
     }
 
+    /** Lượt đã dùng trong kỳ hiện tại; {@code resetIn}: còn bao lâu thì nạp lại đủ (0 nếu chưa dùng lượt nào). */
+    public record Usage(int used, int limit, Duration resetIn) {}
+
+    /** Xem lượt đã dùng mà không tiêu và không tạo bucket mới (khoá chưa từng dùng = 0 lượt). */
+    public Usage usage(Rule rule, String key) {
+        Bucket b = caches.get(rule).getIfPresent(key);
+        if (b == null) return new Usage(0, rule.capacity, Duration.ZERO);
+        long available = Math.max(0, b.getAvailableTokens());
+        int used = (int) Math.min(rule.capacity, rule.capacity - available);
+        // refillIntervally nạp đủ cả `capacity` một lần ở cuối kỳ: thời gian chờ để có đủ capacity = lúc đặt lại
+        long nanos = used == 0 ? 0 : b.estimateAbilityToConsume(rule.capacity).getNanosToWaitForRefill();
+        return new Usage(used, rule.capacity, Duration.ofNanos(Math.max(0, nanos)));
+    }
+
     private Bucket bucket(Rule rule, String key) {
         return caches.get(rule).get(key, k -> Bucket.builder()
             .addLimit(Bandwidth.builder().capacity(rule.capacity).refillIntervally(rule.capacity, rule.period).build())

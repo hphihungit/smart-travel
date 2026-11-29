@@ -136,6 +136,8 @@ let onSessionExpired: () => void = () => {}
 export const setSessionExpiredHandler = (fn: () => void) => {
   onSessionExpired = fn
 }
+/** Cho các lời gọi không đi qua `api()` (stream chat): refresh thất bại, token đã bị xoá → người dùng thành khách. */
+export const notifySessionExpired = () => onSessionExpired()
 
 let onRefreshed: (user: AuthUser) => void = () => {}
 export const setRefreshedHandler = (fn: (user: AuthUser) => void) => {

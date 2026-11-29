@@ -23,8 +23,8 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null)
 
-/** Tiền tố khoá query chứa dữ liệu riêng của người dùng (khớp `itineraryKeys`). */
-const PRIVATE_QUERY_KEYS = ['itineraries']
+/** Tiền tố khoá query chứa dữ liệu riêng của người dùng (khớp `itineraryKeys`, `chatKeys`). */
+const PRIVATE_QUERY_KEYS = ['itineraries', 'chat']
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -43,7 +43,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!ready) return
     const prev = prevUserId.current
     prevUserId.current = userId
-    if (prev !== undefined && prev !== userId) void queryClient?.resetQueries({ queryKey: PRIVATE_QUERY_KEYS })
+    if (prev !== undefined && prev !== userId) {
+      // So phần tử đầu của khoá (một mảng `queryKey` là tiền tố nhiều phần tử, không phải "một trong các khoá")
+      void queryClient?.resetQueries({ predicate: (q) => PRIVATE_QUERY_KEYS.includes(String(q.queryKey[0])) })
+    }
   }, [ready, userId, queryClient])
 
   const apply = useCallback((r: AuthResponse) => {

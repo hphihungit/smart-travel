@@ -342,8 +342,15 @@ public class ChatService {
         List<Warning> warnings = PriceAudit.mismatches(answer, repo.priceRanges(placeIds)).stream()
             .map(t -> new Warning("PRICE_MISMATCH", t)).toList();
         boolean suggestPlanner = intents.contains(Intent.ITINERARY);
+        // Thẻ: địa điểm được hỏi / gợi ý; chỉ khi không có mới lấy địa điểm của chunk truy hồi.
+        List<Long> cardIds = factIds.isEmpty()
+            ? sourceList.stream().map(Source::placeId).filter(java.util.Objects::nonNull).toList() : factIds;
+        List<PlaceCard> placeCards = cardIds.stream().distinct().filter(cards::containsKey).map(cards::get)
+            .limit(PLACES_IN_DONE).toList();
         String sourcesJson = json.writeValueAsString(sourceList);
-        String metaJson = json.writeValueAsString(Map.of("warnings", warnings, "suggestPlanner", suggestPlanner));
+        // `places`: id thẻ đã gửi trong `done` để GET …/messages (D15) dựng lại đúng các thẻ đó
+        String metaJson = json.writeValueAsString(Map.of("warnings", warnings, "suggestPlanner", suggestPlanner,
+            "places", placeCards.stream().map(PlaceCard::id).toList()));
         String content = answer;
         // Khoá phiên rồi thay câu trả lời cũ CỦA ĐÚNG câu hỏi này (reply_to): "tạo lại" bấm hai lần, hoặc "tạo lại"
         // khi câu trả lời đầu còn đang stream, vẫn chỉ còn một câu; câu trả lời của câu hỏi khác không bị đụng
@@ -353,11 +360,6 @@ public class ChatService {
             repo.deleteAnswersOf(p.sessionId(), questionId);
             return repo.insertMessage(p.sessionId(), "ASSISTANT", content, sourcesJson, metaJson, questionId);
         });
-        // Thẻ: địa điểm được hỏi / gợi ý; chỉ khi không có mới lấy địa điểm của chunk truy hồi.
-        List<Long> cardIds = factIds.isEmpty()
-            ? sourceList.stream().map(Source::placeId).filter(java.util.Objects::nonNull).toList() : factIds;
-        List<PlaceCard> placeCards = cardIds.stream().distinct().filter(cards::containsKey).map(cards::get)
-            .limit(PLACES_IN_DONE).toList();
         sink.send("done", new Done(messageId, warnings, placeCards, suggestPlanner));
     }
 

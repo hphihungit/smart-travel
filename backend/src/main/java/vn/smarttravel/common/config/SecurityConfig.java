@@ -79,6 +79,12 @@ public class SecurityConfig {
                     .permitAll()
                 // Chat: khách dùng được (docs/API.md 🔓); có Bearer thì tính lượt theo user.
                 .requestMatchers(HttpMethod.POST, "/api/v1/chat/messages").permitAll()
+                // D15: lượt hỏi + phiên của khách (chủ phiên = ai có id; phiên của user kiểm ở service → 404)
+                .requestMatchers(HttpMethod.GET, "/api/v1/chat/quota", "/api/v1/chat/sessions/*/messages").permitAll()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/chat/sessions/*").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/chat/sessions/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/chat/sessions").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/chat/sessions").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/places/*/reviews", "/api/v1/reviews/*/report")
                     .hasAnyRole("USER", "ADMIN")

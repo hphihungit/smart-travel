@@ -17,6 +17,7 @@ import { RequireAuth } from '@/features/auth/guards'
 import { ItineraryPage } from '@/features/itinerary/pages/ItineraryPage'
 import { SharedItineraryPage } from '@/features/itinerary/pages/SharedItineraryPage'
 import { TripsPage } from '@/features/itinerary/pages/TripsPage'
+import { ChatPage } from '@/features/chat/pages/ChatPage'
 
 function Root() {
   return (
@@ -68,6 +69,7 @@ export const routes = [
             loader: placeLoader,
           },
           { path: '/weather', element: <WeatherPage /> },
+          { path: '/chat', element: <ChatPage /> },
           { path: '/planner', element: <PlannerChoosePage /> },
           { path: '/planner/ai', element: <AiPlannerPage /> },
           { path: '/share/:token', element: <SharedItineraryPage /> },
