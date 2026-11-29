@@ -24,7 +24,11 @@ public class RateLimiter {
         /** Số review mới mỗi user mỗi ngày (sửa/xoá không tính). */
         REVIEW(10, Duration.ofDays(1)),
         /** Lần tạo lộ trình (generate, sau này cả copilot) mỗi IP mỗi giờ. */
-        GENERATE(30, Duration.ofHours(1));
+        GENERATE(30, Duration.ofHours(1)),
+        /** Tin chat (kể cả "tạo lại") của khách, theo IP. */
+        CHAT_GUEST(20, Duration.ofHours(1)),
+        /** Tin chat của user đã đăng nhập, theo user id. */
+        CHAT_USER(60, Duration.ofHours(1));
 
         final int capacity;
         final Duration period;

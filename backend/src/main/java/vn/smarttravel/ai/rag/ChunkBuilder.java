@@ -61,7 +61,7 @@ public final class ChunkBuilder {
             new RagChunk("PLACE", key + 2, p.id(), join(head, second)));
     }
 
-    static String placeHeader(PlaceDoc p) {
+    public static String placeHeader(PlaceDoc p) {
         StringBuilder sb = new StringBuilder();
         sb.append(p.name()).append(" — ").append(CATEGORY.getOrDefault(p.category(), p.category().toLowerCase(Locale.ROOT)))
             .append(" — khu ").append(p.areaName()).append(", Đà Nẵng.");
@@ -124,7 +124,7 @@ public final class ChunkBuilder {
         return sb.append(" (khảo sát ").append(latest.format(MONTH)).append(").").toString();
     }
 
-    static String vnd(long v) {
+    public static String vnd(long v) {
         return String.format(Locale.ROOT, "%,d", v).replace(',', '.');
     }
 

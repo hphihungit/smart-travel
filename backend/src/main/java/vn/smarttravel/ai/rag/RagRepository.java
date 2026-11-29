@@ -32,24 +32,33 @@ public class RagRepository {
 
     /** Địa điểm PUBLISHED; {@code placeId} null = tất cả. */
     public List<PlaceDoc> publishedPlaces(Long placeId) {
-        String filter = placeId == null ? "" : " AND p.id = :id";
+        return placeId == null ? publishedPlaces(null, true) : publishedPlaces(List.of(placeId), false);
+    }
+
+    /** Địa điểm PUBLISHED có id trong {@code ids} (chat: FACTS), sắp theo id. */
+    public List<PlaceDoc> placesByIds(Collection<Long> ids) {
+        return ids.isEmpty() ? List.of() : publishedPlaces(ids, false);
+    }
+
+    private List<PlaceDoc> publishedPlaces(Collection<Long> ids, boolean all) {
+        String filter = all ? "" : " AND p.id IN (:ids)";
         var spec = jdbc.sql("""
                 SELECT p.id, p.name, p.category, a.name AS area_name, p.address, p.description, p.highlights, p.tips,
                        ARRAY(SELECT t.name FROM place_tag pt JOIN tag t ON t.id = pt.tag_id
                              WHERE pt.place_id = p.id ORDER BY t.name) AS tags
                 FROM place p JOIN area a ON a.id = p.area_id
                 WHERE p.status = 'PUBLISHED'""" + filter + " ORDER BY p.id");
-        if (placeId != null) spec = spec.param("id", placeId);
+        if (!all) spec = spec.param("ids", ids);
         List<PlaceDoc> base = spec.query((rs, i) -> new PlaceDoc(rs.getLong("id"), rs.getString("name"),
             rs.getString("category"), rs.getString("area_name"), rs.getString("address"),
             textArray(rs, "tags"), List.of(), List.of(), rs.getString("description"),
             textArray(rs, "highlights"), textArray(rs, "tips"))).list();
         if (base.isEmpty()) return base;
-        List<Long> ids = base.stream().map(PlaceDoc::id).toList();
+        List<Long> found = base.stream().map(PlaceDoc::id).toList();
         Map<Long, List<Hours>> hours = new HashMap<>();
         jdbc.sql("SELECT place_id, dow, open_time, close_time FROM opening_hours WHERE place_id IN (:ids)"
                 + " ORDER BY place_id, dow")
-            .param("ids", ids)
+            .param("ids", found)
             .query(rs -> {
                 hours.computeIfAbsent(rs.getLong("place_id"), k -> new ArrayList<>()).add(new Hours(rs.getInt("dow"),
                     rs.getTime("open_time").toLocalTime(), rs.getTime("close_time").toLocalTime()));
@@ -58,7 +67,7 @@ public class RagRepository {
         jdbc.sql("SELECT place_id, price_type, label, min_vnd, max_vnd, surveyed_at FROM place_price"
                 + " WHERE place_id IN (:ids)"
                 + " ORDER BY place_id, id")
-            .param("ids", ids)
+            .param("ids", found)
             .query(rs -> {
                 prices.computeIfAbsent(rs.getLong("place_id"), k -> new ArrayList<>()).add(new Price(
                     rs.getString("price_type"), rs.getString("label"), rs.getLong("min_vnd"), rs.getLong("max_vnd"),
@@ -172,7 +181,7 @@ public class RagRepository {
             .single();
     }
 
-    static String vectorLiteral(float[] v) {
+    public static String vectorLiteral(float[] v) {
         StringBuilder sb = new StringBuilder(v.length * 10).append('[');
         for (int i = 0; i < v.length; i++) {
             if (!Float.isFinite(v[i])) throw new IllegalArgumentException("Vector có giá trị không hữu hạn");

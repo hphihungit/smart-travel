@@ -77,6 +77,8 @@ public class SecurityConfig {
                 // Lập lộ trình không cần đăng nhập (docs/API.md 🔓); lưu lộ trình mới cần
                 .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/generate", "/api/v1/itineraries/recompute")
                     .permitAll()
+                // Chat: khách dùng được (docs/API.md 🔓); có Bearer thì tính lượt theo user.
+                .requestMatchers(HttpMethod.POST, "/api/v1/chat/messages").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/places/*/reviews", "/api/v1/reviews/*/report")
                     .hasAnyRole("USER", "ADMIN")

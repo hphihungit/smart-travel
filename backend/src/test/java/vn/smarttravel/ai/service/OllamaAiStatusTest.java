@@ -98,6 +98,32 @@ class OllamaAiStatusTest {
     }
 
     @Test
+    void slowWhileRecentlyOnlineStaysOnlineUntilGraceEnds() {
+        var st = new OllamaAiStatus("http://127.0.0.1:" + server.getAddress().getPort(), "qwen2.5:7b-instruct",
+            Duration.ofSeconds(1), Duration.ofSeconds(30), Duration.ofMinutes(5), clock::get);
+        assertThat(st.online()).isTrue();
+        delayMs = 3000; // Ollama đang sinh câu trả lời trên CPU: /api/tags chậm (hạn 1 s: lần gọi đầu của HttpClient nguội ~350 ms)
+        clock.addAndGet(Duration.ofSeconds(31).toNanos());
+        assertThat(st.online()).as("chậm, mới online 31 s trước").isTrue();
+        clock.addAndGet(Duration.ofMinutes(5).toNanos());
+        assertThat(st.online()).as("chậm quá 5 phút kể từ lần online cuối").isFalse();
+        delayMs = 0;
+        clock.addAndGet(Duration.ofSeconds(31).toNanos());
+        assertThat(st.online()).isTrue();
+        status = 500; // lỗi thật thì offline ngay, không chờ hết grace
+        clock.addAndGet(Duration.ofSeconds(31).toNanos());
+        assertThat(st.online()).isFalse();
+    }
+
+    @Test
+    void slowWithoutEverBeingOnlineIsOffline() {
+        delayMs = 3000;
+        var st = new OllamaAiStatus("http://127.0.0.1:" + server.getAddress().getPort(), "qwen2.5:7b-instruct",
+            Duration.ofSeconds(1), Duration.ofSeconds(30), Duration.ofMinutes(5), clock::get);
+        assertThat(st.online()).isFalse();
+    }
+
+    @Test
     void offlineWhenNothingListens() throws IOException {
         int port;
         try (ServerSocket s = new ServerSocket(0)) {
