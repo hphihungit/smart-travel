@@ -44,7 +44,13 @@ fi
 
 # ---------------------------------------------------------------- Postgres + DB demo riêng
 say "Khởi động Postgres, tạo DB $FULL_DB_NAME nếu chưa có"
-docker compose up -d --wait postgres >/dev/null
+# Docker Desktop (Windows) đôi khi chưa nhả cổng 5432 khi container vừa bị tạo lại → thử lại vài lần
+pg_ok=""
+for _ in 1 2 3 4 5; do
+  if docker compose up -d --wait postgres >/dev/null 2>&1; then pg_ok=1; break; fi
+  sleep 3
+done
+[ -n "$pg_ok" ] || die "Postgres không khởi động được — xem: docker compose up postgres"
 docker compose exec -T -e DEMO_DB="$FULL_DB_NAME" postgres sh -c '
   psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT 1 FROM pg_database WHERE datname = '"'"'$DEMO_DB'"'"'" | grep -q 1 \
     || createdb -U "$POSTGRES_USER" "$DEMO_DB"'
