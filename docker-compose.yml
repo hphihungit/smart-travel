@@ -1,3 +1,6 @@
+# Tên project cố định: chạy từ thư mục/worktree nào cũng dùng chung Postgres + volume smart-travel_pgdata
+name: smart-travel
+
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -20,7 +23,8 @@ services:
     profiles: [ "full" ]
     build: ./backend
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-smart_travel}
+      # Bản demo dùng DB riêng (FULL_DB_NAME, xem scripts/demo-up.sh) để không đụng DB dev
+      DB_URL: jdbc:postgresql://postgres:5432/${FULL_DB_NAME:-${DB_NAME:-smart_travel}}
       DB_USER: ${DB_USER:-smart_travel}
       DB_PASSWORD: ${DB_PASSWORD:-smart_travel}
       # Không dùng CORS_ORIGINS của .env (đó là origin Vite dev 5173); FE trong compose chạy ở 8081.
@@ -31,11 +35,18 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
+      # Ollama chạy trên máy thật, chỉ nghe 127.0.0.1; Docker Desktop chuyển host.docker.internal về đó.
+      # Không dùng OLLAMA_BASE_URL của .env (localhost bên trong container không có Ollama).
+      OLLAMA_BASE_URL: ${FULL_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # `seed` idempotent theo slug: DB trống thì nạp dữ liệu, DB đã có thì không đè
+      SPRING_PROFILES_ACTIVE: ${FULL_SPRING_PROFILES:-seed}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   frontend:
     profiles: [ "full" ]
@@ -45,8 +56,9 @@ services:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       - backend
+    # Ra Internet chỉ qua Cloudflare tunnel (scripts/demo-up.sh), không mở cổng cho mạng LAN
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
 
 volumes:
   pgdata:

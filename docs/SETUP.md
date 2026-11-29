@@ -13,7 +13,13 @@
   - Đặt Client ID trong `backend/src/main/resources/application-local.yml` dưới `app.auth.google.client-id`, hoặc biến môi trường backend `GOOGLE_CLIENT_ID`.
   - Tạo `frontend/.env.local` với `VITE_GOOGLE_CLIENT_ID=<Client ID>` rồi khởi động lại Vite. Với `docker compose --profile full`, đặt `GOOGLE_CLIENT_ID` trong `.env` trước khi build.
   - Ứng dụng xác minh Google ID token tại backend; **không cần Client Secret**. Không đưa Client Secret vào frontend. Email Google đã xác minh được dùng để đăng nhập tài khoản trùng email hoặc tự tạo tài khoản mới; tài khoản bị khóa vẫn bị từ chối.
-- **Chạy demo**: `docker compose --profile full up -d`. Backend trong container gọi `http://host.docker.internal:11434`. Nếu không kết nối được thì đặt `OLLAMA_HOST=0.0.0.0` và chặn cổng 11434 trên Windows Firewall cho mạng Public.
+- **Chạy demo có link công khai** (từ thư mục chính, nơi có `.env`; Git Bash):
+  - Cần: Docker Desktop đang chạy, Ollama đang chạy trên máy (đủ 3 biến ở mục Model), `cloudflared` bản chính thức (máy dev: `D:\DevCache\cloudflared\cloudflared.exe`, không cần tài khoản Cloudflare).
+  - Bật: `bash scripts/demo-up.sh` → in link `https://<ngẫu nhiên>.trycloudflare.com`. Script tạo DB riêng `smart_travel_demo` (nạp seed, index RAG lúc khởi động), mở quick tunnel CHỈ tới nginx FE (cổng 8081), rồi build + chạy backend/FE với `COOKIE_SECURE=true`, `FORWARD_HEADERS_STRATEGY=native` và `CORS_ORIGINS` = link tunnel.
+  - Tắt: `bash scripts/demo-down.sh` (đóng tunnel → link hết hiệu lực, dừng backend/FE, giữ Postgres + dữ liệu). Mỗi lần bật lại link ĐỔI.
+  - Admin của DB demo: email = `ADMIN_EMAIL` trong `.env`, mật khẩu sinh ngẫu nhiên một lần ở `.demo/admin-password` (gitignore), hoặc đặt `DEMO_ADMIN_PASSWORD` trước lần bật đầu tiên.
+  - Ollama KHÔNG mở ra mạng: vẫn chỉ nghe `127.0.0.1`; backend trong container gọi `http://host.docker.internal:11434` (Docker Desktop chuyển về loopback của máy — đã thử 2026-11-30). Mọi cổng compose chỉ bind `127.0.0.1`.
+  - Giới hạn: chat chạy CPU ~1–1,5 phút/câu, một người hỏi một lúc; quick tunnel không có SLA, chỉ dùng cho demo.
 - **Biến môi trường**: xem `.env.example`. File `.env` bị gitignore.
 - **Cấu hình auth (backend)**:
   - `JWT_SECRET` ≥ 32 byte là bắt buộc, thiếu thì app không khởi động. `ADMIN_EMAIL`/`ADMIN_PASSWORD` dùng để tạo admin lần đầu.
