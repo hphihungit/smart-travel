@@ -12,7 +12,7 @@ import { submitClass } from '@/features/auth/pages/styles'
 import { vi } from '@/shared/i18n/vi'
 
 export function LoginPage() {
-  const { user, ready, login } = useAuth()
+  const { user, ready, login, googleLogin } = useAuth()
   const from = safeFrom((useLocation().state as { from?: unknown } | null)?.from)
   const { fieldErrors, formError, pending, run, formRef } = useAuthForm(['email', 'password'])
   const [email, setEmail] = useState('')
@@ -28,6 +28,10 @@ export function LoginPage() {
     // Chuyển hướng do <Navigate> phía trên đảm nhiệm khi user được đặt.
   }
 
+  async function onGoogleCredential(credential: string) {
+    await run(() => googleLogin(credential))
+  }
+
   const t = vi.auth
   return (
     <AuthShell
@@ -35,6 +39,8 @@ export function LoginPage() {
       heroLines={[t.loginHeroLine1, t.loginHeroLine2]}
       points={t.loginPoints}
       title={t.loginTitle}
+      onGoogleCredential={onGoogleCredential}
+      googleDisabled={pending}
       switchLine={
         <>
           {t.noAccount}{' '}

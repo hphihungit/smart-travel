@@ -8,6 +8,10 @@
   - Backend: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local,seed`
   - Frontend: `npm run dev` (Vite proxy `/api` → 8080)
   - Backend gọi Ollama tại `http://localhost:11434`
+- **Đăng nhập Google (tùy chọn)**:
+  - Tạo OAuth Client ID loại Web application trong Google Cloud Console và thêm Authorized JavaScript origins `http://localhost:5173` (dev) và `http://localhost:8081` (Docker demo).
+  - Dùng cùng Client ID cho backend (`GOOGLE_CLIENT_ID` hoặc `app.auth.google.client-id`) và frontend (`VITE_GOOGLE_CLIENT_ID` trong `frontend/.env.local`). Luồng này không cần Client Secret.
+  - Với Docker demo, đặt `GOOGLE_CLIENT_ID` trong `.env` trước khi build image.
 - **Chạy demo**: `docker compose --profile full up -d`. Backend trong container gọi `http://host.docker.internal:11434`. Nếu không kết nối được thì đặt `OLLAMA_HOST=0.0.0.0` và chặn cổng 11434 trên Windows Firewall cho mạng Public.
 - **Biến môi trường**: xem `.env.example`. File `.env` bị gitignore.
 - **Cấu hình auth (backend)**:

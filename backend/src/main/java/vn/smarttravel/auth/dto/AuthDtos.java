@@ -23,6 +23,10 @@ public final class AuthDtos {
         @NotBlank(message = "Mật khẩu không được trống")
         @MaxUtf8Bytes(value = 72, message = "Mật khẩu quá dài") String password) {}
 
+    public record GoogleLoginRequest(
+        @NotBlank(message = "Google credential không được trống")
+        @Size(max = 8192, message = "Google credential quá dài") String credential) {}
+
     public record UserDto(long id, String email, String displayName, String role) {}
 
     public record AuthResponse(String accessToken, UserDto user) {}

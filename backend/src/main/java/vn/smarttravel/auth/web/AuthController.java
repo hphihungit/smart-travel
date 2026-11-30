@@ -15,11 +15,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.smarttravel.auth.dto.AuthDtos.AuthResponse;
+import vn.smarttravel.auth.dto.AuthDtos.GoogleLoginRequest;
 import vn.smarttravel.auth.dto.AuthDtos.LoginRequest;
 import vn.smarttravel.auth.dto.AuthDtos.RegisterRequest;
 import vn.smarttravel.auth.dto.AuthDtos.UserDto;
 import vn.smarttravel.auth.service.AuthService;
 import vn.smarttravel.auth.service.AuthService.Session;
+import vn.smarttravel.auth.service.GoogleIdTokenVerifier;
 import vn.smarttravel.auth.service.TokenService;
 import vn.smarttravel.common.error.ApiException;
 import vn.smarttravel.common.security.RateLimiter;
@@ -38,15 +40,17 @@ public class AuthController {
     private static final String COOKIE_PATH = "/api/v1/auth";
 
     private final AuthService auth;
+    private final GoogleIdTokenVerifier googleTokens;
     private final TokenService tokens;
     private final RateLimiter limiter;
     private final List<String> allowedOrigins;
     private final boolean cookieSecure;
 
-    public AuthController(AuthService auth, TokenService tokens, RateLimiter limiter,
+    public AuthController(AuthService auth, GoogleIdTokenVerifier googleTokens, TokenService tokens, RateLimiter limiter,
                           @Value("${app.cors-origins}") String origins,
                           @Value("${app.cookie-secure:true}") boolean cookieSecure) {
         this.auth = auth;
+        this.googleTokens = googleTokens;
         this.tokens = tokens;
         this.limiter = limiter;
         this.allowedOrigins = Arrays.stream(origins.split(",")).map(AuthController::normalizeOrigin).toList();
@@ -74,6 +78,14 @@ public class AuthController {
             }
             throw e;
         }
+    }
+
+    @PostMapping("/auth/google")
+    public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest req,
+                                                        HttpServletRequest http) {
+        limiter.consume(Rule.LOGIN, http.getRemoteAddr());
+        GoogleIdTokenVerifier.GoogleIdentity identity = googleTokens.verify(req.credential());
+        return respond(HttpStatus.OK, auth.loginWithGoogle(identity.email(), identity.name()));
     }
 
     @PostMapping("/auth/refresh")
