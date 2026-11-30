@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Bật bản demo công khai trên máy này (Git Bash / Linux / macOS):
 #   Postgres + backend + nginx FE bằng Docker Compose (profile full), Ollama chạy sẵn trên máy (chỉ 127.0.0.1),
-#   Cloudflare quick tunnel chỉ cho web (cổng 8081) → link https://<ngẫu nhiên>.trycloudflare.com.
-# Tắt: scripts/demo-down.sh. Mỗi lần bật lại link sẽ ĐỔI (quick tunnel không có tên cố định).
+#   Cloudflare tunnel chỉ cho web (cổng 8081):
+#   - có .demo/hostname (hoặc DEMO_HOSTNAME) + .demo/tunnel-token → named tunnel, link cố định https://<hostname>;
+#   - không có → quick tunnel, link https://<ngẫu nhiên>.trycloudflare.com ĐỔI mỗi lần bật.
+# Tắt: scripts/demo-down.sh.
 #
 # Biến tuỳ chọn:
+#   DEMO_HOSTNAME        tên miền công khai của named tunnel (mặc định: đọc .demo/hostname)
 #   DEMO_ADMIN_PASSWORD  mật khẩu admin của DB demo (mặc định: sinh ngẫu nhiên một lần, lưu ở .demo/admin-password)
 #   FULL_DB_NAME         tên DB demo (mặc định smart_travel_demo, tách khỏi DB dev)
 #   CLOUDFLARED          đường dẫn cloudflared (mặc định: trong PATH, hoặc D:\DevCache\cloudflared\cloudflared.exe)
@@ -65,20 +68,40 @@ if [ -z "${DEMO_ADMIN_PASSWORD:-}" ]; then
 fi
 
 # ---------------------------------------------------------------- tunnel
-say "Mở Cloudflare quick tunnel tới http://localhost:8081"
 if [ -s "$STATE/tunnel.pid" ] && kill -0 "$(cat "$STATE/tunnel.pid")" 2>/dev/null; then
   die "tunnel cũ còn chạy — chạy scripts/demo-down.sh trước"
 fi
 : > "$STATE/tunnel.log"
-nohup "$CLOUDFLARED" tunnel --no-autoupdate --url http://localhost:8081 >"$STATE/tunnel.log" 2>&1 &
-echo $! > "$STATE/tunnel.pid"
-URL=""
-for _ in $(seq 1 60); do
-  URL="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$STATE/tunnel.log" | head -1 || true)"
-  [ -n "$URL" ] && break
-  sleep 1
-done
-[ -n "$URL" ] || die "không lấy được link tunnel, xem $STATE/tunnel.log"
+# Link cố định: named tunnel tạo trên Cloudflare dashboard (public hostname → http://localhost:8081).
+# Token đọc từ file (--token-file) để không hiện trên dòng lệnh / danh sách tiến trình.
+if [ -z "${DEMO_HOSTNAME:-}" ] && [ -s "$STATE/hostname" ]; then
+  DEMO_HOSTNAME="$(tr -d '[:space:]' < "$STATE/hostname")"
+fi
+if [ -n "${DEMO_HOSTNAME:-}" ]; then
+  printf '%s' "$DEMO_HOSTNAME" | grep -qE '^[a-z0-9.-]+\.[a-z]{2,}$' || die "DEMO_HOSTNAME không hợp lệ: $DEMO_HOSTNAME"
+  [ -s "$STATE/tunnel-token" ] || die "thiếu $STATE/tunnel-token (dán token tunnel từ Cloudflare vào file này)"
+  say "Mở Cloudflare named tunnel cho https://$DEMO_HOSTNAME"
+  nohup "$CLOUDFLARED" tunnel --no-autoupdate run --token-file "$STATE/tunnel-token" >"$STATE/tunnel.log" 2>&1 &
+  echo $! > "$STATE/tunnel.pid"
+  URL="https://$DEMO_HOSTNAME"
+  ok=""
+  for _ in $(seq 1 30); do
+    if grep -q 'Registered tunnel connection' "$STATE/tunnel.log"; then ok=1; break; fi
+    sleep 1
+  done
+  [ -n "$ok" ] || die "tunnel chưa kết nối được Cloudflare (token sai?), xem $STATE/tunnel.log"
+else
+  say "Mở Cloudflare quick tunnel tới http://localhost:8081 (link tạm; đặt .demo/hostname + .demo/tunnel-token để dùng link cố định)"
+  nohup "$CLOUDFLARED" tunnel --no-autoupdate --url http://localhost:8081 >"$STATE/tunnel.log" 2>&1 &
+  echo $! > "$STATE/tunnel.pid"
+  URL=""
+  for _ in $(seq 1 60); do
+    URL="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$STATE/tunnel.log" | head -1 || true)"
+    [ -n "$URL" ] && break
+    sleep 1
+  done
+  [ -n "$URL" ] || die "không lấy được link tunnel, xem $STATE/tunnel.log"
+fi
 echo "$URL" > "$STATE/url"
 echo "  $URL"
 
