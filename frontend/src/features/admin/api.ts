@@ -104,3 +104,83 @@ export function invalidateAfterWrite(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: ['stats'] }),
   ])
 }
+
+// ---------- D17: tổng quan, review, người dùng ----------
+
+/** GET /admin/stats */
+export interface AdminStats {
+  places: number
+  users: number
+  reviews: number
+  itineraries: number
+  chats7d: number
+  ai: { online: boolean; chunks: number; pending: number }
+}
+
+export type ReviewStatus = 'VISIBLE' | 'HIDDEN'
+
+/** Dòng GET /admin/reviews */
+export interface AdminReview {
+  id: number
+  rating: number
+  content: string
+  author: { id: number; displayName: string }
+  createdAt: string
+  updatedAt: string
+  mine: boolean
+  status: ReviewStatus
+  reportCount: number
+  /** Admin đã quyết định ẩn (review tự ẩn chưa duyệt → false) */
+  moderated: boolean
+  place: { id: number; slug: string; name: string }
+}
+
+/** Dòng GET /admin/users */
+export interface AdminUser {
+  id: number
+  email: string
+  displayName: string
+  role: 'USER' | 'ADMIN'
+  locked: boolean
+  createdAt: string
+}
+
+export function useAdminStats() {
+  return useQuery({ queryKey: ['admin', 'stats'], queryFn: () => api<AdminStats>('/admin/stats') })
+}
+
+export function useAdminReviews(query: string) {
+  return useQuery({
+    queryKey: ['admin', 'reviews', query],
+    queryFn: () => api<Page<AdminReview>>(`/admin/reviews?${query}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAdminUsers(query: string) {
+  return useQuery({
+    queryKey: ['admin', 'users', query],
+    queryFn: () => api<Page<AdminUser>>(`/admin/users?${query}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export const setReviewHidden = (id: number, hidden: boolean) =>
+  api<void>(`/admin/reviews/${id}/${hidden ? 'hide' : 'unhide'}`, { method: 'POST' })
+
+export const setUserLocked = (id: number, locked: boolean) =>
+  api<void>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ locked }) })
+
+export const reindexAll = () => api<void>('/admin/ai/reindex', { method: 'POST' })
+
+/** Ẩn/hiện review đổi rating (thẻ, chi tiết, bảng địa điểm admin), danh sách review công khai và số liệu. */
+export function invalidateAfterReviewModeration(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ['admin', 'reviews'] }),
+    qc.invalidateQueries({ queryKey: ['admin', 'stats'] }),
+    qc.invalidateQueries({ queryKey: ['admin', 'places'] }),
+    qc.invalidateQueries({ queryKey: ['reviews'] }),
+    qc.invalidateQueries({ queryKey: ['places'] }),
+    qc.invalidateQueries({ queryKey: ['place'] }),
+  ])
+}

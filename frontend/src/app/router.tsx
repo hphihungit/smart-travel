@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet, type LoaderFunctionArgs } from 'react-router-dom'
+import { createBrowserRouter, Outlet, type LoaderFunctionArgs } from 'react-router-dom'
 import { AppShellFallback } from '@/app/AppShellFallback'
 import { Layout } from '@/app/Layout'
 import { NotFoundPage } from '@/app/NotFoundPage'
@@ -17,6 +17,9 @@ import { RequireAuth, RequireRole } from '@/features/auth/guards'
 import { AdminLayout } from '@/features/admin/components/AdminLayout'
 import { AdminPlacesPage } from '@/features/admin/pages/AdminPlacesPage'
 import { AdminPlaceEditPage } from '@/features/admin/pages/AdminPlaceEditPage'
+import { AdminOverviewPage } from '@/features/admin/pages/AdminOverviewPage'
+import { AdminReviewsPage } from '@/features/admin/pages/AdminReviewsPage'
+import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
 import { ItineraryPage } from '@/features/itinerary/pages/ItineraryPage'
 import { SharedItineraryPage } from '@/features/itinerary/pages/SharedItineraryPage'
 import { TripsPage } from '@/features/itinerary/pages/TripsPage'
@@ -84,17 +87,19 @@ export const routes = [
             ],
           },
           {
-            // D16: khu quản trị; USER thấy trang 403 (PRD US1.3). Tổng quan/Review/Người dùng: D17.
+            // Khu quản trị (D16 địa điểm, D17 tổng quan/review/người dùng); USER thấy trang 403 (PRD US1.3).
             element: <RequireRole role="ADMIN" />,
             children: [
               {
                 path: '/admin',
                 element: <AdminLayout />,
                 children: [
-                  { index: true, element: <Navigate to="/admin/places" replace /> },
+                  { index: true, element: <AdminOverviewPage /> },
                   { path: 'places', element: <AdminPlacesPage /> },
                   { path: 'places/new', element: <AdminPlaceEditPage /> },
                   { path: 'places/:id', element: <AdminPlaceEditPage /> },
+                  { path: 'reviews', element: <AdminReviewsPage /> },
+                  { path: 'users', element: <AdminUsersPage /> },
                 ],
               },
             ],
