@@ -17,6 +17,7 @@ interface AuthState {
   user: AuthUser | null
   ready: boolean
   login: (email: string, password: string) => Promise<void>
+  googleLogin: (credential: string) => Promise<void>
   register: (email: string, password: string, displayName: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -73,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       ready,
       login: async (email, password) => apply(await authApi.login({ email, password })),
+      googleLogin: async (credential) => apply(await authApi.googleLogin(credential)),
       register: async (email, password, displayName) =>
         apply(await authApi.register({ email, password, displayName })),
       // Nếu BE lỗi thì giữ nguyên phiên và ném lỗi cho UI báo, vì cookie refresh vẫn còn hiệu lực.

@@ -779,6 +779,7 @@ export const vi = {
     haveAccount: 'Đã có tài khoản?',
     google: 'Tiếp tục với Google',
     comingSoon: 'Sắp ra mắt',
+    googleLoadFailed: 'Không tải được đăng nhập Google. Vui lòng kiểm tra kết nối mạng.',
     orEmail: 'hoặc dùng email',
     email: 'Email',
     password: 'Mật khẩu',
@@ -800,6 +801,8 @@ export const vi = {
     unknownError: 'Có lỗi xảy ra. Vui lòng thử lại.',
     errors: {
       INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
+      INVALID_GOOGLE_CREDENTIAL: 'Không xác minh được tài khoản Google. Vui lòng thử lại.',
+      GOOGLE_LOGIN_NOT_CONFIGURED: 'Đăng nhập Google chưa được cấu hình.',
       EMAIL_TAKEN: 'Email này đã được đăng ký.',
       ACCOUNT_LOCKED: 'Tài khoản đang bị khóa tạm thời. Vui lòng thử lại sau.',
       RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',

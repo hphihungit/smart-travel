@@ -72,7 +72,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                 .requestMatchers(HttpMethod.HEAD, PUBLIC_GET).permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/google",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                 // Lập lộ trình không cần đăng nhập (docs/API.md 🔓); lưu lộ trình mới cần
                 .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/generate", "/api/v1/itineraries/recompute")

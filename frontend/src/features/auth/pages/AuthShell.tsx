@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import checkWhite from '@/assets/figma/icons/check-white.svg'
-import google from '@/assets/figma/icons/google.svg'
 import sparkles from '@/assets/figma/icons/sparkles-badge.svg'
+import { GoogleSignInButton } from '@/features/auth/pages/GoogleSignInButton'
 import { vi } from '@/shared/i18n/vi'
 
 /** Thẻ chia đôi theo Figma 10a/10b: ảnh + lời chào bên trái, form bên phải. */
@@ -11,6 +11,8 @@ export function AuthShell({
   points,
   title,
   switchLine,
+  onGoogleCredential,
+  googleDisabled,
   children,
 }: {
   image: string
@@ -18,6 +20,8 @@ export function AuthShell({
   points: readonly string[]
   title: string
   switchLine: ReactNode
+  onGoogleCredential: (credential: string) => void
+  googleDisabled: boolean
   children: ReactNode
 }) {
   const t = vi.auth
@@ -50,15 +54,7 @@ export function AuthShell({
         <div className="flex flex-col justify-center bg-background px-6 py-10 sm:px-16 sm:py-14">
           <h1 className="text-3xl leading-[45px] font-extrabold">{title}</h1>
           <p className="mt-1.5 text-base leading-6 text-muted-foreground">{switchLine}</p>
-          <button
-            type="button"
-            disabled
-            className="mt-7 flex w-full items-center justify-center gap-2 rounded-full border bg-background px-7 py-3.5 opacity-70"
-          >
-            <img src={google} alt="" aria-hidden className="h-[18px] w-[18px]" />
-            <span className="text-[15px] leading-[22.5px] font-semibold">{t.google}</span>
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] leading-[16.5px] font-semibold text-muted-foreground">{t.comingSoon}</span>
-          </button>
+          <GoogleSignInButton onCredential={onGoogleCredential} disabled={googleDisabled} />
           <div className="flex items-center gap-3 py-5.5">
             <span className="h-px flex-1 bg-border" />
             <span className="text-xs leading-[18px] text-muted-foreground">{t.orEmail}</span>

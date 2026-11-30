@@ -11,10 +11,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import vn.smarttravel.FixedClockTestConfiguration;
 import vn.smarttravel.TestcontainersConfiguration;
+import vn.smarttravel.auth.service.GoogleIdTokenVerifier;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -27,6 +29,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,6 +48,7 @@ class AuthControllerIT {
     @Autowired JdbcClient jdbc;
     @Autowired ObjectMapper mapper;
     @Autowired JwtEncoder jwtEncoder;
+    @MockitoBean GoogleIdTokenVerifier googleTokens;
 
     /** Mỗi test dùng một IP riêng để rate limit không ảnh hưởng lẫn nhau. */
     private static MockHttpServletRequestBuilder from(MockHttpServletRequestBuilder b, String ip) {
@@ -231,6 +235,39 @@ class AuthControllerIT {
         assertThat(r.getResponse().getStatus()).isEqualTo(200);
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + accessToken(r)))
             .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
+    void googleSignInCreatesAccountAndReusesVerifiedEmail() throws Exception {
+        String email = newEmail();
+        String credential = "verified-google-token";
+        when(googleTokens.verify(credential))
+            .thenReturn(new GoogleIdTokenVerifier.GoogleIdentity(email, "Google Traveller"));
+
+        MvcResult first = mvc.perform(from(post("/api/v1/auth/google"), newIp())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"credential":"%s"}""".formatted(credential)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.user.email").value(email))
+            .andExpect(jsonPath("$.user.displayName").value("Google Traveller"))
+            .andExpect(jsonPath("$.user.role").value("USER"))
+            .andReturn();
+
+        assertThat(refreshCookie(first)).isNotBlank();
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user WHERE email = :e").param("e", email)
+            .query(Long.class).single()).isEqualTo(1);
+
+        MvcResult second = mvc.perform(from(post("/api/v1/auth/google"), newIp())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"credential":"%s"}""".formatted(credential)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.user.email").value(email))
+            .andReturn();
+        assertThat(refreshCookie(second)).isNotBlank();
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user WHERE email = :e").param("e", email)
+            .query(Long.class).single()).isEqualTo(1);
     }
 
     @Test
