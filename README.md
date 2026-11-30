@@ -7,6 +7,8 @@ Website du lịch thông minh cho TP Đà Nẵng: xem địa điểm, giá, đá
 
 ## Chạy nhanh (dev)
 
+**Người mới clone repo: làm theo [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md)** (cài phần mềm, tạo file cấu hình, chạy DB/backend/frontend, lỗi thường gặp).
+
 Tạo file môi trường từ `.env.example` (đặt tên `.env`, không commit), sau đó:
 
 ```

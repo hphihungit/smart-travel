@@ -6,7 +6,8 @@ services:
       POSTGRES_USER: ${DB_USER:-smart_travel}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-smart_travel}
     ports:
-      - "5432:5432"
+      # Chỉ nghe trên máy này: mật khẩu dev mặc định ai cũng biết, không mở Postgres ra mạng LAN.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
