@@ -126,9 +126,11 @@ public class ChatSessionService {
 
     /** Lượt hỏi trong giờ: cùng bộ đếm với rate limit của `POST /chat/messages` (user theo id, khách theo IP). */
     public Quota quota(Long userId, String remoteAddr) {
-        RateLimiter.Usage u = userId != null
-            ? limiter.usage(Rule.CHAT_USER, String.valueOf(userId))
-            : limiter.usage(Rule.CHAT_GUEST, remoteAddr);
+        if (userId != null) {
+            ChatRepository.ChatUsage usage = repo.chatUsage(userId);
+            return new Quota(usage.used(), 20, usage.resetAt());
+        }
+        RateLimiter.Usage u = limiter.usage(Rule.CHAT_GUEST, remoteAddr);
         OffsetDateTime now = OffsetDateTime.now(clock);
         return new Quota(u.used(), u.limit(), u.used() == 0 ? null : now.plus(u.resetIn()));
     }

@@ -1,7 +1,10 @@
 package vn.smarttravel.ai.chat;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import vn.smarttravel.common.error.ApiException;
 import vn.smarttravel.ai.chat.PriceAudit.Range;
 import vn.smarttravel.ai.rag.RagRepository;
 
@@ -33,6 +36,27 @@ public class ChatRepository {
 
     /** {@code userId} null = phiên của khách. */
     public record SessionRow(UUID id, Long userId) {}
+
+    public record ChatUsage(int used, java.time.OffsetDateTime resetAt) {}
+
+    /** Reserve an authenticated user's hourly question slot atomically and persist it across restarts. */
+    @Transactional
+    public void consumeChatQuestion(long userId, int limit) {
+        jdbc.sql("SELECT id FROM app_user WHERE id=:id FOR UPDATE").param("id", userId).query(Long.class).optional()
+            .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Tài khoản không còn tồn tại"));
+        long used = jdbc.sql("SELECT count(*) FROM chat_quota_event WHERE user_id=:id AND created_at > now()-interval '1 hour'")
+            .param("id", userId).query(Long.class).single();
+        if (used >= limit) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Bạn đã dùng hết lượt hỏi trong giờ này");
+        jdbc.sql("INSERT INTO chat_quota_event (user_id) VALUES (:id)").param("id", userId).update();
+    }
+
+    public ChatUsage chatUsage(long userId) {
+        return jdbc.sql("""
+            SELECT count(*)::int AS used, min(created_at) + interval '1 hour' AS reset_at
+            FROM chat_quota_event WHERE user_id=:id AND created_at > now()-interval '1 hour'
+            """).param("id", userId).query((rs, n) -> new ChatUsage(rs.getInt("used"),
+                rs.getTimestamp("reset_at") == null ? null : rs.getTimestamp("reset_at").toInstant().atOffset(java.time.ZoneOffset.UTC))).single();
+    }
 
     public record MessageRow(long id, String role, String content, String sourcesJson) {}
 

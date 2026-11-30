@@ -28,7 +28,7 @@ public class RateLimiter {
         /** Tin chat (kể cả "tạo lại") của khách, theo IP. */
         CHAT_GUEST(20, Duration.ofHours(1)),
         /** Tin chat của user đã đăng nhập, theo user id. */
-        CHAT_USER(60, Duration.ofHours(1));
+        CHAT_USER(20, Duration.ofHours(1));
 
         final int capacity;
         final Duration period;

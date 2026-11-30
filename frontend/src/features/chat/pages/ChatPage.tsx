@@ -200,7 +200,6 @@ export function ChatPage() {
               <h2 className="truncate text-base leading-6 font-semibold">{activeTitle}</h2>
               <p className="flex flex-wrap items-center gap-1 text-xs leading-4">
                 <span className={`whitespace-nowrap ${online ? 'text-turquoise' : 'text-muted-foreground'}`}>● {online ? t.online : t.offline} ·</span>
-                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] leading-[13px] font-semibold whitespace-nowrap text-accent-foreground">{t.demo}</span>
               </p>
             </div>
             {q && (
