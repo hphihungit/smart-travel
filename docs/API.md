@@ -86,8 +86,8 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 | PATCH /chat/sessions/{id} 🆕 | 🔓 chủ phiên | `{title(1..60)}` → 204 · (D15) 1–60 code point sau khi bỏ khoảng trắng hai đầu; chặn ký tự điều khiển (kể cả tab/xuống dòng), U+2028/2029, ký tự bidi/BOM (cho ZWJ/ZWNJ, tag emoji) như tên lộ trình → 400 `errors[{field:title}]` |
 | DELETE /chat/sessions/{id} 🆕 · DELETE /chat/sessions 🆕 | 🔓 chủ phiên · 👤 | → 204 (xoá một phiên · xoá toàn bộ lịch sử của user) |
 | GET /admin/stats | 🛡 | → `{places,users,reviews,itineraries,chats7d, ai:{online,chunks,pending}}` |
-| GET /admin/places?q&status&page | 🛡 | → Page<PlaceCard & {status}> |
-| GET/POST/PUT/DELETE /admin/places[/{id}] | 🛡 | AdminPlaceForm = PlaceDetail (bỏ field tính toán) + `status, tagSlugs, prices[], openingHours[]` |
+| GET /admin/places?q&status&page | 🛡 | ✏️ (D16) → Page<AdminPlaceRow> 20/trang: `{id, slug, name, category, area:{slug,name}, avgRating, reviewCount, status, updatedAt}`, mọi trạng thái, mới sửa lên đầu; `q` (≤ 100, không ký tự điều khiển) khớp tên (không dấu) hoặc slug, `%`/`_` là chữ thường; `status` ∈ DRAFT\|PUBLISHED; sai → 400 |
+| GET/POST/PUT/DELETE /admin/places[/{id}] | 🛡 | ✏️ (D16) AdminPlaceForm `{slug, name, category, areaSlug, address?, lat, lng, description?, avgVisitMinutes, priceLevel, imageUrl?, imageCredit?, indoor, images[], highlights[], tips[], status, tagSlugs[], prices:[{type,label,minVnd,maxVnd,surveyedAt}], openingHours:[{dow,open,close}]}` (thứ không có dòng = nghỉ). GET/POST(201)/PUT → AdminPlace = form + `id, avgRating, reviewCount, updatedAt`; DELETE → 204 (xoá vĩnh viễn cùng giá/giờ/tag/review/chunk RAG). Lỗi → 400 `VALIDATION_ERROR` với `errors[{field}]` theo đường dẫn trường (`prices[0].maxVnd`, `openingHours[2].close`; slug trùng → `slug`); không có → 404. Sau commit: index lại RAG của địa điểm đó (nền) + tính lại `/stats/public`. USER → 403 `FORBIDDEN`. |
 | GET /admin/reviews?filter=reported\|hidden&page | 🛡 | → Page<Review & {status,reportCount,place}> |
 | POST /admin/reviews/{id}/hide · /unhide | 🛡 | → 204 |
 | GET /admin/users?q&page · PATCH /admin/users/{id} | 🛡 | `{locked}` → 204 |

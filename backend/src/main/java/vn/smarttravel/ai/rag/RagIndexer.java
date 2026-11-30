@@ -15,6 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.smarttravel.ai.rag.RagRepository.Pending;
 import vn.smarttravel.ai.rag.RagRepository.ReviewSource;
+import vn.smarttravel.place.service.PlaceChangedEvent;
 import vn.smarttravel.review.service.ReviewsChangedEvent;
 
 import java.io.IOException;
@@ -34,7 +35,7 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * Đồng bộ `rag_chunk` với dữ liệu (docs/TECH.md 7.2) rồi embed các chunk chưa có vector.
  * Khởi động: chạy nền toàn bộ (tắt bằng {@code app.ai.index-on-startup=false}). Review đổi: chạy nền lại
- * chunk của địa điểm đó sau commit. Mọi lần chạy nối tiếp nhau (một luồng + khoá). Ollama lỗi thì để
+ * chunk của địa điểm đó sau commit; admin lưu/xoá địa điểm cũng vậy. Mọi lần chạy nối tiếp nhau (một luồng + khoá). Ollama lỗi thì để
  * `embedding = null`, lần chạy sau thử lại.
  */
 @Service
@@ -81,6 +82,12 @@ public class RagIndexer {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onReviewsChanged(ReviewsChangedEvent e) {
+        submit(() -> reindexPlace(e.placeId()));
+    }
+
+    /** Admin lưu/xoá địa điểm (D16): sau commit index lại chunk của địa điểm đó (không còn PUBLISHED → xoá chunk). */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onPlaceChanged(PlaceChangedEvent e) {
         submit(() -> reindexPlace(e.placeId()));
     }
 

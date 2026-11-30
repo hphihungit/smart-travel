@@ -4,6 +4,8 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 
@@ -30,6 +32,12 @@ public class StatsService {
     /** Bỏ số liệu đã cache (dữ liệu địa điểm vừa đổi: seed, form admin, test). */
     public void invalidate() {
         cache.invalidateAll();
+    }
+
+    /** Sau commit (không phải trong transaction): xoá sớm hơn thì một request đọc song song có thể cache lại số cũ. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onPlaceChanged(PlaceChangedEvent e) {
+        invalidate();
     }
 
     private PublicStats load() {

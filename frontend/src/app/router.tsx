@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, type LoaderFunctionArgs } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, type LoaderFunctionArgs } from 'react-router-dom'
 import { AppShellFallback } from '@/app/AppShellFallback'
 import { Layout } from '@/app/Layout'
 import { NotFoundPage } from '@/app/NotFoundPage'
@@ -13,7 +13,10 @@ import { SearchPage } from '@/features/places/pages/SearchPage'
 import { WeatherPage } from '@/features/weather/pages/WeatherPage'
 import { AiPlannerPage } from '@/features/planner/pages/AiPlannerPage'
 import { PlannerChoosePage } from '@/features/planner/pages/PlannerChoosePage'
-import { RequireAuth } from '@/features/auth/guards'
+import { RequireAuth, RequireRole } from '@/features/auth/guards'
+import { AdminLayout } from '@/features/admin/components/AdminLayout'
+import { AdminPlacesPage } from '@/features/admin/pages/AdminPlacesPage'
+import { AdminPlaceEditPage } from '@/features/admin/pages/AdminPlaceEditPage'
 import { ItineraryPage } from '@/features/itinerary/pages/ItineraryPage'
 import { SharedItineraryPage } from '@/features/itinerary/pages/SharedItineraryPage'
 import { TripsPage } from '@/features/itinerary/pages/TripsPage'
@@ -78,6 +81,22 @@ export const routes = [
             children: [
               { path: '/trips', element: <TripsPage /> },
               { path: '/itineraries/:id', element: <ItineraryPage /> },
+            ],
+          },
+          {
+            // D16: khu quản trị; USER thấy trang 403 (PRD US1.3). Tổng quan/Review/Người dùng: D17.
+            element: <RequireRole role="ADMIN" />,
+            children: [
+              {
+                path: '/admin',
+                element: <AdminLayout />,
+                children: [
+                  { index: true, element: <Navigate to="/admin/places" replace /> },
+                  { path: 'places', element: <AdminPlacesPage /> },
+                  { path: 'places/new', element: <AdminPlaceEditPage /> },
+                  { path: 'places/:id', element: <AdminPlaceEditPage /> },
+                ],
+              },
             ],
           },
           // Trang auth nằm trong Layout (có header/footer) theo Figma 10a/10b

@@ -101,6 +101,8 @@ public class SecurityConfig {
                     .hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/*/duplicate", "/api/v1/itineraries/*/share",
                     "/api/v1/public/itineraries/*/copy").hasAnyRole("USER", "ADMIN")
+                // D16: khu quản trị (mọi phương thức) chỉ cho ADMIN; USER → 403
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .anyRequest().denyAll());
         return http.build();
     }
