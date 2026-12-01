@@ -101,7 +101,7 @@ export function RegisterPage() {
               {agreed && <img src={checkboxCheck} alt="" className="h-3 w-3" />}
             </span>
             <span>
-              {t.termsPrefix}<b className="text-foreground">{t.terms}</b>{t.termsAnd}<b className="text-foreground">{t.privacy}</b>
+              {t.termsPrefix}<b id="terms" className="text-foreground">{t.terms}</b>{t.termsAnd}<b id="privacy" className="text-foreground">{t.privacy}</b>
             </span>
           </label>
           {termsError && (
