@@ -96,7 +96,7 @@ export function AiIntroSection() {
 export function PlannerPreviewSection() {
   const p = t.planner
   return (
-    <section className="container-page mt-24">
+    <section id="pricing" className="container-page mt-24 scroll-mt-24">
       {/* grid-cols-1 (= minmax(0,1fr)): không có nó cột tự rộng theo min-content của dòng truncate → tràn ngang ở mobile */}
       <div className="grid grid-cols-1 gap-10 overflow-hidden rounded-card bg-navy p-8 md:p-12 lg:grid-cols-[5fr_6fr]">
         <div>
@@ -186,7 +186,7 @@ export function PricingSection() {
           const featured = i === 1
           return (
             <div key={plan.name}
-              className={`relative flex flex-col rounded-card border bg-background p-7 ${featured ? 'border-primary shadow-float md:-translate-y-3' : 'shadow-btn'}`}>
+              className={`relative flex flex-col rounded-card border bg-background p-7 shadow-btn transition-[transform,box-shadow] duration-300 ease-out hover:z-10 hover:scale-[1.04] hover:shadow-float focus-within:z-10 focus-within:scale-[1.04] focus-within:shadow-float motion-reduce:transition-none ${featured ? 'border-primary shadow-float md:-translate-y-3' : ''}`}>
               {featured && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-sunset px-3 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-sunset-foreground">
                   {p.popular}

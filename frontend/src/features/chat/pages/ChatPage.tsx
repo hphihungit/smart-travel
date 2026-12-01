@@ -1,9 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import bot20 from '@/assets/figma/icons/bot-20.svg'
 import bot32 from '@/assets/figma/icons/bot-32.svg'
 import { useAuth } from '@/features/auth/AuthContext'
+import { getMyPlan } from '@/features/pricing/api'
 import {
   chatApi, chatKeys, useAiStatus, useChatQuota, useChatSessions, type ChatSessionSummary,
 } from '@/features/chat/api'
@@ -62,6 +63,7 @@ export function ChatPage() {
     if (user) setExpired(false)
   }
   const quota = useChatQuota(viewer)
+  const planQuery = useQuery({ queryKey: ['payment', 'plan'], queryFn: getMyPlan, enabled: ready && user !== null })
   const serverSessions = useChatSessions(ready && user !== null)
 
   const chat = useChat({
@@ -200,13 +202,21 @@ export function ChatPage() {
               <h2 className="truncate text-base leading-6 font-semibold">{activeTitle}</h2>
               <p className="flex flex-wrap items-center gap-1 text-xs leading-4">
                 <span className={`whitespace-nowrap ${online ? 'text-turquoise' : 'text-muted-foreground'}`}>● {online ? t.online : t.offline} ·</span>
+                {user && (
+                  <>
+                    <Link to="/pricing" className={`rounded-full px-2 py-0.5 text-[10px] leading-[13px] font-semibold whitespace-nowrap ${planQuery.data?.plan === 'FREE' || !planQuery.data ? 'bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary' : 'bg-primary/10 text-primary'}`}>
+                      {planQuery.isPending ? 'Đang tải gói…' : planQuery.data?.plan === 'PLUS' ? 'Gói Plus' : planQuery.data?.plan === 'PREMIUM' ? 'Gói Premium' : 'Gói Cơ bản · Nâng cấp'}
+                    </Link>
+                    {planQuery.data?.plan === 'PREMIUM' && <span title="Trợ lý có thể trả lời bằng tiếng Việt, tiếng Anh hoặc tiếng Hàn" className="rounded-full bg-sunset/10 px-2 py-0.5 text-[10px] leading-[13px] font-semibold whitespace-nowrap text-sunset">VI · EN · KR</span>}
+                  </>
+                )}
               </p>
             </div>
             {q && (
               // Màn hẹp chỉ hiện "x/N" để tiêu đề còn chỗ; trình đọc màn hình luôn đọc câu đầy đủ
               <span className={`shrink-0 rounded-full border px-3 py-1 text-xs leading-4 ${limited ? 'border-destructive/40 text-destructive' : 'text-muted-foreground'}`}>
-                <span aria-hidden className="sm:hidden">{Math.min(q.used, q.limit)}/{q.limit}</span>
-                <span className="sr-only sm:not-sr-only">{t.quota(Math.min(q.used, q.limit), q.limit)}</span>
+                <span aria-hidden className="sm:hidden">{q.limit >= 10_000 ? `${q.used}/∞` : `${Math.min(q.used, q.limit)}/${q.limit}`}</span>
+                <span className="sr-only sm:not-sr-only">{q.limit >= 10_000 ? `${q.used} câu đã dùng · Không giới hạn` : t.quota(Math.min(q.used, q.limit), q.limit)}</span>
               </span>
             )}
           </header>

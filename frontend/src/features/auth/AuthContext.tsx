@@ -17,14 +17,16 @@ interface AuthState {
   user: AuthUser | null
   ready: boolean
   login: (email: string, password: string) => Promise<void>
+  googleLogin: (credential: string) => Promise<void>
   register: (email: string, password: string, displayName: string) => Promise<void>
+  updateProfile: (displayName: string) => Promise<void>
   logout: () => Promise<void>
 }
 
 const Ctx = createContext<AuthState | null>(null)
 
 /** Tiền tố khoá query chứa dữ liệu riêng của người dùng (khớp `itineraryKeys`, `chatKeys`). */
-const PRIVATE_QUERY_KEYS = ['itineraries', 'chat']
+const PRIVATE_QUERY_KEYS = ['itineraries', 'chat', 'me']
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -73,8 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       ready,
       login: async (email, password) => apply(await authApi.login({ email, password })),
+      googleLogin: async (credential) => apply(await authApi.googleLogin(credential)),
       register: async (email, password, displayName) =>
         apply(await authApi.register({ email, password, displayName })),
+      updateProfile: async (displayName) => setUser(await authApi.updateProfile(displayName)),
       // Nếu BE lỗi thì giữ nguyên phiên và ném lỗi cho UI báo, vì cookie refresh vẫn còn hiệu lực.
       logout: () => {
         // Bấm đúp/gọi lại khi đang đăng xuất: dùng chung lời gọi đang bay, không gửi thêm /auth/logout

@@ -4,7 +4,7 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 import calendarPlus from '@/assets/figma/icons/calendar-plus.svg'
 import checkIcon from '@/assets/figma/icons/check-highlight.svg'
 import clockIcon from '@/assets/figma/icons/clock.svg'
-import heartIcon from '@/assets/figma/icons/heart.svg'
+import { FavoriteButton } from '@/features/places/components/FavoriteButton'
 import bulbIcon from '@/assets/figma/icons/lightbulb.svg'
 import pinIcon from '@/assets/figma/icons/map-pin-16.svg'
 import shareIcon from '@/assets/figma/icons/share.svg'
@@ -157,10 +157,7 @@ function Detail({ place }: { place: PlaceDetail }) {
         </div>
         <div className="flex gap-2">
           <ShareButton name={place.name} />
-          <button type="button" disabled title={vi.search.favoriteSoon} aria-label={vi.search.favoriteSoon}
-            className="grid h-10 w-10 place-items-center rounded-full border bg-white/95 shadow-icon disabled:cursor-not-allowed">
-            <img src={heartIcon} alt="" aria-hidden className="h-4 w-4" />
-          </button>
+          <FavoriteButton placeId={place.id} className="h-10 w-10 border" />
         </div>
       </div>
 

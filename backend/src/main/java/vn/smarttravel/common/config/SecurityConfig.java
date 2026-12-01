@@ -72,8 +72,13 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                 .requestMatchers(HttpMethod.HEAD, PUBLIC_GET).permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/google",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn", "/api/v1/payments/vnpay/return").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/momo/ipn").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/demo/complete").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/payments/*").hasAnyRole("USER", "ADMIN")
                 // Lập lộ trình không cần đăng nhập (docs/API.md 🔓); lưu lộ trình mới cần
                 .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/generate", "/api/v1/itineraries/recompute")
                     .permitAll()
@@ -86,6 +91,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/chat/sessions").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/chat/sessions").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/me").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/me/favorites").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/me/favorites/*").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/me/favorites/*").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/places/*/reviews", "/api/v1/reviews/*/report")
                     .hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/reviews/*").hasAnyRole("USER", "ADMIN")
@@ -101,8 +110,6 @@ public class SecurityConfig {
                     .hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/itineraries/*/duplicate", "/api/v1/itineraries/*/share",
                     "/api/v1/public/itineraries/*/copy").hasAnyRole("USER", "ADMIN")
-                // D16: khu quản trị (mọi phương thức) chỉ cho ADMIN; USER → 403
-                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .anyRequest().denyAll());
         return http.build();
     }

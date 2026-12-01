@@ -8,11 +8,18 @@
   - Backend: `./mvnw spring-boot:run -Dspring-boot.run.profiles=local,seed`
   - Frontend: `npm run dev` (Vite proxy `/api` → 8080)
   - Backend gọi Ollama tại `http://localhost:11434`
+- **Đăng nhập Google (tùy chọn)**:
+  - Trong Google Cloud Console, tạo OAuth Client ID loại **Web application** và thêm Authorized JavaScript origins `http://localhost:5173` (dev) và `http://localhost:8081` (Docker demo). Không cần Authorized redirect URI cho luồng này.
+  - Đặt Client ID trong `backend/src/main/resources/application-local.yml` dưới `app.auth.google.client-id`, hoặc biến môi trường backend `GOOGLE_CLIENT_ID`.
+  - Tạo `frontend/.env.local` với `VITE_GOOGLE_CLIENT_ID=<Client ID>` rồi khởi động lại Vite. Với `docker compose --profile full`, đặt `GOOGLE_CLIENT_ID` trong `.env` trước khi build.
+  - Ứng dụng xác minh Google ID token tại backend; **không cần Client Secret**. Không đưa Client Secret vào frontend. Email Google đã xác minh được dùng để đăng nhập tài khoản trùng email hoặc tự tạo tài khoản mới; tài khoản bị khóa vẫn bị từ chối.
 - **Chạy demo**: `docker compose --profile full up -d`. Backend trong container gọi `http://host.docker.internal:11434`. Nếu không kết nối được thì đặt `OLLAMA_HOST=0.0.0.0` và chặn cổng 11434 trên Windows Firewall cho mạng Public.
 - **Biến môi trường**: xem `.env.example`. File `.env` bị gitignore.
 - **Cấu hình auth (backend)**:
   - `JWT_SECRET` ≥ 32 byte là bắt buộc, thiếu thì app không khởi động. `ADMIN_EMAIL`/`ADMIN_PASSWORD` dùng để tạo admin lần đầu.
   - Chạy dev: `spring-boot:run` tự dùng profile `local` (file `backend/src/main/resources/application-local.yml`, gitignore, chứa secret và admin dev, `cookie-secure=false`). Tạo file này từ các biến trong `.env.example`.
+  - Đăng nhập Google: tạo OAuth Client ID loại Web application trong Google Cloud Console, thêm Authorized JavaScript origin `http://localhost:5173`, rồi đặt cùng Client ID ở `app.auth.google.client-id` trong `application-local.yml` và `VITE_GOOGLE_CLIENT_ID` trong `frontend/.env.local`. Không cần Client Secret trong ứng dụng; không đưa secret vào frontend.
+  - Google ID token được backend xác minh chữ ký, issuer, audience và email đã xác minh. Nếu email đã tồn tại, đăng nhập vào tài khoản đó; nếu chưa, tài khoản USER được tạo tự động. Tài khoản bị khóa không thể đăng nhập.
   - `CORS_ORIGINS` phải chứa origin của frontend; `/auth/refresh` và `/auth/logout` trả 403 nếu thiếu header `Origin` hoặc không nằm trong danh sách.
   - Chạy sau reverse proxy (nginx) thì **bắt buộc** đặt `FORWARD_HEADERS_STRATEGY=native`, nếu không mọi người dùng chung một IP (IP của proxy) và rate limit đăng nhập 5/phút/IP áp lên cả site. Không bật khi backend mở thẳng ra mạng.
   - Chạy qua HTTP (không TLS) phải đặt `COOKIE_SECURE=false`, nếu không trình duyệt không gửi cookie `rt`.

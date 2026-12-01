@@ -169,7 +169,5 @@ export async function api<T>(path: string, init?: RequestInit, opts?: ApiOptions
   }
   if (!res.ok) throw await toError(res)
   if (res.status === 204) return undefined as T
-  // 202 không body (POST /admin/ai/reindex): body rỗng thì không parse JSON
-  const text = await res.text()
-  return (text === '' ? undefined : JSON.parse(text)) as T
+  return (await res.json()) as T
 }

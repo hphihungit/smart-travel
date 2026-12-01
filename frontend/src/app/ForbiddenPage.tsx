@@ -8,6 +8,7 @@ import { btnOutline, btnPrimary } from '@/app/errorStyles'
 import { useAuth } from '@/features/auth/AuthContext'
 import { vi } from '@/shared/i18n/vi'
 
+
 /** Trang 403 theo Figma frame "13 · Trang 403". */
 export function ForbiddenPage() {
   const t = vi.forbidden

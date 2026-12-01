@@ -57,6 +57,7 @@ export function WeatherPage() {
         )}
 
         {fc && <ForecastStrip days={fc.days} unit={unit} />}
+        <ClimateSection unit={unit} />
       </div>
     </div>
   )
@@ -212,6 +213,68 @@ function ForecastStrip({ days, unit }: { days: DayForecast[]; unit: TempUnit }) 
           )
         })}
       </ol>
+    </section>
+  )
+}
+
+const CLIMATE_NORMALS = [
+  { month: 'T1', min: 19.7, max: 25.2, rain: 83 }, { month: 'T2', min: 20.4, max: 26.3, rain: 22 },
+  { month: 'T3', min: 22.1, max: 28.4, rain: 36 }, { month: 'T4', min: 24.0, max: 30.9, rain: 50 },
+  { month: 'T5', min: 25.4, max: 33.4, rain: 71 }, { month: 'T6', min: 26.3, max: 34.9, rain: 68 },
+  { month: 'T7', min: 26.0, max: 34.4, rain: 92 }, { month: 'T8', min: 25.8, max: 34.0, rain: 167 },
+  { month: 'T9', min: 24.8, max: 32.0, rain: 394 }, { month: 'T10', min: 23.7, max: 29.6, rain: 658 },
+  { month: 'T11', min: 22.5, max: 27.7, rain: 486 }, { month: 'T12', min: 20.5, max: 25.3, rain: 272 },
+]
+
+function ClimateSection({ unit }: { unit: TempUnit }) {
+  const line = CLIMATE_NORMALS.map((entry, i) => `${25 + i * 50},${130 - (entry.max - 25) * 7}`).join(' ')
+  return (
+    <section className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className={`${card} p-5 sm:p-6`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div><h2 className="text-xl font-bold">Khí hậu theo tháng</h2><p className="mt-1 text-xs text-muted-foreground">Nhiệt độ cao nhất và lượng mưa trung bình tại Đà Nẵng</p></div>
+          <span className="text-[11px] text-muted-foreground">Chuẩn khí hậu 1991–2020</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-[#f7fafb] px-2 pt-3 sm:px-4">
+          <div className="relative h-40" role="img" aria-label="Biểu đồ nhiệt độ và lượng mưa trung bình theo tháng tại Đà Nẵng">
+            <div className="absolute inset-0 grid grid-rows-4">
+              {[0, 1, 2, 3].map((line) => <div key={line} className="border-t border-dashed border-border/70" />)}
+            </div>
+            <div className="absolute inset-x-0 bottom-0 top-2 grid grid-cols-12 items-end gap-1 sm:gap-2">
+              {CLIMATE_NORMALS.map((entry) => <div key={entry.month} className="flex h-full items-end justify-center">
+                <span className="w-2/3 rounded-t bg-turquoise/75 sm:w-3/5" style={{ height: `${Math.max(6, entry.rain / 658 * 88)}%` }} />
+              </div>)}
+            </div>
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+              <polyline points={line} fill="none" stroke="var(--color-sunset)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+              {CLIMATE_NORMALS.map((entry, i) => <circle key={entry.month} cx={25 + i * 50} cy={130 - (entry.max - 25) * 7} r="3" fill="var(--color-sunset)" vectorEffect="non-scaling-stroke" />)}
+            </svg>
+          </div>
+          <div className="grid grid-cols-12 gap-1 pb-2 text-center text-[9px] text-muted-foreground sm:text-[10px]">
+            {CLIMATE_NORMALS.map((entry) => <span key={entry.month}>{entry.month}</span>)}
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-sunset" />Nhiệt độ cao nhất (°{unit})</span>
+          <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-sm bg-turquoise" />Lượng mưa (mm)</span>
+          <span className="ml-auto">{temp(Math.min(...CLIMATE_NORMALS.map((x) => x.max)), unit)}°–{temp(Math.max(...CLIMATE_NORMALS.map((x) => x.max)), unit)}°</span>
+        </div>
+      </div>
+
+      <aside className="flex flex-col justify-between overflow-hidden rounded-card bg-navy p-6 text-cloud shadow-card sm:p-7">
+        <div>
+          <p className="text-xs font-bold tracking-[.16em] text-turquoise">MÙA DU LỊCH GỢI Ý</p>
+          <h2 className="mt-3 text-3xl font-extrabold">Tháng 1 – 7</h2>
+          <p className="mt-3 text-sm leading-6 text-cloud/75">Thời tiết thường khô ráo hơn, lượng mưa thấp hơn giai đoạn cuối năm. Phù hợp để khám phá biển và các điểm ngoài trời.</p>
+        </div>
+        <div className="mt-6">
+          <div className="grid grid-cols-12 gap-1" aria-label="Mức lượng mưa tương đối theo tháng">
+            {CLIMATE_NORMALS.map((entry, i) => <span key={entry.month} title={`${entry.month}: ${entry.rain} mm`} className={`h-3 rounded-sm ${i < 7 ? 'bg-turquoise' : 'bg-cloud/20'}`} />)}
+          </div>
+          <div className="mt-2 flex justify-between text-[10px] text-cloud/60"><span>Tháng 1</span><span>Tháng 12</span></div>
+          <Link to="/planner/ai" className="mt-5 flex items-center justify-center rounded-full bg-sunset px-5 py-3 text-sm font-bold text-white shadow-btn transition hover:brightness-110">Lập lịch trình cho mùa đẹp</Link>
+        </div>
+      </aside>
     </section>
   )
 }

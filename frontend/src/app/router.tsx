@@ -5,6 +5,7 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
+import { AccountPage } from '@/features/auth/pages/AccountPage'
 import { HomePage } from '@/features/places/pages/HomePage'
 import { placeQuery } from '@/features/places/api'
 import { PlaceDetailPage } from '@/features/places/pages/PlaceDetailPage'
@@ -13,17 +14,18 @@ import { SearchPage } from '@/features/places/pages/SearchPage'
 import { WeatherPage } from '@/features/weather/pages/WeatherPage'
 import { AiPlannerPage } from '@/features/planner/pages/AiPlannerPage'
 import { PlannerChoosePage } from '@/features/planner/pages/PlannerChoosePage'
-import { RequireAuth, RequireRole } from '@/features/auth/guards'
-import { AdminLayout } from '@/features/admin/components/AdminLayout'
-import { AdminPlacesPage } from '@/features/admin/pages/AdminPlacesPage'
-import { AdminPlaceEditPage } from '@/features/admin/pages/AdminPlaceEditPage'
-import { AdminOverviewPage } from '@/features/admin/pages/AdminOverviewPage'
-import { AdminReviewsPage } from '@/features/admin/pages/AdminReviewsPage'
-import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage'
+import { ManualPlannerPage } from '@/features/planner/pages/ManualPlannerPage'
+import { RequireAuth } from '@/features/auth/guards'
 import { ItineraryPage } from '@/features/itinerary/pages/ItineraryPage'
 import { SharedItineraryPage } from '@/features/itinerary/pages/SharedItineraryPage'
 import { TripsPage } from '@/features/itinerary/pages/TripsPage'
 import { ChatPage } from '@/features/chat/pages/ChatPage'
+import { PricingPage } from '@/features/pricing/pages/PricingPage'
+import { MyPlanPage } from '@/features/pricing/pages/MyPlanPage'
+import { CheckoutPage } from '@/features/pricing/pages/CheckoutPage'
+import { PaymentStepPage } from '@/features/pricing/pages/PaymentStepPage'
+import { SelectedPlanPage } from '@/features/pricing/pages/SelectedPlanPage'
+import { PaymentResultPage } from '@/features/pricing/pages/PaymentResultPage'
 
 function Root() {
   return (
@@ -75,33 +77,23 @@ export const routes = [
             loader: placeLoader,
           },
           { path: '/weather', element: <WeatherPage /> },
+          { path: '/pricing', element: <PricingPage /> },
+          { path: '/checkout/:plan', element: <CheckoutPage /> },
+          { path: '/checkout/:plan/pay', element: <PaymentStepPage /> },
+          { path: '/payment/result', element: <PaymentResultPage /> },
+          { path: '/plans/:plan', element: <SelectedPlanPage /> },
           { path: '/chat', element: <ChatPage /> },
           { path: '/planner', element: <PlannerChoosePage /> },
+          { path: '/planner/manual', element: <ManualPlannerPage /> },
           { path: '/planner/ai', element: <AiPlannerPage /> },
           { path: '/share/:token', element: <SharedItineraryPage /> },
           {
             element: <RequireAuth />,
             children: [
+              { path: '/account', element: <AccountPage /> },
+              { path: '/account/plan', element: <MyPlanPage /> },
               { path: '/trips', element: <TripsPage /> },
               { path: '/itineraries/:id', element: <ItineraryPage /> },
-            ],
-          },
-          {
-            // Khu quản trị (D16 địa điểm, D17 tổng quan/review/người dùng); USER thấy trang 403 (PRD US1.3).
-            element: <RequireRole role="ADMIN" />,
-            children: [
-              {
-                path: '/admin',
-                element: <AdminLayout />,
-                children: [
-                  { index: true, element: <AdminOverviewPage /> },
-                  { path: 'places', element: <AdminPlacesPage /> },
-                  { path: 'places/new', element: <AdminPlaceEditPage /> },
-                  { path: 'places/:id', element: <AdminPlaceEditPage /> },
-                  { path: 'reviews', element: <AdminReviewsPage /> },
-                  { path: 'users', element: <AdminUsersPage /> },
-                ],
-              },
             ],
           },
           // Trang auth nằm trong Layout (có header/footer) theo Figma 10a/10b

@@ -11,6 +11,7 @@ import vn.smarttravel.auth.repo.UserRepository.UserRow;
 import vn.smarttravel.common.error.ApiException;
 
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -53,6 +54,21 @@ public class AuthService {
         return session(u);
     }
 
+    @Transactional
+    public Session loginWithGoogle(String email, String displayName) {
+        String normalizedEmail = normalize(email);
+        UserRow user = users.findByEmail(normalizedEmail).orElse(null);
+        if (user == null) {
+            user = users.insertIfAbsent(normalizedEmail, encoder.encode(UUID.randomUUID().toString()),
+                    normalizeDisplayName(displayName, normalizedEmail), "USER")
+                .orElseGet(() -> users.findByEmail(normalizedEmail).orElseThrow());
+        }
+        if (user.locked()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_LOCKED", "Tài khoản đã bị khóa");
+        }
+        return session(user);
+    }
+
     // Thu hồi token cũ và cấp token mới nằm chung một transaction: lỗi giữa chừng thì không mất phiên.
     // noRollbackFor: việc thu hồi hàng loạt khi phát hiện dùng lại token vẫn phải được lưu dù ném 401.
     @Transactional(noRollbackFor = ApiException.class)
@@ -79,6 +95,12 @@ public class AuthService {
         return users.findById(userId).map(AuthService::toDto).orElseThrow(AuthService::unauthorized);
     }
 
+    @Transactional
+    public UserDto updateDisplayName(long userId, String displayName) {
+        String clean = displayName == null ? "" : displayName.trim();
+        return users.updateDisplayName(userId, clean).map(AuthService::toDto).orElseThrow(AuthService::unauthorized);
+    }
+
     private Session session(UserRow u) {
         return new Session(tokens.issueAccessToken(u), tokens.issueRefreshToken(u.id()), toDto(u));
     }
@@ -93,5 +115,13 @@ public class AuthService {
 
     private static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String normalizeDisplayName(String displayName, String email) {
+        String value = displayName == null || displayName.isBlank()
+            ? email.substring(0, email.indexOf('@'))
+            : displayName.trim();
+        int length = value.codePointCount(0, value.length());
+        return length <= 50 ? value : value.substring(0, value.offsetByCodePoints(0, 50));
     }
 }

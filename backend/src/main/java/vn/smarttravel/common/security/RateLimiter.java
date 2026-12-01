@@ -23,6 +23,8 @@ public class RateLimiter {
         REGISTER(3, Duration.ofDays(1)),
         /** Số review mới mỗi user mỗi ngày (sửa/xoá không tính). */
         REVIEW(10, Duration.ofDays(1)),
+        /** New payment attempts per authenticated account per hour. */
+        PAYMENT(5, Duration.ofHours(1)),
         /** Lần tạo lộ trình (generate, sau này cả copilot) mỗi IP mỗi giờ. */
         GENERATE(30, Duration.ofHours(1)),
         /** Tin chat (kể cả "tạo lại") của khách, theo IP. */
@@ -53,7 +55,12 @@ public class RateLimiter {
 
     /** Tiêu một lượt; ném RATE_LIMITED (429) nếu hết. */
     public void consume(Rule rule, String key) {
-        if (!bucket(rule, key).tryConsume(1)) {
+        consume(rule, key, rule.capacity);
+    }
+
+    /** Capacity riêng theo quyền đã mua (dùng với bộ đếm user theo tài khoản). */
+    public void consume(Rule rule, String key, int capacity) {
+        if (!bucket(rule, key, capacity).tryConsume(1)) {
             throw rateLimited();
         }
     }
@@ -75,20 +82,31 @@ public class RateLimiter {
 
     /** Xem lượt đã dùng mà không tiêu và không tạo bucket mới (khoá chưa từng dùng = 0 lượt). */
     public Usage usage(Rule rule, String key) {
-        Bucket b = caches.get(rule).getIfPresent(key);
-        if (b == null) return new Usage(0, rule.capacity, Duration.ZERO);
+        return usage(rule, key, rule.capacity);
+    }
+
+    public Usage usage(Rule rule, String key, int capacity) {
+        Bucket b = caches.get(rule).getIfPresent(cacheKey(key, capacity));
+        if (b == null) return new Usage(0, capacity, Duration.ZERO);
         long available = Math.max(0, b.getAvailableTokens());
-        int used = (int) Math.min(rule.capacity, rule.capacity - available);
+        int used = (int) Math.min(capacity, capacity - available);
         // refillIntervally nạp đủ cả `capacity` một lần ở cuối kỳ: thời gian chờ để có đủ capacity = lúc đặt lại
-        long nanos = used == 0 ? 0 : b.estimateAbilityToConsume(rule.capacity).getNanosToWaitForRefill();
-        return new Usage(used, rule.capacity, Duration.ofNanos(Math.max(0, nanos)));
+        long nanos = used == 0 ? 0 : b.estimateAbilityToConsume(capacity).getNanosToWaitForRefill();
+        return new Usage(used, capacity, Duration.ofNanos(Math.max(0, nanos)));
     }
 
     private Bucket bucket(Rule rule, String key) {
-        return caches.get(rule).get(key, k -> Bucket.builder()
-            .addLimit(Bandwidth.builder().capacity(rule.capacity).refillIntervally(rule.capacity, rule.period).build())
+        return bucket(rule, key, rule.capacity);
+    }
+
+    private Bucket bucket(Rule rule, String key, int capacity) {
+        int safeCapacity = Math.max(rule.capacity, capacity);
+        return caches.get(rule).get(cacheKey(key, safeCapacity), k -> Bucket.builder()
+            .addLimit(Bandwidth.builder().capacity(safeCapacity).refillIntervally(safeCapacity, rule.period).build())
             .build());
     }
+
+    private static String cacheKey(String key, int capacity) { return key + "|limit=" + capacity; }
 
     private static ApiException rateLimited() {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Thao tác quá nhiều lần, vui lòng thử lại sau");

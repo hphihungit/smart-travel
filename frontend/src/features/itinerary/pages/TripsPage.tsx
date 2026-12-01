@@ -1,6 +1,9 @@
 import { useId, useRef, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useItineraries } from '@/features/itinerary/api'
+import { useAuth } from '@/features/auth/AuthContext'
+import { PlaceCardView } from '@/features/places/components/PlaceCardView'
+import { useFavoritePlaces } from '@/features/places/favorites'
 import { dateRangeFrom } from '@/features/itinerary/itinerary'
 import type { ItinerarySummary } from '@/shared/api/types'
 import { formatVnd } from '@/shared/format'
@@ -17,6 +20,8 @@ export function TripsPage() {
   const raw = params.get('tab')
   const tab: Tab = (TABS as readonly string[]).includes(raw ?? '') ? (raw as Tab) : 'saved'
   const list = useItineraries()
+  const favorites = useFavoritePlaces()
+  const { user } = useAuth()
   const base = useId()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -72,8 +77,18 @@ export function TripsPage() {
               {list.data.map((it) => <TripCard key={it.id} trip={it} />)}
             </ul>
           )
+        ) : tab === 'wishlist' ? (
+          <Empty title={t.emptyWishlist} body={t.comingSoon} to="/search" cta={t.explore} />
+        ) : !user ? (
+          <Empty title={t.emptyFavorites} body="Đăng nhập để lưu và xem lại những địa điểm bạn yêu thích." to="/login" cta="Đăng nhập" />
+        ) : favorites.isPending ? (
+          <div aria-busy="true" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-72 animate-pulse rounded-card bg-muted" />)}</div>
+        ) : favorites.isError ? (
+          <div role="alert" className="rounded-card border p-8 text-center"><p>{t.loadFailed}</p><button type="button" onClick={() => void favorites.refetch()} className={`${btn} mt-4 border hover:bg-muted`}>{t.retry}</button></div>
+        ) : favorites.data.length === 0 ? (
+          <Empty title={t.emptyFavorites} body="Nhấn biểu tượng trái tim ở địa điểm bất kỳ để lưu lại tại đây." to="/search" cta={t.explore} />
         ) : (
-          <Empty title={tab === 'wishlist' ? t.emptyWishlist : t.emptyFavorites} body={t.comingSoon} to="/search" cta={t.explore} />
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{favorites.data.map((place) => <li key={place.id}><PlaceCardView place={place} /></li>)}</ul>
         )}
       </div>
     </div>

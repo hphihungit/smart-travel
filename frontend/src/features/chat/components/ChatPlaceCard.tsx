@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import calendarPlus from '@/assets/figma/icons/calendar-plus-14.svg'
-import heartIcon from '@/assets/figma/icons/heart-14.svg'
+import { FavoriteButton } from '@/features/places/components/FavoriteButton'
 import { PlaceImage } from '@/features/places/components/PlaceImage'
 import type { PlaceCard } from '@/shared/api/types'
 import { vi } from '@/shared/i18n/vi'
@@ -13,10 +13,7 @@ export function ChatPlaceCard({ place }: { place: PlaceCard }) {
     <article className="relative flex w-56 shrink-0 flex-col overflow-hidden rounded-3xl border bg-background shadow-soft">
       <div className="relative h-28">
         <PlaceImage src={place.imageUrl} name={place.name} category={place.category} className="h-full w-full object-cover" />
-        <button type="button" disabled title={t.favoriteSoon} aria-label={t.favoriteSoon}
-          className="absolute top-2 right-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-white/95 shadow-icon disabled:cursor-not-allowed">
-          <img src={heartIcon} alt="" aria-hidden className="h-3.5 w-3.5" />
-        </button>
+        <FavoriteButton placeId={place.id} className="absolute top-2 right-2 z-10" />
       </div>
       <div className="flex flex-1 flex-col p-3">
         <h4 className="flex-1 text-sm leading-[19px] font-semibold">

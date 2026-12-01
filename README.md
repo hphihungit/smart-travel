@@ -3,11 +3,9 @@
 Website du lịch thông minh cho TP Đà Nẵng: xem địa điểm, giá, đánh giá; lập lộ trình tối ưu; chatbot RAG chạy model local.
 
 - Kế hoạch: [docs/plans/2026-11-09-smart-travel-danang.md](docs/plans/2026-11-09-smart-travel-danang.md)
-- Tài liệu: [PRD](docs/PRD.md) · [PARAMS](docs/PARAMS.md) · [API](docs/API.md) · [TECH](docs/TECH.md) · [BACKLOG](docs/BACKLOG.md) · [SETUP](docs/SETUP.md)
+- Tài liệu: [PRD](docs/PRD.md) · [PARAMS](docs/PARAMS.md) · [API](docs/API.md) · [TECH](docs/TECH.md) · [BACKLOG](docs/BACKLOG.md) · [SETUP](docs/SETUP.md) · [Thanh toán](docs/PAYMENTS.md)
 
 ## Chạy nhanh (dev)
-
-**Người mới clone repo: làm theo [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md)** (cài phần mềm, tạo file cấu hình, chạy DB/backend/frontend, lỗi thường gặp).
 
 Tạo file môi trường từ `.env.example` (đặt tên `.env`, không commit), sau đó:
 

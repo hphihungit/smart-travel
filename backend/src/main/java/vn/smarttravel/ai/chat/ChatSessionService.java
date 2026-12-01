@@ -17,6 +17,7 @@ import vn.smarttravel.ai.chat.ChatSessionDtos.Quota;
 import vn.smarttravel.ai.chat.ChatSessionDtos.SessionSummary;
 import vn.smarttravel.common.error.ApiException;
 import vn.smarttravel.common.security.RateLimiter;
+import vn.smarttravel.payment.PaymentService;
 import vn.smarttravel.common.security.RateLimiter.Rule;
 import vn.smarttravel.place.dto.PlaceDtos.PlaceCard;
 import vn.smarttravel.place.repo.PlaceRepository;
@@ -54,14 +55,16 @@ public class ChatSessionService {
     private final RateLimiter limiter;
     private final JsonMapper json;
     private final Clock clock;
+    private final PaymentService payments;
 
     public ChatSessionService(ChatRepository repo, PlaceRepository places, RateLimiter limiter, JsonMapper json,
-                              Clock clock) {
+                              Clock clock, PaymentService payments) {
         this.repo = repo;
         this.places = places;
         this.limiter = limiter;
         this.json = json;
         this.clock = clock;
+        this.payments = payments;
     }
 
     public List<SessionSummary> list(long userId) {
@@ -128,7 +131,7 @@ public class ChatSessionService {
     public Quota quota(Long userId, String remoteAddr) {
         if (userId != null) {
             ChatRepository.ChatUsage usage = repo.chatUsage(userId);
-            return new Quota(usage.used(), 20, usage.resetAt());
+            return new Quota(usage.used(), payments.chatLimit(userId), usage.resetAt());
         }
         RateLimiter.Usage u = limiter.usage(Rule.CHAT_GUEST, remoteAddr);
         OffsetDateTime now = OffsetDateTime.now(clock);
