@@ -70,7 +70,7 @@ public class ChatController {
             return emitter;
         }
         if (userId != null) {
-            repo.consumeChatQuestion(userId, 20);
+            limiter.consume(Rule.CHAT_USER, String.valueOf(userId));
         } else {
             limiter.consume(Rule.CHAT_GUEST, http.getRemoteAddr());
         }
