@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import calendarIcon from '@/assets/figma/icons/calendar.svg'
 import heartIcon from '@/assets/figma/icons/heart.svg'
 import sparklesWhite from '@/assets/figma/icons/sparkles-white.svg'
@@ -156,6 +156,9 @@ export function AiPlannerPage() {
   const stepTitle = [t.step1.title, t.step2.title, t.step3.title, t.step4.title][step - 1]
   return (
     <div className="container-page pt-12 pb-20 sm:pt-16">
+      <Link to="/planner" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-primary">
+        <span aria-hidden>‹</span> Quay lại chọn cách lập lịch
+      </Link>
       <header className="mx-auto max-w-4xl text-center">
         <p className="eyebrow">{t.eyebrow}</p>
         <h1 className="mt-3 text-3xl font-bold sm:text-[2.5rem] sm:leading-tight">{t.title}</h1>

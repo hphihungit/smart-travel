@@ -26,6 +26,7 @@ services:
       # Không dùng CORS_ORIGINS của .env (đó là origin Vite dev 5173); FE trong compose chạy ở 8081.
       CORS_ORIGINS: ${FULL_CORS_ORIGINS:-http://localhost:8081}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (>= 32 bytes)}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -38,7 +39,10 @@ services:
 
   frontend:
     profiles: [ "full" ]
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       - backend
     ports:

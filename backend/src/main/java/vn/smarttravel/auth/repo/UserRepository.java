@@ -28,6 +28,11 @@ public class UserRepository {
             .param("id", id).query(UserRow.class).optional();
     }
 
+    public Optional<UserRow> updateDisplayName(long id, String displayName) {
+        return jdbc.sql("UPDATE app_user SET display_name = :name WHERE id = :id RETURNING " + COLS)
+            .param("id", id).param("name", displayName).query(UserRow.class).optional();
+    }
+
     /** Ném DuplicateKeyException nếu email đã tồn tại. */
     public UserRow insert(String email, String passwordHash, String displayName, String role) {
         return jdbc.sql("""
@@ -35,5 +40,15 @@ public class UserRepository {
                 VALUES (:email, :hash, :name, :role) RETURNING\s""" + COLS)
             .param("email", email).param("hash", passwordHash).param("name", displayName).param("role", role)
             .query(UserRow.class).single();
+    }
+
+    /** Insert only if the email is new; used when several Google sign-ins race to create the same account. */
+    public Optional<UserRow> insertIfAbsent(String email, String passwordHash, String displayName, String role) {
+        return jdbc.sql("""
+                INSERT INTO app_user (email, password_hash, display_name, role)
+                VALUES (:email, :hash, :name, :role)
+                ON CONFLICT (email) DO NOTHING RETURNING\s""" + COLS)
+            .param("email", email).param("hash", passwordHash).param("name", displayName).param("role", role)
+            .query(UserRow.class).optional();
     }
 }

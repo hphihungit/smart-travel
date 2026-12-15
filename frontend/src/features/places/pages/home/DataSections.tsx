@@ -13,11 +13,12 @@ import hoian from '@/assets/hoian.jpg'
 import sontra from '@/assets/sontra.jpg'
 import { usePlaces } from '@/features/places/api'
 import { PlaceCardView } from '@/features/places/components/PlaceCardView'
-import { PlaceImage } from '@/features/places/components/PlaceImage'
 import { PlaceTile } from '@/features/places/components/PlaceTile'
 import { NO_PRICE, formatPriceFrom } from '@/shared/format'
 import type { PlaceCard } from '@/shared/api/types'
 import { vi } from '@/shared/i18n/vi'
+import { PlaceImage } from '@/features/places/components/PlaceImage'
+
 
 const t = vi.home
 

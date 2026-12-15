@@ -178,7 +178,7 @@ export const vi = {
         },
         {
           q: 'Trợ lý AI có miễn phí không?',
-          a: 'Có. Khách dùng được 20 câu hỏi mỗi giờ, tài khoản đã đăng nhập dùng được 60 câu hỏi mỗi giờ.',
+          a: 'Gói Cơ bản có 20 câu hỏi mỗi giờ. Gói Plus và Premium có lượt hỏi AI không giới hạn.',
         },
         {
           q: 'AI có tự bịa giá không?',
@@ -846,7 +846,7 @@ export const vi = {
     loginPoints: ['Tiếp tục lịch trình đang làm dở', 'Xem lại lịch sử trò chuyện với AI'],
     registerHeroLine1: 'Lưu mọi chuyến đi,',
     registerHeroLine2: 'đồng bộ trên mọi thiết bị',
-    registerPoints: ['Lưu lịch trình và điểm yêu thích', '60 câu hỏi AI mỗi giờ khi đăng nhập', 'Nhận gợi ý theo thời tiết'],
+    registerPoints: ['Lưu lịch trình và điểm yêu thích', '20 câu hỏi AI mỗi giờ với gói Cơ bản', 'Nhận gợi ý theo thời tiết'],
     loginTitle: 'Đăng nhập',
     registerTitle: 'Tạo tài khoản',
     noAccount: 'Chưa có tài khoản?',
@@ -854,6 +854,7 @@ export const vi = {
     haveAccount: 'Đã có tài khoản?',
     google: 'Tiếp tục với Google',
     comingSoon: 'Sắp ra mắt',
+    googleLoadFailed: 'Không tải được đăng nhập Google. Vui lòng kiểm tra kết nối mạng.',
     orEmail: 'hoặc dùng email',
     email: 'Email',
     password: 'Mật khẩu',
@@ -875,6 +876,8 @@ export const vi = {
     unknownError: 'Có lỗi xảy ra. Vui lòng thử lại.',
     errors: {
       INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
+      INVALID_GOOGLE_CREDENTIAL: 'Không xác minh được tài khoản Google. Vui lòng thử lại.',
+      GOOGLE_LOGIN_NOT_CONFIGURED: 'Đăng nhập Google chưa được cấu hình.',
       EMAIL_TAKEN: 'Email này đã được đăng ký.',
       ACCOUNT_LOCKED: 'Tài khoản đang bị khóa tạm thời. Vui lòng thử lại sau.',
       RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',

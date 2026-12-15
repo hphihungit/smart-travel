@@ -127,6 +127,7 @@ export const chatApi = {
   rename: (id: string, title: string) =>
     api<void>(`/chat/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ title }) }),
   remove: (id: string) => api<void>(`/chat/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  clearAll: () => api<void>('/chat/sessions', { method: 'DELETE' }),
 }
 
 // ---------------------------------------------------------------- stream

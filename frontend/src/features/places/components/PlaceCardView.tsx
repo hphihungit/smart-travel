@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import heartIcon from '@/assets/figma/icons/heart.svg'
+import { FavoriteButton } from '@/features/places/components/FavoriteButton'
 import pinIcon from '@/assets/figma/icons/map-pin-small.svg'
 import starIcon from '@/assets/figma/icons/star-small.svg'
 import { PlaceImage } from '@/features/places/components/PlaceImage'
@@ -22,11 +22,7 @@ export function PlaceCardView({ place, tagNames }: { place: PlaceCard; tagNames?
         <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs leading-4 font-medium text-primary">
           {vi.categories[place.category]}
         </span>
-        {/* Yêu thích cần đăng nhập + bảng yêu thích (D18): nút hiển thị theo Figma nhưng chưa bấm được */}
-        <button type="button" disabled title={t.favoriteSoon} aria-label={t.favoriteSoon}
-          className="absolute top-3 right-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/95 shadow-icon disabled:cursor-not-allowed">
-          <img src={heartIcon} alt="" aria-hidden className="h-4 w-4" />
-        </button>
+        <FavoriteButton placeId={place.id} className="absolute top-3 right-3 z-10" />
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2 text-xs leading-4">

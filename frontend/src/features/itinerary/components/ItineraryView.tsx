@@ -341,7 +341,7 @@ function DayPanel({ plan, day, dayPos, editor, drag }: {
         {points.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">{t.mapEmpty}</p>
         ) : (
-          <div className="mt-3 h-72 overflow-hidden rounded-card border sm:h-80">
+          <div className="mt-3 h-72 overflow-hidden rounded-card border sm:h-96">
             <Suspense fallback={<div className="size-full animate-pulse bg-muted motion-reduce:animate-none" />}>
               <RouteMap points={points} label={t.mapLabel(day.dayIndex)} hotelLabel={t.mapHotel} />
             </Suspense>

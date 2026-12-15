@@ -9,6 +9,7 @@ import searchIcon from '@/assets/figma/icons/search.svg'
 import { btnOutline, btnPrimary } from '@/app/errorStyles'
 import { vi } from '@/shared/i18n/vi'
 
+
 const shortcuts = [
   { to: '/chat', label: vi.nav.chat },
   { to: '/planner', label: vi.nav.planner },

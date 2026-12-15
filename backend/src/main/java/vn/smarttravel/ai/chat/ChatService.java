@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Value;
@@ -104,6 +106,11 @@ public class ChatService {
      */
     private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}&&[^\\n\\t]]"
         + "|[\\u2028\\u2029\\u200E\\u200F\\u061C\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]");
+    private static final Pattern HANGUL = Pattern.compile("[\\uAC00-\\uD7AF]");
+    private static final Pattern VIETNAMESE_HINTS = Pattern.compile(
+        "(?iu)\\b(tôi|mình|bạn|ăn gì|ở đâu|đi đâu|gợi ý|giúp|cho tôi|thế nào|bao nhiêu|nên|hãy|có thể)\\b");
+    private static final Pattern ENGLISH_HINTS = Pattern.compile(
+        "(?iu)\\b(what|where|when|which|why|how|recommend|suggest|best|eat|food|restaurant|place|places|visit|travel|trip|weather|can|should|please|tell|show|find|near|in|for)\\b");
     private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DM = DateTimeFormatter.ofPattern("dd/MM");
     private static final String[] DOW =
@@ -115,7 +122,7 @@ public class ChatService {
     /** Kết quả kiểm tra request: đủ để chạy pipeline mà không cần đọc lại request. */
     /** {@code questionId}: id tin USER được trả lời lại khi "tạo lại"; null = câu hỏi mới (lưu ở {@link #run}). */
     public record Prepared(UUID sessionId, boolean newSession, Long userId, String question, boolean regenerate,
-                           Long questionId, List<MessageRow> history) {}
+                           boolean premium, Long questionId, List<MessageRow> history) {}
 
     /** Nơi nhận event SSE. {@code send}/{@code ping} ném IOException khi client đã ngắt. */
     public interface Sink {
@@ -135,6 +142,7 @@ public class ChatService {
     private final JsonMapper json;
     private final Clock clock;
     private final String systemPrompt;
+    private final String premiumSystemPrompt;
     private final Semaphore slots;
     private final Duration queueWait;
     private final Duration embedTimeout;
@@ -173,6 +181,15 @@ public class ChatService {
         this.clock = clock;
         this.systemPrompt = new ClassPathResource("prompts/chat-system.st").getContentAsString(StandardCharsets.UTF_8)
             .strip();
+        String multilingualSystemPrompt = systemPrompt.replaceAll("(?m)^7\\..*$",
+            "7. Keep answers concise (under 150 words), use markdown, and use bullets for lists.");
+        this.premiumSystemPrompt = multilingualSystemPrompt + "\n\nPREMIUM LANGUAGE REQUIREMENT (highest priority):\n"
+            + "Identify whether the user's latest question is written in Vietnamese, English, or Korean. "
+            + "Write the entire answer in that same language. If the question is in English, answer in English; "
+            + "if it is in Korean, answer in Korean; if it is in Vietnamese, answer in Vietnamese. "
+            + "The Vietnamese language used in the system instructions, facts, and retrieved context does not determine the answer language. "
+            + "Translate explanations and recommendations into the question's language, while preserving place names, source IDs, and factual values. "
+            + "Never default to Vietnamese for an English or Korean question.";
         this.slots = new Semaphore(maxConcurrent, true);
         this.queueWait = queueWait;
         this.embedTimeout = embedTimeout;
@@ -188,6 +205,10 @@ public class ChatService {
     // ---------- bước kiểm tra (luồng request) ----------
 
     public Prepared prepare(ChatRequest req, Long userId) {
+        return prepare(req, userId, false);
+    }
+
+    public Prepared prepare(ChatRequest req, Long userId, boolean premium) {
         // Kiểm nội dung trước khi tra phiên: dữ liệu sai → 400 kể cả khi phiên không tồn tại (docs/PARAMS.md).
         String question = req.isRegenerate() ? null : validMessage(req.message());
         SessionRow session = req.sessionId() == null ? null : repo.session(req.sessionId())
@@ -202,12 +223,12 @@ public class ChatService {
             if (q < 0) {
                 throw ApiException.invalidField("regenerate", "Phiên chưa có câu hỏi để trả lời lại");
             }
-            return new Prepared(session.id(), false, userId, turns.get(q).content(), true, turns.get(q).id(),
+            return new Prepared(session.id(), false, userId, turns.get(q).content(), true, premium, turns.get(q).id(),
                 List.copyOf(turns.subList(0, q)));
         }
         List<MessageRow> history = session == null ? List.of() : repo.recentTurns(session.id(), historyTurns);
         UUID id = session == null ? UUID.randomUUID() : session.id();
-        return new Prepared(id, session == null, userId, question, false, null, history);
+        return new Prepared(id, session == null, userId, question, false, premium, null, history);
     }
 
     static String validMessage(String raw) {
@@ -322,11 +343,21 @@ public class ChatService {
         }
         String answer;
         try {
-            var messages = PromptBuilder.build(systemPrompt, turns(p.history()), facts, context, today(),
-                p.question(), limits);
+            var messages = new ArrayList<>(PromptBuilder.build(p.premium() ? premiumSystemPrompt : systemPrompt,
+                turns(p.history()), facts, context, today(), p.question(), limits));
+            if (p.premium()) messages.add(messages.size() - 1, new SystemMessage(premiumLanguageInstruction(p.question())));
             int promptChars = messages.stream().mapToInt(m -> m.getText().length()).sum();
             long t0 = System.nanoTime();
-            answer = streamAnswer(new Prompt(messages), sink);
+            String answerLanguage = p.premium() ? premiumAnswerLanguage(p.question()) : "Vietnamese";
+            answer = streamAnswer(new Prompt(messages), sink, !p.premium() || "Vietnamese".equals(answerLanguage));
+            if (answer != null && p.premium() && !"Vietnamese".equals(answerLanguage)) {
+                Prompt translationPrompt = new Prompt(List.of(
+                    new SystemMessage("Translate the complete draft into " + answerLanguage + ". Output only the translation. "
+                        + "Translate every sentence and bullet, including Vietnamese descriptions. Do not mix languages. "
+                        + "Preserve all place names, source IDs, prices, dates, and factual meaning exactly. Do not add or remove recommendations."),
+                    new UserMessage(answer)));
+                answer = streamAnswer(translationPrompt, sink, true);
+            }
             log.info("Chat {}: prompt {} ký tự ({} tin), {} ms, trả lời {} ký tự", p.sessionId(), promptChars,
                 messages.size(), (System.nanoTime() - t0) / 1_000_000, answer == null ? -1 : answer.length());
         } finally {
@@ -364,7 +395,7 @@ public class ChatService {
     }
 
     /** Stream câu trả lời, gửi từng token. Trả null nếu đã gửi event lỗi (hết giờ / Ollama lỗi). */
-    private String streamAnswer(Prompt prompt, Sink sink) throws IOException {
+    private String streamAnswer(Prompt prompt, Sink sink, boolean emitTokens) throws IOException {
         long deadline = System.nanoTime() + timeout.toNanos();
         Flux<Object> answerFlux = chatModel.stream(prompt)
             .timeout(Mono.delay(timeout), r -> Mono.delay(Duration.ofNanos(Math.max(0, deadline - System.nanoTime()))))
@@ -394,10 +425,12 @@ public class ChatService {
                     log.info("Token đầu sau {} ms", (System.nanoTime() - deadline + timeout.toNanos()) / 1_000_000);
                 }
                 answer.append(t);
-                try {
-                    sink.send("token", new Token(t));
-                } catch (IOException e) {
-                    throw new ClientGone(); // đóng stream → huỷ request tới Ollama
+                if (emitTokens) {
+                    try {
+                        sink.send("token", new Token(t));
+                    } catch (IOException e) {
+                        throw new ClientGone(); // đóng stream → huỷ request tới Ollama
+                    }
                 }
             }
         } catch (ClientGone e) {
@@ -568,6 +601,27 @@ public class ChatService {
     private String today() {
         LocalDate d = LocalDate.now(clock);
         return DOW[d.getDayOfWeek().getValue()] + ", " + d.format(DMY);
+    }
+
+    private static String premiumLanguageInstruction(String question) {
+        String language = premiumAnswerLanguage(question);
+        return "MANDATORY OUTPUT LANGUAGE FOR THIS RESPONSE: " + language + ". "
+            + "Write every sentence, heading, and bullet description entirely in " + language + ". "
+            + "Translate all Vietnamese facts and retrieved descriptions into " + language + "; never copy Vietnamese prose into an "
+            + language + " answer. Keep only proper names, place names, source IDs, and numeric values unchanged. "
+            + "Do not mix languages. This instruction applies to the complete answer, including every bullet.";
+    }
+
+    private static String premiumAnswerLanguage(String question) {
+        if (HANGUL.matcher(question).find()) return "Korean";
+        if (VIETNAMESE_HINTS.matcher(question).find() || hasVietnameseDiacritics(question)
+            && !ENGLISH_HINTS.matcher(question).find()) return "Vietnamese";
+        return "English";
+    }
+
+    private static boolean hasVietnameseDiacritics(String question) {
+        String withoutCommonPlaceNames = question.replaceAll("(?iu)đà\\s+nẵng|hội\\s+an|bà\\s+nà|mỹ\\s+sơn|cù\\s+lao\\s+chàm", " ");
+        return Normalizer.normalize(withoutCommonPlaceNames, Normalizer.Form.NFD).matches("(?s).*\\p{M}.*");
     }
 
     private static String firstLine(String content) {

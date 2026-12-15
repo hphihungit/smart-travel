@@ -106,6 +106,8 @@
     "description": "Nơi lưu giữ bộ sưu tập điêu khắc đá và đất nung của người Chăm lớn nhất thế giới, hợp để tìm hiểu trước khi đi Mỹ Sơn.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "/images/places/ngu-hanh-son.jpg",
+    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Xem hiện vật điêu khắc Chăm Pa", "Tìm hiểu văn hoá Chăm qua các phòng trưng bày"],
     "tips": ["Hợp cho ngày mưa vì tham quan trong nhà", "Có thể thuê thuyết minh để hiểu rõ hiện vật"],
     "prices": [
@@ -125,7 +127,7 @@
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
     "imageUrl": "/images/places/cho-han.jpg",
-    "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "imageCredit": "Ảnh do người dùng cung cấp",
     "highlights": ["Mua đặc sản khô làm quà", "Ăn vặt ở khu ẩm thực", "May đồ lấy nhanh ở tầng trên"],
     "tips": ["Nên hỏi giá trước khi mua", "Hợp cho ngày mưa vì phần lớn chợ có mái che"],
     "prices": [],
@@ -162,6 +164,8 @@
     "description": "Quán bánh xèo và nem lụi nổi tiếng trong hẻm, ăn kèm rau sống và nước chấm đậu phộng đặc trưng miền Trung.",
     "avgVisitMinutes": 60, "priceLevel": 2,
     "indoor": true,
+    "imageUrl": "/images/places/banh-xeo.jpg",
+    "imageCredit": "Ảnh do người dùng cung cấp",
     "highlights": ["Ăn bánh xèo giòn, nem lụi", "Nước chấm gan đặc trưng"],
     "tips": ["Quán nằm trong hẻm, nên tra bản đồ trước", "Buổi tối thường đông, nên đến sớm"],
     "prices": [
@@ -180,6 +184,8 @@
     "description": "Quán cà phê phong cách bao cấp ngay bờ sông Hàn, nổi tiếng với cà phê cốt dừa; ngồi tầng cao nhìn ra sông.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "/images/places/cong-cafe.jpg",
+    "imageCredit": "Ảnh do người dùng cung cấp",
     "highlights": ["Cà phê cốt dừa", "Ngồi ngắm sông Hàn"],
     "tips": ["Chọn chỗ ngồi tầng trên để nhìn ra sông"],
     "prices": [
@@ -218,6 +224,8 @@
     "description": "Quần thể đền tháp Chăm Pa trong thung lũng, di sản văn hóa thế giới. Nên đến sớm để tránh nắng và đông khách.",
     "avgVisitMinutes": 150, "priceLevel": 2,
     "indoor": false,
+    "imageUrl": "/images/places/ngu-hanh-son.jpg",
+    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Tham quan quần thể đền tháp Chăm Pa", "Xem biểu diễn múa Chăm"],
     "tips": ["Đi sáng sớm để tránh nắng, khu đền tháp ít bóng mát", "Mang mũ, nước và kem chống nắng"],
     "prices": [
@@ -236,6 +244,8 @@
     "description": "Cụm đảo ngoài khơi Hội An, đi bằng tàu hoặc ca nô; hoạt động phổ biến gồm tắm biển, lặn ngắm san hô và ăn hải sản. Chuyến đi phụ thuộc thời tiết biển.",
     "avgVisitMinutes": 480, "priceLevel": 3,
     "indoor": false,
+    "imageUrl": "/images/places/cu-lao-cham.jpg",
+    "imageCredit": "Ảnh do người dùng cung cấp",
     "highlights": ["Lặn ngắm san hô", "Tắm biển bãi Chồng", "Ăn hải sản trên đảo"],
     "tips": ["Theo dõi thời tiết, tàu có thể dừng khi biển động", "Mang theo thuốc chống say sóng"],
     "prices": [
@@ -254,6 +264,8 @@
     "description": "Cung đèo nổi tiếng giữa Đà Nẵng và Huế với Hải Vân Quan trên đỉnh, đường đèo uốn lượn ven biển. Nên đi khi trời quang.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "/images/places/ba-na-hills.jpg",
+    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Ngắm cảnh từ đỉnh đèo", "Thăm Hải Vân Quan", "Chạy xe cung đường ven biển"],
     "tips": ["Kiểm tra phanh xe trước khi đi, đường đèo nhiều khúc cua", "Tránh đi khi trời mưa hoặc sương mù dày"],
     "prices": [],
@@ -270,6 +282,8 @@
     "description": "Khách sạn cao tầng bên bờ sông Hàn, gần Cầu Rồng và Chợ Hàn, thuận tiện đi bộ tới các điểm trung tâm.",
     "avgVisitMinutes": 60, "priceLevel": 4,
     "indoor": true,
+    "imageUrl": "/images/places/cau-rong.jpg",
+    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Phòng nhìn ra sông Hàn", "Gần cầu Rồng và trung tâm"],
     "tips": ["Đặt phòng hướng sông để ngắm cầu Rồng về đêm"],
     "prices": [

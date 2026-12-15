@@ -64,6 +64,13 @@
     padding-inline: 1.5rem;
   }
 }
+@utility footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  @media (min-width: 640px) {
+    grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
+  }
+}
 @utility eyebrow {
   font-size: 0.75rem;
   line-height: 1.125rem;
