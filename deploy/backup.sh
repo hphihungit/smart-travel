@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Sao lưu DB trên VPS: pg_dump (nén gzip) vào /opt/smart-travel/backups, giữ 7 ngày gần nhất.
-# Cron (deploy/ship.sh cài): /etc/cron.d/smart-travel-backup, 20:00 UTC = 03:00 giờ Việt Nam.
+# Cài tay một lần (ship.sh KHÔNG cài), 20:00 UTC = 03:00 giờ Việt Nam:
+#   scp deploy/backup.sh xvps:/opt/smart-travel/backup.sh && ssh xvps chmod 700 /opt/smart-travel/backup.sh
+#   ssh xvps "echo '0 20 * * * root /opt/smart-travel/backup.sh >> /var/log/smart-travel-backup.log 2>&1' > /etc/cron.d/smart-travel-backup"
 # Khôi phục: xem docs/SETUP.md mục "Sao lưu / khôi phục".
 set -euo pipefail
 
