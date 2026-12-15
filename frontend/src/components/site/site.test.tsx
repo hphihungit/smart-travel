@@ -60,10 +60,12 @@ describe('Layout: header và footer', () => {
     const footer = await screen.findByRole('contentinfo')
     expect(within(footer).getByRole('link', { name: 'Lập lịch trình' })).toHaveAttribute('href', '/planner')
     expect(within(footer).getByRole('link', { name: 'Gói AI' })).toHaveAttribute('href', '/pricing')
-    expect(within(footer).getByRole('link', { name: 'Phố cổ Hội An' })).toHaveAttribute('href', '/search?q=H%E1%BB%99i%20An')
+    expect(within(footer).getByRole('link', { name: 'Phố cổ Hội An' })).toHaveAttribute('href', '/places/pho-co-hoi-an')
     expect(footer).toHaveTextContent('tham khảo')
     // Không dựng hộp nhận ưu đãi chưa có backend.
     expect(within(footer).queryByRole('textbox')).toBeNull()
+    // Không có số điện thoại / email liên hệ giả.
+    expect(footer.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull()
   })
 
   it('header có menu chính và mục "Thêm" mở ra Thời tiết, Gói AI; Esc đóng lại', async () => {

@@ -308,7 +308,7 @@ class ChatSessionControllerIT {
         String alice = user("alice");
         JsonNode user = getJson("/api/v1/chat/quota", alice);
         assertThat(user.get("used").asInt()).isZero();
-        assertThat(user.get("limit").asInt()).isEqualTo(60);
+        assertThat(user.get("limit").asInt()).isEqualTo(20);
         chat(null, "Hỏi khi đã đăng nhập", alice);
         assertThat(getJson("/api/v1/chat/quota", alice).get("used").asInt()).isEqualTo(1);
         assertThat(getJson("/api/v1/chat/quota", null).get("used").asInt()).isEqualTo(2);

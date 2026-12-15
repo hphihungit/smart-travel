@@ -139,14 +139,14 @@ describe('ChatPage', () => {
     tokenStore.set(null)
   })
 
-  it('màn trống (04a): lời chào, 5 câu gợi ý, bộ đếm, trạng thái trực tuyến, nhãn demo', async () => {
+  it('màn trống (04a): lời chào, 5 câu gợi ý, bộ đếm, trạng thái trực tuyến, không còn nhãn demo', async () => {
     setup('/chat')
     expect(await screen.findByText('Xin chào! Mình có thể giúp gì cho chuyến đi Đà Nẵng của bạn?')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Nếu trời mưa thì nên đi đâu?' })).toBeEnabled())
     expect(screen.getAllByRole('button', { name: /Đà Nẵng|đi đâu|ngon/ })).toHaveLength(5)
     expect(await screen.findByText('0/20 câu trong giờ này')).toBeInTheDocument()
     expect(screen.getByText(/Đang trực tuyến/)).toBeInTheDocument()
-    expect(screen.getByText('Phiên bản demo')).toBeInTheDocument()
+    expect(screen.queryByText('Phiên bản demo')).toBeNull()
     expect(await screen.findByText('Chưa có cuộc trò chuyện nào')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gửi' })).toBeDisabled()
   })

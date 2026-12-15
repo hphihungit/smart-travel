@@ -80,7 +80,7 @@ describe('/trips', () => {
   })
 
   it('chưa lưu gì → trạng thái rỗng + "Lập lịch trình"; tab Điểm muốn đi / Yêu thích có trạng thái rỗng', async () => {
-    const { router } = setup('/trips', { '/api/v1/itineraries': () => json(200, []) })
+    const { router } = setup('/trips', { '/api/v1/itineraries': () => json(200, []), '/api/v1/me/favorites': () => json(200, []) })
     expect(await screen.findByText('Bạn chưa lưu chuyến đi nào')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Lập lịch trình' })).toHaveAttribute('href', '/planner')
 
@@ -90,7 +90,7 @@ describe('/trips', () => {
     expect(router.state.location.search).toBe('?tab=wishlist')
     expect(screen.getByText('Chưa có điểm muốn đi')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Yêu thích' }))
-    expect(screen.getByText('Chưa có địa điểm yêu thích')).toBeInTheDocument()
+    expect(await screen.findByText('Chưa có địa điểm yêu thích')).toBeInTheDocument()
   })
 
   it('lỗi tải → "Thử lại" gọi lại', async () => {

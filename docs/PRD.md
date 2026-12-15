@@ -25,7 +25,7 @@
 - Nút VI/EN/KR ở header và chọn ngôn ngữ ở trang Tài khoản: **ẩn** (chỉ tiếng Việt).
 - Tính năng Premium "Hướng dẫn viên AI giọng nói", "Đặt chỗ ưu tiên", "Hỗ trợ VI/EN/KR": chỉ là nội dung giới thiệu trên trang Gói AI, ghi chú "Sắp ra mắt".
 - Chữ "tối đa 7 ngày" trong form: dùng giới hạn của thuật toán **1–5 ngày** (PARAMS).
-- Bộ đếm "x/20 câu hôm nay" ở chat: hiển thị theo rate limit thật (khách 20/giờ, user 60/giờ), ghi "câu trong giờ này".
+- Bộ đếm "x/20 câu hôm nay" ở chat: hiển thị theo rate limit thật (khách 20/giờ, user 20/giờ; gói trả phí gần như không giới hạn), ghi "câu trong giờ này".
 - Mọi số liệu thống kê trên trang chủ phải lấy từ dữ liệu thật (số địa điểm, quán ăn, chủ đề); không ghi số giả định.
 
 ### 1.4 Thứ tự cắt bớt nếu bị trễ

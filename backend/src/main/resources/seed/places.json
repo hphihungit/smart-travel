@@ -106,8 +106,6 @@
     "description": "Nơi lưu giữ bộ sưu tập điêu khắc đá và đất nung của người Chăm lớn nhất thế giới, hợp để tìm hiểu trước khi đi Mỹ Sơn.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
-    "imageUrl": "/images/places/ngu-hanh-son.jpg",
-    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Xem hiện vật điêu khắc Chăm Pa", "Tìm hiểu văn hoá Chăm qua các phòng trưng bày"],
     "tips": ["Hợp cho ngày mưa vì tham quan trong nhà", "Có thể thuê thuyết minh để hiểu rõ hiện vật"],
     "prices": [
@@ -224,8 +222,6 @@
     "description": "Quần thể đền tháp Chăm Pa trong thung lũng, di sản văn hóa thế giới. Nên đến sớm để tránh nắng và đông khách.",
     "avgVisitMinutes": 150, "priceLevel": 2,
     "indoor": false,
-    "imageUrl": "/images/places/ngu-hanh-son.jpg",
-    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Tham quan quần thể đền tháp Chăm Pa", "Xem biểu diễn múa Chăm"],
     "tips": ["Đi sáng sớm để tránh nắng, khu đền tháp ít bóng mát", "Mang mũ, nước và kem chống nắng"],
     "prices": [
@@ -264,8 +260,6 @@
     "description": "Cung đèo nổi tiếng giữa Đà Nẵng và Huế với Hải Vân Quan trên đỉnh, đường đèo uốn lượn ven biển. Nên đi khi trời quang.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": false,
-    "imageUrl": "/images/places/ba-na-hills.jpg",
-    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Ngắm cảnh từ đỉnh đèo", "Thăm Hải Vân Quan", "Chạy xe cung đường ven biển"],
     "tips": ["Kiểm tra phanh xe trước khi đi, đường đèo nhiều khúc cua", "Tránh đi khi trời mưa hoặc sương mù dày"],
     "prices": [],
@@ -282,8 +276,6 @@
     "description": "Khách sạn cao tầng bên bờ sông Hàn, gần Cầu Rồng và Chợ Hàn, thuận tiện đi bộ tới các điểm trung tâm.",
     "avgVisitMinutes": 60, "priceLevel": 4,
     "indoor": true,
-    "imageUrl": "/images/places/cau-rong.jpg",
-    "imageCredit": "Ảnh minh hoạ trong bộ ảnh điểm đến của dự án",
     "highlights": ["Phòng nhìn ra sông Hàn", "Gần cầu Rồng và trung tâm"],
     "tips": ["Đặt phòng hướng sông để ngắm cầu Rồng về đêm"],
     "prices": [
