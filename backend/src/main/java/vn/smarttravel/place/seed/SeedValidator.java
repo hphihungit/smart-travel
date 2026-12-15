@@ -13,17 +13,16 @@ import java.util.regex.Pattern;
 /** Kiểm tra dữ liệu seed trước khi ghi DB; gom mọi lỗi để sửa một lần. Hàm thuần, không đụng DB. */
 public final class SeedValidator {
 
-    // Khung toạ độ cho phép (docs/PARAMS.md): bắt lỗi đảo lat/lng hay gõ sai dấu thập phân.
-    static final double MIN_LAT = 15.40, MAX_LAT = 16.25, MIN_LNG = 107.80, MAX_LNG = 108.80;
+    static final double MIN_LAT = PlaceRules.MIN_LAT, MAX_LAT = PlaceRules.MAX_LAT,
+        MIN_LNG = PlaceRules.MIN_LNG, MAX_LNG = PlaceRules.MAX_LNG;
 
-    private static final Pattern SLUG = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
-    private static final Set<String> ZONES =Set.of("TRUNG_TAM", "NAM", "BA_NA", "MY_SON", "CU_LAO_CHAM");
-    private static final Set<String> CATEGORIES = Set.of("ATTRACTION", "FOOD", "CAFE", "HOTEL", "ACTIVITY", "SHOPPING");
-    private static final Set<String> PRICE_TYPES =
-        Set.of("TICKET_ADULT", "TICKET_CHILD", "MEAL_PER_PERSON", "ROOM_PER_NIGHT", "SERVICE");
+    private static final Pattern SLUG = PlaceRules.SLUG;
+    private static final Set<String> ZONES = Set.of("TRUNG_TAM", "NAM", "BA_NA", "MY_SON", "CU_LAO_CHAM");
+    private static final Set<String> CATEGORIES = PlaceRules.CATEGORIES;
+    private static final Set<String> PRICE_TYPES = PlaceRules.PRICE_TYPES;
 
-    /** Giới hạn cho highlights/tips (mỗi danh sách) và độ dài mỗi dòng; số ảnh phụ tối đa. */
-    static final int MAX_LIST_ITEMS = 6, MAX_ITEM_LENGTH = 200, MAX_IMAGES = 10;
+    static final int MAX_LIST_ITEMS = PlaceRules.MAX_LIST_ITEMS, MAX_ITEM_LENGTH = PlaceRules.MAX_ITEM_LENGTH,
+        MAX_IMAGES = PlaceRules.MAX_IMAGES;
 
     private SeedValidator() {}
 
@@ -144,7 +143,7 @@ public final class SeedValidator {
     }
 
     private static void coords(List<String> e, String w, double lat, double lng) {
-        if (lat < MIN_LAT || lat > MAX_LAT || lng < MIN_LNG || lng > MAX_LNG) {
+        if (!PlaceRules.inBounds(lat, lng)) {
             e.add(w + ": toạ độ ngoài khung Đà Nẵng (lat " + lat + ", lng " + lng + ")");
         }
     }

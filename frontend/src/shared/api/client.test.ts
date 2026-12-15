@@ -135,6 +135,13 @@ describe('api client', () => {
     },
   )
 
+  it('2xx không body (202 reindex) → undefined, có body thì parse JSON', async () => {
+    stubFetch(() => new Response(null, { status: 202 }))
+    await expect(api('/admin/ai/reindex', { method: 'POST' })).resolves.toBeUndefined()
+    stubFetch(() => json(200, { a: 1 }))
+    await expect(api('/me')).resolves.toEqual({ a: 1 })
+  })
+
   it('vẫn gửi Bearer tới endpoint thường', async () => {
     tokenStore.set('t')
     const calls = stubFetch(() => json(200, {}))

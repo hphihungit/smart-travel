@@ -14,7 +14,6 @@ import {
 import { formatVnd } from '@/shared/format'
 import { vi } from '@/shared/i18n/vi'
 
-
 const t = vi.search
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {

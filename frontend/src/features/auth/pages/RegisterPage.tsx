@@ -17,7 +17,7 @@ const STRENGTH_COLOR = ['', 'bg-destructive', 'bg-sunset', 'bg-turquoise', 'bg-t
 const STRENGTH_TEXT = ['', 'text-destructive', 'text-sunset', 'text-turquoise', 'text-turquoise']
 
 export function RegisterPage() {
-  const { user, ready, register, googleLogin } = useAuth()
+  const { user, ready, register } = useAuth()
   const from = safeFrom((useLocation().state as { from?: unknown } | null)?.from)
   const { fieldErrors, formError, pending, run, formRef } = useAuthForm(['displayName', 'email', 'password'])
   const [displayName, setDisplayName] = useState('')
@@ -41,10 +41,6 @@ export function RegisterPage() {
     // Chuyển hướng do <Navigate> phía trên đảm nhiệm khi user được đặt.
   }
 
-  async function onGoogleCredential(credential: string) {
-    await run(() => googleLogin(credential))
-  }
-
   const t = vi.auth
   const strength = passwordStrength(password)
   return (
@@ -53,8 +49,6 @@ export function RegisterPage() {
       heroLines={[t.registerHeroLine1, t.registerHeroLine2]}
       points={t.registerPoints}
       title={t.registerTitle}
-      onGoogleCredential={onGoogleCredential}
-      googleDisabled={pending}
       switchLine={
         <>
           {t.haveAccount}{' '}

@@ -19,7 +19,6 @@ import vn.smarttravel.ai.service.AiStatus;
 import vn.smarttravel.common.error.ApiException;
 import vn.smarttravel.common.security.RateLimiter;
 import vn.smarttravel.common.security.RateLimiter.Rule;
-import vn.smarttravel.payment.PaymentService;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -38,11 +37,10 @@ public class ChatController {
     private final ChatRepository repo;
     private final AiStatus aiStatus;
     private final RateLimiter limiter;
-    private final PaymentService payments;
     private final long emitterTimeoutMs;
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
 
-    public ChatController(ChatService service, ChatRepository repo, AiStatus aiStatus, RateLimiter limiter, PaymentService payments,
+    public ChatController(ChatService service, ChatRepository repo, AiStatus aiStatus, RateLimiter limiter,
                           @Value("${app.ai.chat.timeout:240s}") Duration timeout,
                           @Value("${app.ai.chat.queue-wait:10s}") Duration queueWait,
                           @Value("${app.ai.chat.embed-timeout:15s}") Duration embedTimeout) {
@@ -50,10 +48,9 @@ public class ChatController {
         this.repo = repo;
         this.aiStatus = aiStatus;
         this.limiter = limiter;
-        this.payments = payments;
         // Hạn của cả kết nối > tổng các hạn bên trong (embed + chờ lượt + LLM) + 60 s cho DB/hậu kiểm: emitter
         // không bao giờ hết hạn trước pipeline, client luôn nhận `done` hoặc `error` (review D14).
-        this.emitterTimeoutMs = embedTimeout.plus(queueWait).plus(timeout.multipliedBy(2)).plusSeconds(60).toMillis();
+        this.emitterTimeoutMs = embedTimeout.plus(queueWait).plus(timeout).plusSeconds(60).toMillis();
     }
 
     @PostMapping(value = "/messages", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -63,8 +60,7 @@ public class ChatController {
         if (userId != null && !repo.userExists(userId)) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Tài khoản không còn tồn tại");
         }
-        boolean premium = userId != null && "PREMIUM".equals(payments.planStatus(userId).plan());
-        Prepared prepared = service.prepare(request, userId, premium);
+        Prepared prepared = service.prepare(request, userId);
 
         response.setHeader("Cache-Control", "no-cache, no-store");
         response.setHeader("X-Accel-Buffering", "no"); // nginx không gom buffer stream
@@ -74,7 +70,7 @@ public class ChatController {
             return emitter;
         }
         if (userId != null) {
-            repo.consumeChatQuestion(userId, payments.chatLimit(userId));
+            repo.consumeChatQuestion(userId, 20);
         } else {
             limiter.consume(Rule.CHAT_GUEST, http.getRemoteAddr());
         }
