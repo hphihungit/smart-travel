@@ -16,10 +16,10 @@ import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException;
 import vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException;
 import vn.smarttravel.itinerary.engine.EngineTypes.Category;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.engine.EngineTypes.PriceType;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
 import vn.smarttravel.itinerary.engine.EngineTypes.Transport;
@@ -81,64 +81,106 @@ class ItineraryEnginePrepareTest {
         }
 
         @Test
-        void budgetTooLowReportsMinimumThatActuallyWorks() {
-            assertThatThrownBy(() -> prepare(request().budget(2_000_000)))
-                    .isInstanceOfSatisfying(BudgetTooLowException.class,
-                            // (cố định 2.510.000 (gồm dự phòng di chuyển 180.000) + 200.000 × 3) / 0,9
-                            // = 3.455.556 > khách sạn 800.000 / 0,4 → làm tròn lên nghìn
-                            e -> assertThat(e.minBudgetVnd()).isEqualTo(3_456_000));
-
-            Preparation atMin = prepare(request().budget(3_456_000));
-            assertThat(atMin.hotel().place().id()).isEqualTo(22);
-            assertThat(atMin.warnings()).isEmpty();
-            assertThat(atMin.budgetVisitVnd()).isEqualTo(600_400);
-            assertThat(atMin.lambda()).as("ngân sách tham quan < 300k/người/ngày").isEqualTo(0.5);
+        void budgetBelowFixedCostsStillPreparesWithoutHotel() {
+            // Trước đây 422 BUDGET_TOO_LOW (tối thiểu 3.456.000). Chi được 1.800.000; cố định không khách sạn
+            // 1.710.000 → trần khách sạn max(0, 90.000 − 600.000) = 0 → không xếp khách sạn; tham quan còn 90.000
+            Preparation p = prepare(request().budget(2_000_000));
+            assertThat(p.hotel()).isNull();
+            assertThat(p.fixed().lodgingVnd()).isZero();
+            assertThat(p.budgetVisitVnd()).isEqualTo(90_000);
+            assertThat(p.variableBudgetVnd()).isEqualTo(90_000 + p.fixed().transportVnd());
+            assertThat(p.warnings()).singleElement().satisfies(w -> {
+                assertThat(w.code()).isEqualTo(WarningCode.NO_HOTEL_IN_BUDGET);
+                assertThat(w.params()).containsOnlyKeys("capVnd").containsEntry("capVnd", 0L);
+            });
         }
 
         @Test
-        void reportedMinimumBudgetIsAlwaysEnough() {
-            // Gửi lại đúng minBudgetVnd phải "sạch": không lỗi, tham quan ≥ 200.000/ngày, không NO_HOTEL_IN_BUDGET.
-            // min − 1000 thì không sạch (mức tối thiểu sát). Quét cả khách sạn tự chọn lẫn chỉ định.
-            int tooLow = 0;
-            for (Long chosenHotel : new Long[] {null, 22L}) {
+        void zeroBudgetIsAcceptedNegativeAndMissingAreNot() {
+            Preparation p = prepare(request().budget(0).lodging(LodgingMode.NONE, null));
+            assertThat(p.budgetVisitVnd()).isZero();
+            assertThat(p.variableBudgetVnd()).isZero();
+            assertThat(p.hotel()).isNull();
+            assertThatThrownBy(() -> prepare(request().budget(-1)))
+                    .isInstanceOfSatisfying(TripValidationException.class,
+                            e -> assertThat(e.field()).isEqualTo("budgetVnd"));
+            TripInput b = request().build();
+            TripInput noBudget = new TripInput(b.startDate(), b.days(), b.adults(), b.children(), null, b.spendLevel(),
+                    b.interests(), b.pace(), b.transport(), b.lodgingMode(), b.lodgingPlaceId(), b.mustInclude(),
+                    b.exclude(), b.prearranged());
+            assertThatThrownBy(() -> engine.prepare(noBudget, places))
+                    .isInstanceOfSatisfying(TripValidationException.class,
+                            e -> assertThat(e.field()).isEqualTo("budgetVnd"));
+        }
+
+        @Test
+        void lodgingNoneWarnsUnlessLodgingIsArranged() {
+            Preparation none = prepare(request().days(3).lodging(LodgingMode.NONE, null));
+            assertThat(none.hotel()).isNull();
+            assertThat(none.warnings()).extracting(Preparation.Warning::code).containsExactly(WarningCode.NO_HOTEL_IN_BUDGET);
+            assertThat(none.warnings().getFirst().params()).isEmpty();
+
+            for (LodgingMode mode : List.of(LodgingMode.NONE, LodgingMode.AUTO)) {
+                Preparation arranged = prepare(request().days(3).lodging(mode, null).prearranged(Prearranged.LODGING));
+                assertThat(arranged.hotel()).as(mode.name()).isNull();
+                assertThat(arranged.fixed().lodgingVnd()).as(mode.name()).isZero();
+                assertThat(arranged.warnings()).as(mode.name())
+                        .noneMatch(w -> w.code() == WarningCode.NO_HOTEL_IN_BUDGET);
+            }
+            assertThat(prepare(request().days(1).lodging(LodgingMode.NONE, null)).warnings()).isEmpty();
+        }
+
+        @Test
+        void prearrangedMealsAndTransportAreNotCharged() {
+            Preparation all = prepare(request().budget(0).lodging(LodgingMode.NONE, null)
+                    .prearranged(Prearranged.MEALS, Prearranged.TRANSPORT));
+            assertThat(all.fixed().totalVnd()).isZero();
+            assertThat(all.fixed().mealPerPersonVnd()).isZero();
+
+            Preparation full = prepare(request());
+            Preparation meals = prepare(request().prearranged(Prearranged.MEALS));
+            assertThat(meals.fixed().mealsVnd()).isZero();
+            assertThat(meals.fixed().vehicleRentalVnd()).isEqualTo(full.fixed().vehicleRentalVnd()).isPositive();
+            assertThat(meals.fixed().transportVnd()).isEqualTo(full.fixed().transportVnd()).isPositive();
+
+            Preparation transport = prepare(request().prearranged(Prearranged.TRANSPORT));
+            assertThat(transport.fixed().mealsVnd()).isEqualTo(full.fixed().mealsVnd()).isPositive();
+            assertThat(transport.fixed().vehicleRentalVnd()).isZero();
+            assertThat(transport.fixed().transportVnd()).isZero();
+            // Phần lo sẵn trả lại cho tham quan
+            assertThat(transport.budgetVisitVnd()).isEqualTo(full.budgetVisitVnd() + full.fixed().vehicleRentalVnd()
+                    + full.fixed().transportVnd());
+        }
+
+        @Test
+        void anyBudgetPreparesAndAutoHotelAlwaysFitsCapOrIsDropped() {
+            int dropped = 0;
+            for (long budget : new long[] {0, 300_000, 2_000_000, 6_000_000}) {
                 for (SpendLevel spend : SpendLevel.values()) {
                     for (int days = 1; days <= 5; days++) {
-                        for (int adults = 1; adults <= 10; adults++) {
-                            for (int children = 0; children <= 10; children++) {
-                                for (Transport t : Transport.values()) {
-                                    EngineFixture.Builder b = request().spend(spend).days(days).adults(adults)
-                                            .children(children).transport(t).budget(500_000)
-                                            .lodging(chosenHotel == null ? LodgingMode.AUTO : LodgingMode.PLACE,
-                                                    chosenHotel);
-                                    long min;
-                                    try {
-                                        prepare(b);
-                                        continue;
-                                    } catch (BudgetTooLowException e) {
-                                        min = e.minBudgetVnd();
+                        for (int adults = 1; adults <= 10; adults += 3) {
+                            for (Transport t : Transport.values()) {
+                                Preparation p = prepare(request().spend(spend).days(days).adults(adults).children(1)
+                                        .transport(t).budget(budget));
+                                String ca = "%d %s %d ngày %d NL %s".formatted(budget, spend, days, adults, t);
+                                assertThat(p.budgetVisitVnd()).as(ca).isGreaterThanOrEqualTo(0);
+                                assertThat(p.variableBudgetVnd()).as(ca).isGreaterThanOrEqualTo(p.budgetVisitVnd());
+                                boolean warned = p.warnings().stream()
+                                        .anyMatch(w -> w.code() == WarningCode.NO_HOTEL_IN_BUDGET);
+                                if (days > 1) {
+                                    assertThat(p.hotel() == null).as(ca).isEqualTo(warned);
+                                    // khách sạn được xếp thì luôn ≤ 40% ngân sách (không còn "rẻ nhất dù vượt")
+                                    if (p.hotel() != null) {
+                                        assertThat(p.hotel().costVnd()).as(ca).isLessThanOrEqualTo(budget * 4 / 10);
                                     }
-                                    tooLow++;
-                                    String ca = "%s %s %d ngày %d NL %d TE %s, min=%d".formatted(
-                                            chosenHotel, spend, days, adults, children, t, min);
-                                    assertThat(isClean(b.budget(min), days)).as(ca).isTrue();
-                                    assertThat(isClean(b.budget(min - 1000), days)).as("min − 1000: " + ca).isFalse();
                                 }
+                                dropped += warned ? 1 : 0;
                             }
                         }
                     }
                 }
             }
-            assertThat(tooLow).as("quét phải có ca ngân sách thấp").isGreaterThan(2000);
-        }
-
-        private boolean isClean(EngineFixture.Builder b, int days) {
-            try {
-                Preparation p = prepare(b);
-                return p.budgetVisitVnd() >= 200_000L * days
-                        && p.warnings().stream().noneMatch(w -> w.code() == WarningCode.NO_HOTEL_IN_BUDGET);
-            } catch (BudgetTooLowException e) {
-                return false;
-            }
+            assertThat(dropped).as("quét phải có ca không vừa khách sạn").isGreaterThan(100);
         }
 
         @Test
@@ -204,14 +246,15 @@ class ItineraryEnginePrepareTest {
         }
 
         @Test
-        void autoWarnsAndTakesCheapestWhenNothingFitsCap() {
+        void autoWarnsAndSkipsHotelWhenNothingFitsCap() {
             // trần = min(40% = 800.000, 1,8 triệu − bữa 360.000 − dự phòng ô tô 840.000 − tham quan 2 × 200.000
-            // = 200.000) < 400.000
+            // = 200.000) < khách sạn rẻ nhất 400.000 → không xếp khách sạn
             Preparation p = prepare(request().days(2).adults(1).transport(Transport.CAR).budget(2_000_000));
-            assertThat(p.hotel().place().id()).isEqualTo(22);
+            assertThat(p.hotel()).isNull();
+            assertThat(p.fixed().lodgingVnd()).isZero();
             assertThat(p.warnings()).singleElement().satisfies(w -> {
                 assertThat(w.code()).isEqualTo(WarningCode.NO_HOTEL_IN_BUDGET);
-                assertThat(w.params()).containsEntry("capVnd", 200_000L).containsEntry("hotelCostVnd", 400_000L);
+                assertThat(w.params()).containsOnlyKeys("capVnd").containsEntry("capVnd", 200_000L);
             });
         }
 
@@ -219,10 +262,10 @@ class ItineraryEnginePrepareTest {
         void autoCapLeavesRoomForMealsVehicleAndMinimumVisits() {
             // 40% = 3.120.000 vừa khách sạn 24 (2 triệu), nhưng 8 người × 2 bữa × 2 ngày × 150k = 4,8 triệu và
             // dự phòng 2 ô tô × 420.000 × 2 ngày = 1.680.000 → trần = 7.020.000 − 4.800.000 − 1.680.000 − 400.000
-            // = 140.000 → không khách sạn nào vừa, lấy rẻ nhất
+            // = 140.000 → không khách sạn nào vừa → không xếp khách sạn
             Preparation p = prepare(request().spend(SpendLevel.PREMIUM).adults(2).children(6).days(2)
                     .transport(Transport.CAR).budget(7_800_000));
-            assertThat(p.hotel().place().id()).isEqualTo(22);
+            assertThat(p.hotel()).isNull();
             assertThat(p.budgetVisitVnd()).isGreaterThanOrEqualTo(0);
             assertThat(p.warnings()).singleElement().satisfies(
                     w -> assertThat(w.params()).containsEntry("capVnd", 140_000L));
@@ -289,8 +332,8 @@ class ItineraryEnginePrepareTest {
 
         @Test
         void scoreMatchesFormulaWithLowBudgetLambdaAndHalfFit() {
-            // Ngân sách 3.189.000: budgetVisit 360.100 → 60.017đ/người/ngày < 300k → λ = 0,5
-            Preparation p = prepare(request().budget(3_189_000));
+            // Ngân sách 3.189.000 + khách sạn 22 chỉ định: budgetVisit 360.100 → 60.017đ/người/ngày < 300k → λ = 0,5
+            Preparation p = prepare(request().budget(3_189_000).lodging(LodgingMode.PLACE, 22L));
             assertThat(p.budgetVisitVnd()).isEqualTo(360_100);
             ScoredCandidate c = candidate(p, 13); // khu núi: thien-nhien, 480' > 168', 500 review 4.5, vé 900k
             double bayes = (5 * M + 500 * 4.5) / (5 + 500);
@@ -427,7 +470,7 @@ class ItineraryEnginePrepareTest {
             assertField(request().days(0), "days");
             assertField(request().adults(0), "adults");
             assertField(request().children(11), "children");
-            assertField(request().budget(499_999), "budgetVnd");
+            assertField(request().budget(-1), "budgetVnd");
             assertField(request().interests(), "interests");
             assertField(request().interests("a", "b", "c", "d", "e", "f"), "interests");
             assertField(request().must(1L, 2L, 3L, 4L, 5L, 6L), "mustInclude");

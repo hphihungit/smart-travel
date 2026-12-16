@@ -86,14 +86,18 @@ final class DayTimer {
     private final long mealPerPersonVnd;
     private final int adults;
     private final int children;
+    /** Người dùng đã lo ăn uống: bữa không nhập chi phí tính 0đ. */
+    private final boolean mealsArranged;
 
-    DayTimer(RouteParams rp, Routing routing, int bufferMinutes, long mealPerPersonVnd, int adults, int children) {
+    DayTimer(RouteParams rp, Routing routing, int bufferMinutes, long mealPerPersonVnd, int adults, int children,
+             boolean mealsArranged) {
         this.rp = rp;
         this.routing = routing;
         this.bufferMinutes = bufferMinutes;
         this.mealPerPersonVnd = mealPerPersonVnd;
         this.adults = adults;
         this.children = children;
+        this.mealsArranged = mealsArranged;
     }
 
     /** Khung bữa theo buổi người dùng chọn (recompute): buổi tối → bữa tối, còn lại → bữa trưa. */
@@ -205,7 +209,7 @@ final class DayTimer {
         PlaceSnapshot p = d.place();
         return switch (d.type()) {
             case VISIT -> p == null ? 0 : ItineraryEngine.visitCost(p, adults, children);
-            case MEAL -> (p == null ? mealPerPersonVnd
+            case MEAL -> mealsArranged ? 0 : (p == null ? mealPerPersonVnd
                     : p.maxPrice(PriceType.MEAL_PER_PERSON).orElse(mealPerPersonVnd)) * people;
             case FREE, HOTEL -> 0;
         };

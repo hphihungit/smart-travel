@@ -8,6 +8,7 @@ import vn.smarttravel.itinerary.dto.TripPlanDto;
 import vn.smarttravel.itinerary.dto.TripRequest;
 import vn.smarttravel.itinerary.engine.EngineParams;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.engine.EngineTypes.Zone;
 import vn.smarttravel.itinerary.engine.ItineraryEngine;
 import vn.smarttravel.itinerary.engine.Plan;
@@ -29,8 +30,8 @@ import java.util.Set;
 
 /**
  * Nối tầng web với engine: ánh xạ {@link TripRequest} → {@link TripInput}, nạp snapshot địa điểm, chạy engine rồi
- * đổi {@link Plan} sang {@link TripPlanDto}. Lỗi engine ({@code TripValidationException}, {@code BudgetTooLowException})
- * do GlobalExceptionHandler ánh xạ (400 / 422).
+ * đổi {@link Plan} sang {@link TripPlanDto}. Lỗi engine ({@code TripValidationException}) do GlobalExceptionHandler
+ * ánh xạ (400).
  */
 @Service
 public class ItineraryService {
@@ -73,10 +74,11 @@ public class ItineraryService {
         Plan plan = engine.generate(toInput(req), snapshots.findAllPublished());
         // Ghi khách sạn engine đã chọn vào request trả về: client gửi lại nguyên `plan.request` cho recompute
         // vẫn giữ đúng khách sạn (AUTO thì recompute không biết khách sạn nào)
-        // AUTO mà không có khách sạn nào (vd khách sạn bị ẩn/chưa có giá) → NONE, khớp tiền lưu trú 0
+        // Không xếp khách sạn (AUTO không vừa ngân sách, đã lo chỗ ở, đi 1 ngày) → NONE, khớp tiền lưu trú 0: PLACE kèm
+        // LODGING mà trả lại nguyên PLACE thì recompute/lưu sẽ tính tiền khách sạn mà lúc lập không có
         TripRequest echo = plan.hotel() != null
             ? withLodging(req, new TripRequest.Lodging(LodgingMode.PLACE, plan.hotel().place().id()))
-            : req.lodging().mode() == LodgingMode.AUTO ? withLodging(req, new TripRequest.Lodging(LodgingMode.NONE, null))
+            : req.lodging().mode() != LodgingMode.NONE ? withLodging(req, new TripRequest.Lodging(LodgingMode.NONE, null))
             : req;
         return toDto(echo, plan, null);
     }
@@ -95,11 +97,15 @@ public class ItineraryService {
             throw ApiException.invalidField("lodging.placeId", "Chọn khách sạn");
         }
         TripInput in = toRecomputeInput(req);
-        Long hotelId = req.lodging().mode() == LodgingMode.PLACE ? req.lodging().placeId() : null;
+        // Đã lo chỗ ở thì không xếp khách sạn kể cả PLACE (như generate)
+        Long hotelId = req.lodging().mode() == LodgingMode.PLACE && !in.lodgingArranged() ? req.lodging().placeId() : null;
         List<Plan.DayInput> days = body.days().stream()
             .map(d -> new Plan.DayInput(d.dayIndex(), d.items().stream().map(ItineraryService::toItemInput).toList()))
             .toList();
-        Plan plan = engine.recompute(in, hotelId, days, snapshots.findAllPublished());
+        // Lộ trình AI nhiều ngày lưu với NONE mà không lo sẵn chỗ ở = AUTO không tìm được khách sạn (generate đổi thành
+        // NONE): cảnh báo lại "chưa gồm lưu trú" để lộ trình đã lưu không trông như đã lo chỗ ở
+        boolean hotelMissing = req.mode() == TripRequest.Mode.AI && req.lodging().mode() == LodgingMode.NONE;
+        Plan plan = engine.recompute(in, hotelId, days, snapshots.findAllPublished(), hotelMissing);
         return toDto(req, plan, body.days());
     }
 
@@ -112,7 +118,8 @@ public class ItineraryService {
 
     private static TripRequest withLodging(TripRequest r, TripRequest.Lodging lodging) {
         return new TripRequest(r.mode(), r.startDate(), r.days(), r.adults(), r.children(), r.origin(), r.budgetVnd(),
-            r.spendLevel(), r.interests(), r.pace(), r.transport(), lodging, r.mustInclude(), r.exclude(), r.notes());
+            r.spendLevel(), r.interests(), r.pace(), r.transport(), lodging, r.mustInclude(), r.exclude(), r.notes(),
+            r.prearranged());
     }
 
     /** Chỉ chế độ AI đi qua generate; MANUAL (tự lập, D19) dùng recompute. */
@@ -125,7 +132,7 @@ public class ItineraryService {
         }
         return new TripInput(r.startDate(), r.days(), r.adults(), r.children(), r.budgetVnd(), r.spendLevel(),
             r.interests(), r.pace(), r.transport(), r.lodging().mode(), r.lodging().placeId(), r.mustInclude(),
-            r.exclude());
+            r.exclude(), prearranged(r));
     }
 
     /** Recompute: ngân sách không bắt buộc (MANUAL); không có thì không cảnh báo OVER_BUDGET. */
@@ -134,8 +141,12 @@ public class ItineraryService {
             throw ApiException.invalidField("budgetVnd", "Ngân sách không hợp lệ");
         }
         return new TripInput(r.startDate(), r.days(), r.adults(), r.children(),
-            r.budgetVnd() == null ? 0 : r.budgetVnd(), r.spendLevel(), r.interests(), r.pace(), r.transport(),
-            r.lodging().mode(), r.lodging().placeId(), r.mustInclude(), r.exclude());
+            r.budgetVnd(), r.spendLevel(), r.interests(), r.pace(), r.transport(),
+            r.lodging().mode(), r.lodging().placeId(), r.mustInclude(), r.exclude(), prearranged(r));
+    }
+
+    private static Set<Prearranged> prearranged(TripRequest r) {
+        return r.prearranged() == null ? Set.of() : Set.copyOf(r.prearranged());
     }
 
     private static Plan.ItemInput toItemInput(RecomputeRequest.Item it) {
@@ -181,7 +192,7 @@ public class ItineraryService {
             days,
             new TripPlanDto.Totals(t.lodgingVnd(), t.mealsVnd(), t.ticketsVnd(), t.transportVnd(), t.otherVnd(),
                 t.grandVnd()),
-            plan.budgetVnd() > 0 ? plan.budgetVnd() : null,
+            plan.budgetVnd(),
             plan.warnings().stream().map(w -> new TripPlanDto.Warning(w.code().name(), w.params())).toList(),
             plan.unscheduled().stream().map(u -> new TripPlanDto.Unscheduled(u.placeId(), u.reason())).toList());
     }

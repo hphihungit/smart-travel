@@ -38,10 +38,12 @@ describe('stepErrors', () => {
     expect(Object.keys(stepErrors(filled({ adults: 0, children: 11 }), 1, TODAY))).toEqual(['adults', 'children'])
   })
 
-  it('bước 2: ngân sách bắt buộc, ≥ 500.000, số nguyên', () => {
+  it('bước 2: ngân sách bắt buộc, từ 0đ (không còn mức tối thiểu), số nguyên', () => {
     expect(stepErrors(filled({ budgetVnd: null }), 2, TODAY).budgetVnd).toBe('Nhập ngân sách')
-    expect(stepErrors(filled({ budgetVnd: 499_999 }), 2, TODAY).budgetVnd).toMatch(/500\.000/)
-    expect(stepErrors(filled({ budgetVnd: 500_000 }), 2, TODAY)).toEqual({})
+    expect(stepErrors(filled({ budgetVnd: 0 }), 2, TODAY)).toEqual({})
+    expect(stepErrors(filled({ budgetVnd: 499_999 }), 2, TODAY)).toEqual({})
+    expect(stepErrors(filled({ budgetVnd: -1 }), 2, TODAY).budgetVnd).toBe('Ngân sách không hợp lệ')
+    expect(stepErrors(filled({ budgetVnd: 1.5 }), 2, TODAY).budgetVnd).toBeDefined()
     expect(stepErrors(filled({ budgetVnd: 1e15 }), 2, TODAY).budgetVnd).toMatch(/quá lớn/)
   })
 
@@ -74,7 +76,17 @@ describe('toTripRequest', () => {
       spendLevel: 'STANDARD', interests: ['bien', 'van-hoa'], pace: 'NORMAL', transport: 'MOTORBIKE',
       lodging: { mode: 'PLACE', placeId: 15 }, mustInclude: [], exclude: [],
     })
-    expect(toTripRequest(filled({ lodgingMode: 'NONE', lodgingPlace: hotel })).lodging).toEqual({ mode: 'NONE' })
+    // "Không cần / đã có chỗ ở" = đã lo chỗ ở → gửi LODGING (BE không cảnh báo "chưa gồm lưu trú")
+    expect(toTripRequest(filled({ lodgingMode: 'NONE', lodgingPlace: hotel }))).toMatchObject({
+      lodging: { mode: 'NONE' }, prearranged: ['LODGING'],
+    })
+    expect(toTripRequest(filled({ lodgingMode: 'NONE', prearranged: ['MEALS'] })).prearranged).toEqual(['MEALS', 'LODGING'])
+    expect(toTripRequest(filled({ lodgingMode: 'AUTO' })).prearranged).toBeUndefined()
+    // Khoản đã lo sẵn: chỉ gửi khi có
+    expect(toTripRequest(filled({ budgetVnd: 0, prearranged: ['MEALS', 'TRANSPORT'] }))).toMatchObject({
+      budgetVnd: 0, prearranged: ['MEALS', 'TRANSPORT'],
+    })
+    expect(stepOfField('prearranged[0]')).toBe(2)
   })
 })
 
@@ -95,7 +107,10 @@ describe('nháp localStorage', () => {
       mustInclude: [{ id: 1, slug: 'a', name: 'A' }, { id: 'x' }], startDate: '<script>', notes: 'x'.repeat(900),
     })!
     expect(d).toMatchObject({ step: 1, adults: 2, children: 0, budgetVnd: null, spendLevel: 'STANDARD',
-      interests: ['bien'], mustInclude: [{ id: 1, slug: 'a', name: 'A' }], startDate: '' })
+      interests: ['bien'], mustInclude: [{ id: 1, slug: 'a', name: 'A' }], startDate: '', prearranged: [] })
+    // Nháp cũ không có `prearranged` → []; giá trị lạ bị bỏ, không trùng
+    expect(parseDraft({ prearranged: ['TRANSPORT', 'LODGING', 'TRANSPORT', 7, 'MEALS'] })!.prearranged)
+      .toEqual(['MEALS', 'TRANSPORT'])
     expect(d.notes).toHaveLength(500)
   })
 

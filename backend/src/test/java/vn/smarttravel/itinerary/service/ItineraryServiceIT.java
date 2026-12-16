@@ -11,13 +11,13 @@ import vn.smarttravel.FixedClockTestConfiguration;
 import vn.smarttravel.TestcontainersConfiguration;
 import vn.smarttravel.itinerary.dto.TripRequest;
 import vn.smarttravel.itinerary.dto.TripRequest.Lodging;
-import vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException;
 import vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException;
 import vn.smarttravel.itinerary.engine.EngineTypes.Category;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Pace;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
 import vn.smarttravel.itinerary.engine.EngineTypes.Transport;
+import vn.smarttravel.itinerary.engine.EngineTypes.WarningCode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Zone;
 import vn.smarttravel.itinerary.engine.PlaceSnapshot;
 import vn.smarttravel.itinerary.engine.Preparation;
@@ -59,7 +59,7 @@ class ItineraryServiceIT {
     private static TripRequest request(int days, long budget, List<Long> mustInclude) {
         return new TripRequest(TripRequest.Mode.AI, LocalDate.of(2026, 12, 1), days, 2, 0, "Hà Nội", budget,
             SpendLevel.STANDARD, List.of("bien", "van-hoa"), Pace.NORMAL, Transport.MOTORBIKE,
-            new Lodging(LodgingMode.AUTO, null), mustInclude, List.of(), null);
+            new Lodging(LodgingMode.AUTO, null), mustInclude, List.of(), null, null);
     }
 
     @Test
@@ -79,7 +79,7 @@ class ItineraryServiceIT {
 
     @Test
     void preparesThreeDayTripFromSeedData() {
-        Preparation p = service.prepare(request(3, 15_000_000, List.of(idOf("cau-rong"))));
+        Preparation p = service.prepare(request(3, 20_000_000, List.of(idOf("cau-rong"))));
 
         assertThat(p.dayZones()).hasSize(3);
         assertThat(p.hotel()).isNotNull();
@@ -87,10 +87,12 @@ class ItineraryServiceIT {
     }
 
     @Test
-    void budgetTooLowCarriesMinimum() {
-        assertThatThrownBy(() -> service.prepare(request(3, 500_000, List.of())))
-            .isInstanceOfSatisfying(BudgetTooLowException.class,
-                e -> assertThat(e.minBudgetVnd()).isGreaterThan(500_000));
+    void lowBudgetStillPreparesWithoutHotel() {
+        // Seed chỉ có 1 khách sạn 3,5 triệu/đêm: 5 triệu cho 3 ngày trước đây đòi tối thiểu 17,5 triệu (422)
+        Preparation p = service.prepare(request(3, 5_000_000, List.of()));
+        assertThat(p.hotel()).isNull();
+        assertThat(p.warnings()).extracting(Preparation.Warning::code).contains(WarningCode.NO_HOTEL_IN_BUDGET);
+        assertThat(p.dayZones()).hasSize(3);
     }
 
     @Test

@@ -32,9 +32,16 @@ final class Routing {
     private final Transport transport;
     private final int vehicles;
     private final int people;
+    /** Người dùng đã lo đi lại: chặng vẫn tính phút nhưng 0đ. */
+    private final boolean free;
 
     Routing(RouteParams rp, Transport transport, int adults, int people, int adultsPerMotorbike) {
+        this(rp, transport, adults, people, adultsPerMotorbike, false);
+    }
+
+    Routing(RouteParams rp, Transport transport, int adults, int people, int adultsPerMotorbike, boolean free) {
         this.rp = rp;
+        this.free = free;
         this.transport = transport;
         this.people = people;
         this.vehicles = switch (transport) {
@@ -65,17 +72,21 @@ final class Routing {
         if (km <= 0) {
             return Leg.NONE;
         }
-        return switch (transport) {
+        Leg leg = switch (transport) {
             case MOTORBIKE -> new Leg(minutes(km, rp.motorbikeKmh()), costForKm(km));
             case CAR -> new Leg(minutes(km, rp.carKmh()), costForKm(km));
             case WALK_GRAB -> km <= rp.walkMaxKm()
                     ? new Leg(minutes(km, rp.walkKmh()), 0)
                     : new Leg(minutes(km, rp.grabBikeKmh()), costForKm(km));
         };
+        return free ? new Leg(leg.minutes(), 0) : leg;
     }
 
     /** Chi phí cả nhóm cho một chặng {@code km} km đường (đi bộ được tính như Grab bike). */
     long costForKm(double km) {
+        if (free) {
+            return 0;
+        }
         return switch (transport) {
             case MOTORBIKE -> roundUpThousand(km * rp.motorbikeFuelPerKmVnd()) * vehicles;
             case CAR -> Math.max(roundUpThousand(km * rp.carPerKmVnd()), rp.carMinPerLegVnd()) * vehicles;

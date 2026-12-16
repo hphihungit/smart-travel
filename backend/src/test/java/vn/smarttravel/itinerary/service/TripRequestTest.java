@@ -11,6 +11,7 @@ import vn.smarttravel.itinerary.dto.TripRequest;
 import vn.smarttravel.itinerary.dto.TripRequest.Lodging;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Pace;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
 import vn.smarttravel.itinerary.engine.EngineTypes.Transport;
 import vn.smarttravel.itinerary.engine.TripInput;
@@ -36,7 +37,8 @@ class TripRequestTest {
     private static TripRequest valid() {
         return new TripRequest(TripRequest.Mode.AI, LocalDate.of(2026, 12, 1), 3, 2, 1, "Hà Nội", 5_000_000L,
             SpendLevel.STANDARD, List.of("bien"), Pace.NORMAL, Transport.MOTORBIKE,
-            new Lodging(LodgingMode.PLACE, 15L), List.of(1L, 2L), List.of(3L), "có trẻ nhỏ");
+            new Lodging(LodgingMode.PLACE, 15L), List.of(1L, 2L), List.of(3L), "có trẻ nhỏ",
+            List.of(Prearranged.MEALS));
     }
 
     private static Set<String> invalidFields(TripRequest r) {
@@ -50,17 +52,20 @@ class TripRequestTest {
 
         TripInput in = ItineraryService.toInput(valid());
         assertThat(in).isEqualTo(new TripInput(LocalDate.of(2026, 12, 1), 3, 2, 1, 5_000_000L, SpendLevel.STANDARD,
-            List.of("bien"), Pace.NORMAL, Transport.MOTORBIKE, LodgingMode.PLACE, 15L, List.of(1L, 2L), List.of(3L)));
+            List.of("bien"), Pace.NORMAL, Transport.MOTORBIKE, LodgingMode.PLACE, 15L, List.of(1L, 2L), List.of(3L),
+            Set.of(Prearranged.MEALS)));
     }
 
     @Test
     void shapeErrorsAreReportedPerField() {
         TripRequest r = new TripRequest(null, null, 6, 0, 11, "x".repeat(81), null, null,
             List.of("a", "b", "c", "d", "e", "f"), null, null, new Lodging(null, null),
-            Arrays.asList(1L, null), List.of(), "x".repeat(501));
+            Arrays.asList(1L, null), List.of(), "x".repeat(501),
+            Arrays.asList(Prearranged.MEALS, Prearranged.TRANSPORT, null, Prearranged.LODGING));
 
         assertThat(invalidFields(r)).contains("mode", "startDate", "days", "adults", "children", "origin", "interests",
-            "pace", "transport", "lodging.mode", "mustInclude[1].<list element>", "notes");
+            "pace", "transport", "lodging.mode", "mustInclude[1].<list element>", "notes", "prearranged",
+            "prearranged[2].<list element>");
     }
 
     @Test
@@ -68,7 +73,7 @@ class TripRequestTest {
         TripRequest v = valid();
         TripRequest r = new TripRequest(v.mode(), v.startDate(), v.days(), v.adults(), v.children(), v.origin(),
             v.budgetVnd(), v.spendLevel(), v.interests(), v.pace(), v.transport(), null, v.mustInclude(), v.exclude(),
-            v.notes());
+            v.notes(), v.prearranged());
         assertThat(invalidFields(r)).containsExactly("lodging");
     }
 
@@ -77,13 +82,13 @@ class TripRequestTest {
         TripRequest v = valid();
         TripRequest manual = new TripRequest(TripRequest.Mode.MANUAL, v.startDate(), v.days(), v.adults(), v.children(),
             v.origin(), v.budgetVnd(), v.spendLevel(), v.interests(), v.pace(), v.transport(), v.lodging(),
-            v.mustInclude(), v.exclude(), v.notes());
+            v.mustInclude(), v.exclude(), v.notes(), v.prearranged());
         assertThatThrownBy(() -> ItineraryService.toInput(manual))
             .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.errors().getFirst().field()).isEqualTo("mode"));
 
         TripRequest noBudget = new TripRequest(v.mode(), v.startDate(), v.days(), v.adults(), v.children(), v.origin(),
             null, v.spendLevel(), v.interests(), v.pace(), v.transport(), v.lodging(), v.mustInclude(), v.exclude(),
-            v.notes());
+            v.notes(), v.prearranged());
         assertThatThrownBy(() -> ItineraryService.toInput(noBudget))
             .isInstanceOfSatisfying(ApiException.class,
                 e -> assertThat(e.errors().getFirst().field()).isEqualTo("budgetVnd"));

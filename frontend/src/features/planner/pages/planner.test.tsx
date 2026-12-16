@@ -328,43 +328,76 @@ describe('/planner/ai (form 4 bước)', () => {
     expect(sessionStorage.getItem(PENDING_SAVE_KEY)).not.toBeNull()
   })
 
-  it('422 BUDGET_TOO_LOW → quay về bước ngân sách, báo mức tối thiểu và cho dùng ngay', async () => {
-    setup('/planner/ai', () => json(422, { status: 422, code: 'BUDGET_TOO_LOW', minBudgetVnd: 7_500_000 }))
-    await fillToStep4()
+  it('ngân sách 0đ + "Đã lo sẵn" ăn uống, đi lại, chỗ ở → gửi prearranged và lodging NONE', async () => {
+    const zero = { lodging: 0, meals: 0, tickets: 0, transport: 0, other: 0, grand: 0 }
+    const arrangedPlan: TripPlan = {
+      ...plan, hotel: null, budgetVnd: 0, warnings: [], totals: zero,
+      request: { ...plan.request, prearranged: ['MEALS', 'TRANSPORT', 'LODGING'] },
+      days: [{ ...plan.days[0], items: [plan.days[0].items[0], { ...plan.days[0].items[1], estCostVnd: 0 }] }, plan.days[1]],
+    }
+    const { calls } = setup('/planner/ai', () => json(200, arrangedPlan))
+    fireEvent.change(screen.getByLabelText('Ngày đi'), { target: { value: START } })
+    fireEvent.change(screen.getByLabelText('Ngày về'), { target: { value: END } })
+    next()
+    fireEvent.change(await screen.findByLabelText('Tổng ngân sách (VND)'), { target: { value: '0' } })
+    for (const name of ['Ăn uống', 'Đi lại', 'Chỗ ở']) fireEvent.click(screen.getByRole('checkbox', { name }))
+    expect(screen.getByRole('checkbox', { name: 'Chỗ ở' })).toBeChecked()
+    // Bỏ tick "Đi lại" rồi tick lại: không trùng
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đi lại' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đi lại' }))
+    next()
+    fireEvent.click(await screen.findByRole('button', { name: 'Biển' }))
+    next()
+    await screen.findByRole('heading', { name: 'Di chuyển & ghi chú' })
+    // "Chỗ ở" đã lo = lựa chọn "Không cần / đã có chỗ ở" ở bước 4
+    expect(screen.getByRole('radio', { name: 'Không cần / đã có chỗ ở' })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('Ngân sách tối thiểu khoảng 7.500.000đ cho chuyến đi này.')
-    expect(screen.getByRole('heading', { name: 'Ngân sách của bạn' })).toBeInTheDocument()
-    // Sửa ô ngân sách: gợi ý vẫn còn khi chưa đủ (mức tối thiểu không phụ thuộc ngân sách)
-    const input = screen.getByLabelText('Tổng ngân sách (VND)')
-    fireEvent.change(input, { target: { value: '50000001' } })
-    fireEvent.change(input, { target: { value: '6000000' } })
-    expect(screen.getByRole('alert')).toHaveTextContent('7.500.000đ')
-    expect(input).toHaveAttribute('aria-invalid', 'true')
-    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Dùng 7.500.000đ' }))
-    expect(input).toHaveValue('7500000')
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(input).toHaveFocus() // nút "Dùng" biến mất cùng khung gợi ý → focus về ô ngân sách
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/itineraries/generate'))).toBe(true))
+    const sent = JSON.parse(String(calls.find((c) => c.url.endsWith('/itineraries/generate'))?.init?.body))
+    expect(sent).toMatchObject({ budgetVnd: 0, prearranged: ['MEALS', 'TRANSPORT', 'LODGING'], lodging: { mode: 'NONE' } })
+    // Kết quả: ngân sách 0đ là ngân sách thật; bữa ăn và khoản đã lo ghi "Đã lo sẵn" thay vì "Chưa có giá"/0đ
+    expect(await screen.findByText('Ngân sách: 0đ')).toBeInTheDocument()
+    expect(screen.getByText('Bữa ăn (đã lo sẵn)')).toBeInTheDocument()
+    // bữa ăn + 3 dòng cơ cấu chi phí (ăn uống, đi lại, lưu trú) + ô khách sạn
+    expect(screen.getAllByText('Đã lo sẵn')).toHaveLength(5)
+    expect(screen.queryByText(/chưa gồm lưu trú/)).toBeNull()
+    expect(screen.queryByText('Chưa đặt ngân sách')).toBeNull()
   })
 
-  it('422 rồi đổi mức chi tiêu hoặc số ngày → bỏ mức tối thiểu cũ', async () => {
-    setup('/planner/ai', () => json(422, { status: 422, code: 'BUDGET_TOO_LOW', minBudgetVnd: 7_500_000 }))
+  it('bỏ tick "Chỗ ở" → trả lại cách chọn lưu trú cũ', async () => {
+    const hotel = { id: 15, slug: 'ks', name: 'Khách sạn A' }
+    saveDraft({ ...emptyDraft(), startDate: START, endDate: END, step: 2, lodgingMode: 'PLACE', lodgingPlace: hotel })
+    setup('/planner/ai')
+    const lodging = await screen.findByRole('checkbox', { name: 'Chỗ ở' })
+    fireEvent.click(lodging)
+    expect(stored()).toMatchObject({ lodgingMode: 'NONE' })
+    fireEvent.click(lodging)
+    expect(stored()).toMatchObject({ lodgingMode: 'PLACE', lodgingPlace: hotel })
+  })
+
+  it.each([
+    [{ id: 15, slug: 'ks', name: 'Khách sạn A' }, 'PLACE'],
+    [null, 'AUTO'],
+  ])('nháp đã tick "Chỗ ở" từ trước, bỏ tick → khách sạn đã chọn, không thì tự chọn (%#)', async (lodgingPlace, mode) => {
+    saveDraft({ ...emptyDraft(), startDate: START, endDate: END, step: 2, lodgingMode: 'NONE', lodgingPlace })
+    setup('/planner/ai')
+    const lodging = await screen.findByRole('checkbox', { name: 'Chỗ ở' })
+    expect(lodging).toBeChecked()
+    fireEvent.click(lodging)
+    expect(stored()).toMatchObject({ lodgingMode: mode })
+  })
+
+  it('400 lỗi phần tử prearranged → về bước 2, lỗi gắn vào nhóm "Đã lo sẵn"', async () => {
+    setup('/planner/ai', () => json(400, {
+      status: 400, code: 'VALIDATION_ERROR', errors: [{ field: 'prearranged[0]', message: 'Khoản đã lo sẵn không hợp lệ' }],
+    }))
     await fillToStep4()
     fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
-    await screen.findByRole('alert')
-    fireEvent.click(screen.getByRole('radio', { name: /Tiết kiệm/ }))
-    expect(screen.queryByRole('alert')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }))
-    next()
-    fireEvent.click(await screen.findByRole('button', { name: 'Tạo lịch trình' }))
-    await screen.findByRole('alert')
-    fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
-    fireEvent.change(await screen.findByLabelText('Ngày về'), { target: { value: addDays(START, 1) } })
-    next()
-    await screen.findByRole('heading', { name: 'Ngân sách của bạn' })
-    expect(screen.queryByRole('alert')).toBeNull()
+    const msg = await screen.findByText('Khoản đã lo sẵn không hợp lệ')
+    expect(msg).toHaveAttribute('id', 'f-prearranged-error')
+    const group = screen.getByRole('group', { name: 'Đã lo sẵn (không tính vào ngân sách)' })
+    expect(group).toHaveAttribute('aria-describedby', 'f-prearranged-error')
+    await waitFor(() => expect(group).toHaveFocus())
   })
 
   it('400 có errors[] → về đúng bước của trường lỗi và hiện thông báo của BE', async () => {

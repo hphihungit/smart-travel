@@ -24,8 +24,12 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -86,9 +90,9 @@ class ItineraryControllerIT {
 
     @Test
     void generatesThreeDayPlanWithoutLoginAndUnderOneSecond() throws Exception {
-        generate(request(15_000_000)).andExpect(status().isOk()); // làm nóng JIT/cache truy vấn
+        generate(request(20_000_000)).andExpect(status().isOk()); // làm nóng JIT/cache truy vấn
         long t0 = System.nanoTime();
-        String body = generate(request(15_000_000))
+        String body = generate(request(20_000_000))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.request.origin").value("Hà Nội"))
             .andExpect(jsonPath("$.days", hasSize(3)))
@@ -97,7 +101,7 @@ class ItineraryControllerIT {
             .andExpect(jsonPath("$.days[0].title").isString())
             .andExpect(jsonPath("$.days[0].items[0].start", matchesPattern("\\d{2}:\\d{2}")))
             .andExpect(jsonPath("$.hotel.category").value("HOTEL"))
-            .andExpect(jsonPath("$.budgetVnd").value(15_000_000))
+            .andExpect(jsonPath("$.budgetVnd").value(20_000_000))
             .andReturn().getResponse().getContentAsString();
         long ms = (System.nanoTime() - t0) / 1_000_000;
         assertThat(ms).as("PRD US4.1: dưới 1 giây").isLessThan(1000);
@@ -108,7 +112,7 @@ class ItineraryControllerIT {
             + totals.get("transport").longValue() + totals.get("other").longValue();
         assertThat(totals.get("grand").longValue()).isEqualTo(sum);
         List<Map<String, Object>> warnings = (List<Map<String, Object>>) plan.get("warnings");
-        if (totals.get("grand").longValue() > 15_000_000) {
+        if (totals.get("grand").longValue() > 20_000_000) {
             assertThat(warnings).extracting(w -> w.get("code")).contains("OVER_BUDGET");
         }
         // Mỗi điểm tham quan xuất hiện tối đa 1 lần, có thẻ địa điểm đầy đủ
@@ -126,11 +130,101 @@ class ItineraryControllerIT {
     }
 
     @Test
-    void lowBudgetIs422WithMinimum() throws Exception {
-        generate(request(500_000))
-            .andExpect(status().isUnprocessableContent())
-            .andExpect(jsonPath("$.code").value("BUDGET_TOO_LOW"))
-            .andExpect(jsonPath("$.minBudgetVnd").isNumber());
+    void lowBudgetStillPlansWithoutHotelAndWarns() throws Exception {
+        // Trước đây 422 BUDGET_TOO_LOW (khách sạn seed 3,5 triệu/đêm đòi tối thiểu 17,5 triệu)
+        generate(request(5_000_000))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.hotel").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.request.lodging.mode").value("NONE"))
+            .andExpect(jsonPath("$.days", hasSize(3)))
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("NO_HOTEL_IN_BUDGET")));
+
+        // 0đ, không lo sẵn gì: vẫn có điểm miễn phí (tiền đi lại không chặn), 0đ vé, báo vượt ngân sách
+        generate(request(0))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.days[*].items[?(@.type == 'VISIT')]", not(empty())))
+            .andExpect(jsonPath("$.totals.tickets").value(0))
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("OVER_BUDGET")));
+    }
+
+    @Test
+    void zeroBudgetWithMealsAndTransportArrangedCostsNothing() throws Exception {
+        Map<String, Object> r = request(0);
+        r.put("lodging", Map.of("mode", "NONE"));
+        r.put("prearranged", List.of("MEALS", "TRANSPORT"));
+        generate(r)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.budgetVnd").value(0))
+            .andExpect(jsonPath("$.totals.grand").value(0))
+            .andExpect(jsonPath("$.request.prearranged", hasSize(2)))
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("OVER_BUDGET"))))
+            .andExpect(jsonPath("$.days[0].items[?(@.type == 'VISIT')]", not(empty())));
+
+        Map<String, Object> negative = request(-1);
+        generate(negative).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors[0].field").value("budgetVnd"));
+        Map<String, Object> badKind = request(0);
+        badKind.put("prearranged", List.of("HOTEL"));
+        generate(badKind).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void placeWithLodgingArrangedHasNoHotelInGenerateAndRecompute() throws Exception {
+        // Review 3: generate không xếp khách sạn (đã lo chỗ ở) nhưng trả lại nguyên PLACE → recompute/lưu tính tiền phòng
+        long hotel = jdbc.sql("SELECT id FROM place WHERE category = 'HOTEL' LIMIT 1").query(Long.class).single();
+        Map<String, Object> r = request(50_000_000);
+        r.put("lodging", Map.of("mode", "PLACE", "placeId", hotel));
+        r.put("prearranged", List.of("LODGING"));
+        Map<String, Object> plan = json.readValue(generate(r).andExpect(status().isOk())
+            .andExpect(jsonPath("$.hotel").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.totals.lodging").value(0))
+            .andExpect(jsonPath("$.request.lodging.mode").value("NONE"))
+            .andReturn().getResponse().getContentAsString(), Map.class);
+        recompute(SavedItineraryControllerIT.toRecompute(plan)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totals.lodging").value(0))
+            .andExpect(jsonPath("$.totals").value(plan.get("totals")));
+        // Gửi thẳng PLACE + LODGING cho recompute cũng không tính khách sạn
+        Map<String, Object> body = SavedItineraryControllerIT.toRecompute(plan);
+        body.put("request", r);
+        recompute(body).andExpect(status().isOk())
+            .andExpect(jsonPath("$.hotel").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.totals.lodging").value(0));
+    }
+
+    @Test
+    void recomputeKeepsPrearrangedCostsAndHotelWarning() throws Exception {
+        // Lo sẵn cả ba: recompute ra đúng tổng 0 như lúc lập, không cảnh báo lưu trú
+        Map<String, Object> r = request(0);
+        r.put("lodging", Map.of("mode", "NONE"));
+        r.put("prearranged", List.of("MEALS", "TRANSPORT", "LODGING"));
+        Map<String, Object> plan = json.readValue(generate(r).andExpect(status().isOk())
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("NO_HOTEL_IN_BUDGET"))))
+            .andReturn().getResponse().getContentAsString(), Map.class);
+        Map<String, Object> body = SavedItineraryControllerIT.toRecompute(plan);
+        recompute(body).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totals.grand").value(0))
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("NO_HOTEL_IN_BUDGET"))))
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("OVER_BUDGET"))));
+        // Bỏ prearranged → bữa ăn/đi lại tính tiền, 0đ thì vượt ngân sách, và NONE thành "chưa có lưu trú"
+        Map<String, Object> req = new LinkedHashMap<>((Map<String, Object>) plan.get("request"));
+        req.remove("prearranged");
+        recompute(Map.of("request", req, "days", body.get("days"))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totals.grand", greaterThan(0)))
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("OVER_BUDGET")))
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("NO_HOTEL_IN_BUDGET")));
+        // Không đặt ngân sách → không có gì để vượt
+        req.remove("budgetVnd");
+        recompute(Map.of("request", req, "days", body.get("days"))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.budgetVnd").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("OVER_BUDGET"))));
+
+        // AUTO không vừa ngân sách → generate trả NONE; lưu/sửa lại vẫn cảnh báo "chưa gồm lưu trú"
+        Map<String, Object> noHotel = json.readValue(generate(request(3_000_000))
+            .andExpect(jsonPath("$.request.lodging.mode").value("NONE"))
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("NO_HOTEL_IN_BUDGET")))
+            .andReturn().getResponse().getContentAsString(), Map.class);
+        recompute(SavedItineraryControllerIT.toRecompute(noHotel)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("NO_HOTEL_IN_BUDGET")));
     }
 
     @Test
@@ -158,9 +252,9 @@ class ItineraryControllerIT {
 
     @Test
     void generateIsRateLimitedPerIp() throws Exception {
-        Map<String, Object> low = request(500_000); // 422 nhanh, vẫn tính lượt
+        Map<String, Object> low = request(500_000);
         for (int i = 0; i < 30; i++) {
-            generate(low).andExpect(status().isUnprocessableContent());
+            generate(low).andExpect(status().isOk());
         }
         generate(low).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
     }
@@ -172,7 +266,7 @@ class ItineraryControllerIT {
     @Test
     void recomputeOfGeneratedPlanKeepsTimesAndTotals() throws Exception {
         Map<String, Object> plan = json.readValue(
-            generate(request(15_000_000)).andReturn().getResponse().getContentAsString(), Map.class);
+            generate(request(20_000_000)).andReturn().getResponse().getContentAsString(), Map.class);
 
         Map<String, Object> req = (Map<String, Object>) plan.get("request");
         Object hotelId = ((Map<String, Object>) plan.get("hotel")).get("id");
@@ -285,11 +379,11 @@ class ItineraryControllerIT {
     @Test
     void startDateMustBeInRange() throws Exception {
         for (String date : List.of("+999999999-12-31", "1900-01-01", "2026-11-14", "2028-11-17")) {
-            Map<String, Object> r = request(15_000_000);
+            Map<String, Object> r = request(20_000_000);
             r.put("startDate", date);
             generate(r).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("startDate"));
         }
-        Map<String, Object> yesterday = request(15_000_000);
+        Map<String, Object> yesterday = request(20_000_000);
         yesterday.put("startDate", "2026-11-15");
         generate(yesterday).andExpect(status().isOk());
 
@@ -306,7 +400,7 @@ class ItineraryControllerIT {
     /** Review D10: gửi lodging AUTO cho lộ trình nhiều ngày từng làm mất tiền khách sạn không cảnh báo. */
     @Test
     void recomputeOfMultiDayTripRejectsAutoLodging() throws Exception {
-        Map<String, Object> req = request(15_000_000); // lodging AUTO, 3 ngày
+        Map<String, Object> req = request(20_000_000); // lodging AUTO, 3 ngày
         List<Map<String, Object>> days = new ArrayList<>();
         for (int i = 1; i <= 3; i++) days.add(Map.of("dayIndex", i, "items", List.of()));
         recompute(Map.of("request", req, "days", days))
@@ -331,7 +425,7 @@ class ItineraryControllerIT {
     @Test
     void autoWithoutAnyHotelEchoesNoneAndRecomputes() throws Exception {
         jdbc.sql("UPDATE place SET status = 'DRAFT' WHERE category = 'HOTEL'").update();
-        Map<String, Object> plan = json.readValue(generate(request(15_000_000))
+        Map<String, Object> plan = json.readValue(generate(request(20_000_000))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.hotel").value(org.hamcrest.Matchers.nullValue()))
             .andExpect(jsonPath("$.request.lodging.mode").value("NONE"))
@@ -349,7 +443,7 @@ class ItineraryControllerIT {
     /** Review D10 vòng 2: PLACE thiếu placeId từng ra 200 không khách sạn, không cảnh báo. */
     @Test
     void recomputeRejectsPlaceLodgingWithoutId() throws Exception {
-        Map<String, Object> req = request(15_000_000);
+        Map<String, Object> req = request(20_000_000);
         req.put("lodging", Map.of("mode", "PLACE"));
         List<Map<String, Object>> days = new ArrayList<>();
         for (int i = 1; i <= 3; i++) days.add(Map.of("dayIndex", i, "items", List.of()));

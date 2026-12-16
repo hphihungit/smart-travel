@@ -14,7 +14,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 
-import vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException;
 import vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException;
 import vn.smarttravel.itinerary.engine.EngineParams.SpendTier;
 import vn.smarttravel.itinerary.engine.EngineTypes.Category;
@@ -41,7 +40,6 @@ public final class ItineraryEngine {
     public static final int MAX_DAYS = 5;
     public static final int MAX_ADULTS = 10;
     public static final int MAX_CHILDREN = 10;
-    public static final long MIN_BUDGET_VND = 500_000L;
     public static final int MAX_INTERESTS = 5;
     public static final int MAX_MUST_INCLUDE = 5;
 
@@ -58,7 +56,7 @@ public final class ItineraryEngine {
         this.params = Objects.requireNonNull(params);
     }
 
-    /** Bước 1–5. Ném {@link TripValidationException} hoặc {@link BudgetTooLowException}. */
+    /** Bước 1–5. Ném {@link TripValidationException}. */
     public Preparation prepare(TripInput in, List<PlaceSnapshot> places) {
         Map<Long, PlaceSnapshot> byId = new TreeMap<>();
         for (PlaceSnapshot p : places) {
@@ -77,14 +75,13 @@ public final class ItineraryEngine {
         long otherFixed = fixedCosts(in, sorted, null).totalVnd();
         HotelChoice hotel = chooseHotel(in, sorted, byId, rooms, nights, spendable - otherFixed, warnings);
 
-        // Bước 3
+        // Bước 3. Ngân sách không đủ chi phí cố định (kể cả 0đ) vẫn lập: tham quan còn 0đ nên chỉ xếp được điểm
+        // miễn phí, tổng vượt ngân sách thì bước 10 cảnh báo OVER_BUDGET.
         FixedCosts fixed = fixedCosts(in, sorted, hotel);
-        long budgetVisit = spendable - fixed.totalVnd();
-        if (budgetVisit < 0) {
-            // AUTO mà đi tới đây thì không khách sạn nào vừa trần → hotel là khách sạn rẻ nhất
-            long autoHotel = in.lodgingMode() == LodgingMode.AUTO && hotel != null ? hotel.costVnd() : 0;
-            throw new BudgetTooLowException(minBudget(fixed.totalVnd(), autoHotel, in.days()));
-        }
+        long budgetVisit = Math.max(0, spendable - fixed.totalVnd());
+        // Bước 6–9 tiêu vé + tiền chặng từ phần chi được sau lưu trú, bữa ăn, thuê xe (đủ ngân sách thì = tham quan +
+        // dự phòng di chuyển; thiếu thì không lấy dự phòng di chuyển ra mua vé)
+        long variableBudget = Math.max(0, spendable - fixed.lodgingVnd() - fixed.mealsVnd() - fixed.vehicleRentalVnd());
 
         // Bước 4
         double perPersonDay = (double) budgetVisit / (in.people() * (double) in.days());
@@ -92,13 +89,16 @@ public final class ItineraryEngine {
                 ? params.lambdaLowBudget() : params.lambda();
         List<ScoredCandidate> candidates = scoreCandidates(in, sorted, budgetVisit, lambda);
 
-        // Bước 5
-        List<Zone> dayZones = assignZones(in, candidates);
+        // Bước 5. Chỉ chia ngày cho zone có điểm trả được bằng phần tiền của một ngày (không còn tiền tham quan → chỉ
+        // điểm 0đ/bắt buộc); không thì ngân sách thấp ra ngày ở zone không đi được điểm nào trong khi zone khác còn điểm
+        long zoneDayBudget = budgetVisit == 0 ? 0 : variableBudget / in.days();
+        List<Zone> dayZones = assignZones(in, candidates.stream().filter(c -> affordable(c, zoneDayBudget)).toList());
 
-        return new Preparation(rooms, nights, hotel, fixed, budgetVisit, lambda, candidates, dayZones, warnings);
+        return new Preparation(rooms, nights, hotel, fixed, budgetVisit, variableBudget, lambda, candidates, dayZones,
+                warnings);
     }
 
-    /** Bước 1–10: lập lộ trình (chế độ AI). Ném {@link TripValidationException} hoặc {@link BudgetTooLowException}. */
+    /** Bước 1–10: lập lộ trình (chế độ AI). Ném {@link TripValidationException}. */
     public Plan generate(TripInput in, List<PlaceSnapshot> places) {
         Preparation prep = prepare(in, places);
         return new TripPlanner(params, in, prep, sortedById(places)).generate();
@@ -107,12 +107,21 @@ public final class ItineraryEngine {
     /**
      * Chỉ bước 8 và 10 trên đúng thứ tự người dùng xếp: giữ nguyên thứ tự và giờ của mục khoá, không chèn bữa,
      * không bỏ điểm. Cảnh báo: {@code TIME_OVERLAP}, {@code OUTSIDE_OPENING_HOURS}, {@code PLACE_CLOSED},
-     * {@code DAY_OVERFILLED}, {@code OVER_BUDGET} (khi {@code budgetVnd > 0}).
+     * {@code DAY_OVERFILLED}, {@code OVER_BUDGET} (khi có ngân sách).
      *
      * @param hotelPlaceId khách sạn của lộ trình (null = không lưu trú); đi 1 ngày thì bỏ qua
      * @param days         đúng {@code in.days()} ngày, {@code dayIndex} 1..n theo thứ tự
      */
     public Plan recompute(TripInput in, Long hotelPlaceId, List<Plan.DayInput> days, List<PlaceSnapshot> places) {
+        return recompute(in, hotelPlaceId, days, places, false);
+    }
+
+    /**
+     * @param hotelMissing lộ trình AI nhiều ngày không có khách sạn mà người dùng không lo sẵn chỗ ở (AUTO không tìm được
+     *                     khách sạn vừa ngân sách) → cảnh báo lại {@code NO_HOTEL_IN_BUDGET} (không có {@code capVnd})
+     */
+    public Plan recompute(TripInput in, Long hotelPlaceId, List<Plan.DayInput> days, List<PlaceSnapshot> places,
+                          boolean hotelMissing) {
         Map<Long, PlaceSnapshot> byId = new TreeMap<>();
         for (PlaceSnapshot p : places) {
             byId.put(p.id(), p);
@@ -141,16 +150,20 @@ public final class ItineraryEngine {
         EngineParams.RouteParams rp = params.route();
         SpendTier tier = params.spendTiers().get(in.spendLevel() == null ? SpendLevel.STANDARD : in.spendLevel());
         long mealPrice = medianMealPrice(sorted, tier);
-        Routing routing = new Routing(rp, in.transport(), in.adults(), in.people(), params.adultsPerMotorbike());
+        Routing routing = new Routing(rp, in.transport(), in.adults(), in.people(), params.adultsPerMotorbike(),
+                in.transportArranged());
         int buffer = params.pace().get(in.pace()).bufferMinutes();
-        DayTimer timer = new DayTimer(rp, routing, buffer, mealPrice, in.adults(), in.children());
+        DayTimer timer = new DayTimer(rp, routing, buffer, mealPrice, in.adults(), in.children(), in.mealsArranged());
         Routing.Point hotelPt = hotel == null ? null : Routing.Point.of(hotel.place());
 
         List<Warning> warnings = new ArrayList<>();
+        if (hotelMissing && hotel == null && nights > 0 && !in.lodgingArranged()) {
+            warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET, Map.of()));
+        }
         List<Plan.Day> outDays = new ArrayList<>();
         long meals = 0;
         long tickets = 0;
-        long transport = in.transport() == Transport.MOTORBIKE
+        long transport = in.transport() == Transport.MOTORBIKE && !in.transportArranged()
                 ? (long) ceilDiv(in.adults(), params.adultsPerMotorbike()) * in.days() * params.motorbikeRentalPerDayVnd()
                 : 0;
         long other = 0;
@@ -228,8 +241,9 @@ public final class ItineraryEngine {
         }
     }
 
-    static void addOverBudget(Plan.Totals totals, long budgetVnd, List<Warning> warnings) {
-        if (budgetVnd > 0 && totals.grandVnd() > budgetVnd) {
+    /** {@code budgetVnd} null = chưa đặt ngân sách (không cảnh báo); 0đ mà tổng > 0 vẫn là vượt. */
+    static void addOverBudget(Plan.Totals totals, Long budgetVnd, List<Warning> warnings) {
+        if (budgetVnd != null && totals.grandVnd() > budgetVnd) {
             warnings.add(new Warning(WarningCode.OVER_BUDGET,
                     Map.of("grandVnd", totals.grandVnd(), "budgetVnd", budgetVnd)));
         }
@@ -250,7 +264,8 @@ public final class ItineraryEngine {
         require(in.days() >= MIN_DAYS && in.days() <= MAX_DAYS, "days", "Số ngày từ 1 đến 5");
         require(in.adults() >= 1 && in.adults() <= MAX_ADULTS, "adults", "Số người lớn từ 1 đến 10");
         require(in.children() >= 0 && in.children() <= MAX_CHILDREN, "children", "Số trẻ em từ 0 đến 10");
-        require(in.budgetVnd() >= MIN_BUDGET_VND, "budgetVnd", "Ngân sách tối thiểu 500.000 đ");
+        require(in.budgetVnd() != null, "budgetVnd", "Nhập ngân sách");
+        require(in.budgetVnd() >= 0, "budgetVnd", "Ngân sách không hợp lệ");
         require(in.spendLevel() != null, "spendLevel", "Chọn mức chi tiêu");
         require(in.pace() != null, "pace", "Chọn nhịp độ");
         require(in.transport() != null, "transport", "Chọn phương tiện");
@@ -288,12 +303,17 @@ public final class ItineraryEngine {
 
     /**
      * @param leftAfterOtherFixedVnd ngân sách chi được trừ bữa ăn và thuê xe. Trần khách sạn AUTO =
-     *        min(40% ngân sách, phần này − tham quan tối thiểu 200.000đ/ngày), nên khách sạn vừa trần
-     *        không bao giờ gây {@code BUDGET_TOO_LOW}, và {@code minBudgetVnd} tính từ khách sạn rẻ nhất là đủ.
+     *        min(40% ngân sách, phần này − tham quan tối thiểu 200.000đ/ngày). Không khách sạn nào vừa trần thì
+     *        không xếp khách sạn (null) + cảnh báo {@code NO_HOTEL_IN_BUDGET}: lộ trình chưa gồm lưu trú.
      */
     HotelChoice chooseHotel(TripInput in, List<PlaceSnapshot> sorted, Map<Long, PlaceSnapshot> byId,
                             int rooms, int nights, long leftAfterOtherFixedVnd, List<Warning> warnings) {
-        if (nights == 0 || in.lodgingMode() == LodgingMode.NONE) {
+        if (nights == 0 || in.lodgingArranged()) {
+            return null;
+        }
+        if (in.lodgingMode() == LodgingMode.NONE) {
+            // NONE mà không lo sẵn chỗ ở = chưa có lưu trú (như lúc AUTO không tìm được): vẫn cảnh báo, khớp recompute
+            warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET, Map.of()));
             return null;
         }
         if (in.lodgingMode() == LodgingMode.PLACE) {
@@ -308,7 +328,8 @@ public final class ItineraryEngine {
         long cap = Math.max(0, Math.min(share(in.budgetVnd(), params.hotelBudgetShare()),
                 leftAfterOtherFixedVnd - params.minVisitBudgetPerDayVnd() * in.days()));
         if (options.isEmpty()) {
-            warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET, Map.of("capVnd", cap)));
+            // Không có khách sạn nào có giá: không phải do ngân sách → không kèm capVnd
+            warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET, Map.of()));
             return null;
         }
 
@@ -331,13 +352,8 @@ public final class ItineraryEngine {
         if (anyTier.isPresent()) {
             return anyTier.get();
         }
-
-        HotelChoice cheapest = options.stream()
-                .min(Comparator.comparingLong(HotelChoice::costVnd).thenComparingLong(h -> h.place().id()))
-                .orElseThrow();
-        warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET,
-                Map.of("capVnd", cap, "hotelCostVnd", cheapest.costVnd())));
-        return cheapest;
+        warnings.add(new Warning(WarningCode.NO_HOTEL_IN_BUDGET, Map.of("capVnd", cap)));
+        return null;
     }
 
     private static HotelChoice hotelChoice(PlaceSnapshot p, int rooms, int nights) {
@@ -352,16 +368,17 @@ public final class ItineraryEngine {
 
     // ---------------------------------------------------------------- bước 3
 
+    /** Khoản đã lo sẵn ({@link TripInput#prearranged()}) tính 0đ: bữa ăn (giá bữa = 0), thuê xe và tiền chặng. */
     FixedCosts fixedCosts(TripInput in, List<PlaceSnapshot> sorted, HotelChoice hotel) {
         long lodging = hotel == null ? 0 : hotel.costVnd();
-        long mealPrice = medianMealPrice(sorted, params.spendTiers().get(in.spendLevel()));
+        long mealPrice = in.mealsArranged() ? 0 : medianMealPrice(sorted, params.spendTiers().get(in.spendLevel()));
         long meals = (long) params.mealsPerDay() * in.days() * in.people() * mealPrice;
-        long vehicle = in.transport() == Transport.MOTORBIKE
+        long vehicle = in.transport() == Transport.MOTORBIKE && !in.transportArranged()
                 ? (long) ceilDiv(in.adults(), params.adultsPerMotorbike()) * in.days()
                         * params.motorbikeRentalPerDayVnd()
                 : 0;
         long transport = new Routing(params.route(), in.transport(), in.adults(), in.people(),
-                params.adultsPerMotorbike()).costForKm(params.route().dailyTransportKm()) * in.days();
+                params.adultsPerMotorbike(), in.transportArranged()).costForKm(params.route().dailyTransportKm()) * in.days();
         return new FixedCosts(lodging, meals, vehicle, transport, mealPrice);
     }
 
@@ -389,24 +406,6 @@ public final class ItineraryEngine {
         }
         long sum = prices.get(n / 2 - 1) + prices.get(n / 2);
         return (sum + 1) / 2; // làm tròn lên
-    }
-
-    /**
-     * Ngân sách nhỏ nhất (làm tròn lên nghìn đồng) để chi được ≥ cố định + 200.000 × ngày, và với AUTO thì
-     * khách sạn rẻ nhất còn ≤ 40% ngân sách: {@code max(ceil((cố định + 200.000 × ngày) / 0,9), ceil(khách sạn / 0,4))}.
-     * Ở mức này khách sạn rẻ nhất vừa trần AUTO nên không có {@code NO_HOTEL_IN_BUDGET}.
-     *
-     * @param autoHotelVnd chi phí khách sạn rẻ nhất khi AUTO; 0 khi PLACE/NONE/1 ngày
-     */
-    long minBudget(long fixedTotal, long autoHotelVnd, int days) {
-        long needed = fixedTotal + params.minVisitBudgetPerDayVnd() * days;
-        long total = Math.max(ceilRatio(needed, 1 - params.reserveShare()),
-                ceilRatio(autoHotelVnd, params.hotelBudgetShare()));
-        return ceilDiv(total, 1000) * 1000;
-    }
-
-    private static long ceilRatio(long amountVnd, double ratio) {
-        return (long) Math.ceil(amountVnd / ratio - EPS);
     }
 
     // ---------------------------------------------------------------- bước 4
@@ -440,6 +439,20 @@ public final class ItineraryEngine {
         out.sort(Comparator.comparingDouble(ScoredCandidate::score).reversed()
                 .thenComparingLong(c -> c.place().id()));
         return out;
+    }
+
+    /**
+     * Trả được với {@code dayBudgetVnd}: điểm bắt buộc luôn được; điểm khác khi chi phí ≤ phần tiền đó. Điểm chỉ có giá
+     * dịch vụ (vd tour Cù Lao Chàm: {@link #visitCost} = 0 vì giá dịch vụ không cộng vào tổng) xét theo giá dịch vụ thấp
+     * nhất — không có tiền thì không đi được.
+     */
+    static boolean affordable(ScoredCandidate c, long dayBudgetVnd) {
+        if (c.mustInclude()) {
+            return true;
+        }
+        long need = c.costVnd() > 0 ? c.costVnd() : c.place().prices().stream()
+                .filter(p -> p.type() == PriceType.SERVICE).mapToLong(PlaceSnapshot.Price::minVnd).min().orElse(0);
+        return need <= dayBudgetVnd;
     }
 
     /**
@@ -565,10 +578,6 @@ public final class ItineraryEngine {
     }
 
     private static int ceilDiv(int a, int b) {
-        return (a + b - 1) / b;
-    }
-
-    private static long ceilDiv(long a, long b) {
         return (a + b - 1) / b;
     }
 

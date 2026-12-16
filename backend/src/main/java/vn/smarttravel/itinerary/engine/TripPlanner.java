@@ -62,10 +62,12 @@ final class TripPlanner {
         this.prep = prep;
         this.foods = sortedPlaces.stream().filter(p -> p.category() == Category.FOOD).toList();
         this.tier = params.spendTiers().get(in.spendLevel());
-        this.routing = new Routing(rp, in.transport(), in.adults(), in.people(), params.adultsPerMotorbike());
+        this.routing = new Routing(rp, in.transport(), in.adults(), in.people(), params.adultsPerMotorbike(),
+                in.transportArranged());
         this.buffer = params.pace().get(in.pace()).bufferMinutes();
         this.paceMinutes = params.pace().get(in.pace()).visitHours() * 60;
-        this.timer = new DayTimer(rp, routing, buffer, prep.fixed().mealPerPersonVnd(), in.adults(), in.children());
+        this.timer = new DayTimer(rp, routing, buffer, prep.fixed().mealPerPersonVnd(), in.adults(), in.children(),
+                in.mealsArranged());
         this.hotel = prep.hotel() == null ? null : Point.of(prep.hotel().place());
     }
 
@@ -78,24 +80,35 @@ final class TripPlanner {
         long tickets = 0;
         long transport = prep.fixed().vehicleRentalVnd();
         long other = 0;
-        // Ngân sách biến đổi = tham quan + dự phòng di chuyển; mỗi ngày tiêu vé + tiền chặng + phần bữa ăn đắt hơn ước tính.
-        long variableBudget = prep.budgetVisitVnd() + prep.fixed().transportVnd();
+        // Ngân sách biến đổi (đủ ngân sách: tham quan + dự phòng di chuyển); mỗi ngày tiêu vé + tiền chặng + phần bữa ăn đắt hơn ước tính.
+        long variableBudget = prep.variableBudgetVnd();
         long spent = 0;
+        boolean tightTrip = prep.budgetVisitVnd() == 0
+                || variableBudget / in.days() < params.minVisitBudgetPerDayVnd();
         for (int i = 0; i < in.days(); i++) {
             LocalDate date = in.startDate().plusDays(i);
             Zone zone = i < prep.dayZones().size() ? prep.dayZones().get(i) : null;
             // Phần còn lại chia đều cho các ngày còn lại (ngày trước tiêu ít thì ngày sau được nhiều hơn và ngược lại).
-            long dayBudget = (variableBudget - spent) / (in.days() - i);
+            // Phần còn lại chia cho số ngày còn lại (âm khi ngày trước tiêu quá, vd điểm bắt buộc đắt: giữ âm như cũ —
+            // kẹp về 0 cho phần bữa rẻ hơn ước tính bù tiền chặng, lộ trình vượt ngân sách dù có cách giữ). Chuyến eo hẹp (không còn tiền tham quan, hoặc ngân sách
+            // biến đổi < mức tham quan tối thiểu mỗi ngày): ngân sách ngày chỉ giới hạn tiền VÉ, tiền chặng/bữa không chặn
+            // điểm (đi lại là bắt buộc, vượt → OVER_BUDGET ở bước 10) — không thì tiền chặng chặn cả điểm 0đ. Xét theo
+            // CẢ CHUYẾN: ngân sách bình thường mà điểm bắt buộc tiêu hết tiền thì giữ trong ngân sách (ít điểm hơn).
+            long share = prep.budgetVisitVnd() == 0 ? 0 : (variableBudget - spent) / (in.days() - i);
+            long dayBudget = tightTrip ? Math.max(0, share) : share;   // eo hẹp giới hạn tiền vé: âm vẫn nhận điểm 0đ
+            boolean ticketsOnly = tightTrip;
             long mealEstimate = prep.fixed().mealsVnd() * (i + 1) / in.days() - prep.fixed().mealsVnd() * i / in.days();
             DayOfWeek dow = date.getDayOfWeek();
             List<ScoredCandidate> pool = zone == null ? List.of() : prep.candidates().stream()
                     .filter(c -> c.place().zone() == zone && !c.mustInclude())
+                    .filter(c -> ItineraryEngine.affordable(c, dayBudget))
                     .filter(c -> !usedVisits.contains(c.place().id()) && c.place().isOpenOn(dow))
                     .toList();
 
-            List<ScoredCandidate> chosen = select(mustByDay.getOrDefault(i, List.of()), pool, dayBudget); // bước 6
+            List<ScoredCandidate> chosen = select(mustByDay.getOrDefault(i, List.of()), pool, dayBudget,
+                    ticketsOnly);                                                                         // bước 6
             List<ScoredCandidate> ordered = order(chosen);                                               // bước 7
-            DayBuild built = repairAndFill(date, ordered, pool, dayBudget, mealEstimate);                // bước 8–9
+            DayBuild built = repairAndFill(date, ordered, pool, dayBudget, mealEstimate, ticketsOnly);   // bước 8–9
             spent += daySpend(built.result(), mealEstimate);
 
             DayResult r = built.result();
@@ -176,7 +189,8 @@ final class TripPlanner {
      * hoặc làm vượt ngân sách của ngày (vé + tiền chặng ước tính; điểm 0đ vẫn tốn tiền chặng), rồi xét tiếp
      * ứng viên sau.
      */
-    private List<ScoredCandidate> select(List<ScoredCandidate> must, List<ScoredCandidate> pool, long dayBudget) {
+    private List<ScoredCandidate> select(List<ScoredCandidate> must, List<ScoredCandidate> pool, long dayBudget,
+                                         boolean ticketsOnly) {
         List<ScoredCandidate> chosen = new ArrayList<>(must);
         int minutes = 0;
         long cost = 0;
@@ -184,7 +198,7 @@ final class TripPlanner {
         for (ScoredCandidate c : must) {
             Routing.Leg leg = routing.leg(last, Point.of(c.place()));
             minutes += leg.minutes() + c.place().avgVisitMinutes() + buffer;
-            cost += c.costVnd() + leg.costVnd();
+            cost += c.costVnd() + (ticketsOnly ? 0 : leg.costVnd());
             last = Point.of(c.place());
         }
         Set<Long> taken = new HashSet<>();
@@ -199,7 +213,7 @@ final class TripPlanner {
                 }
                 Routing.Leg leg = routing.leg(last, Point.of(c.place()));
                 int add = leg.minutes() + c.place().avgVisitMinutes() + buffer;
-                long addCost = c.costVnd() + leg.costVnd();
+                long addCost = c.costVnd() + (ticketsOnly ? 0 : leg.costVnd());
                 if (minutes + add > paceMinutes || cost + addCost > dayBudget) {
                     continue;
                 }
@@ -367,6 +381,9 @@ final class TripPlanner {
      * để không chọn quán ở xa chỉ vì id nhỏ; giờ đến quán vẫn tính như timer (chặng 0).
      */
     private Draft foodMeal(Meal meal, LocalDate date, DayResult r, Set<Long> dayFoods, Point next) {
+        if (in.mealsArranged()) {
+            return mealDraft(meal, null); // đã lo ăn uống: giữ khung giờ bữa, không chọn quán
+        }
         MealWindow w = window(meal);
         Point from = r.cursor() != null ? r.cursor() : hotel;
         Point rankFrom = from != null ? from : next;
@@ -448,23 +465,25 @@ final class TripPlanner {
      * vi phạm, không vượt giờ nhịp độ và không làm tiêu quá ngân sách ngày.
      */
     private DayBuild repairAndFill(LocalDate date, List<ScoredCandidate> ordered, List<ScoredCandidate> pool,
-                                   long dayBudget, long mealEstimate) {
+                                   long dayBudget, long mealEstimate, boolean ticketsOnly) {
+        // Ngày eo hẹp chỉ đếm tiền vé vào ngân sách ngày (xem generate)
+        long spendEstimate = ticketsOnly ? Long.MIN_VALUE : mealEstimate;
         List<ScoredCandidate> visits = new ArrayList<>(ordered);
         DayResult r = buildDay(date, visits);
         int rounds = 0;
         Set<Long> rejected = new HashSet<>();
-        while (badness(r, visits, dayBudget, mealEstimate) > 0 && !visits.isEmpty()) {
+        while (badness(r, visits, dayBudget, spendEstimate) > 0 && !visits.isEmpty()) {
             if (rounds < rp.maxRepairRounds()) {
                 rounds++;
                 List<ScoredCandidate> bestOrder = null;
                 DayResult bestResult = null;
-                int best = badness(r, visits, dayBudget, mealEstimate);
+                int best = badness(r, visits, dayBudget, spendEstimate);
                 for (int i = 0; i + 1 < visits.size(); i++) {
                     List<ScoredCandidate> swapped = new ArrayList<>(visits);
                     swapped.set(i, visits.get(i + 1));
                     swapped.set(i + 1, visits.get(i));
                     DayResult r2 = buildDay(date, swapped);
-                    int b2 = badness(r2, swapped, dayBudget, mealEstimate);
+                    int b2 = badness(r2, swapped, dayBudget, spendEstimate);
                     if (b2 < best) {
                         bestOrder = swapped;
                         bestResult = r2;
@@ -495,7 +514,7 @@ final class TripPlanner {
         boolean inserted = true;
         while (inserted && paceMinutes - r.visitBusyMinutes(buffer) > rp.fillFreeMinutes()) {
             inserted = false;
-            long spent = daySpend(r, mealEstimate);
+            long spent = spend(r, spendEstimate);
             for (ScoredCandidate c : pool) {
                 long id = c.place().id();
                 if (rejected.contains(id) || visits.contains(c) || spent + c.costVnd() > dayBudget) {
@@ -506,7 +525,7 @@ final class TripPlanner {
                 DayResult r2 = buildDay(date, cand);
                 rejected.add(id);
                 if (r2.violations(rp.dayEndMinute()) == 0 && r2.visitBusyMinutes(buffer) <= paceMinutes
-                        && daySpend(r2, mealEstimate) <= dayBudget) {
+                        && spend(r2, spendEstimate) <= dayBudget) {
                     visits = cand;
                     r = r2;
                     inserted = true;
@@ -521,7 +540,21 @@ final class TripPlanner {
     private int badness(DayResult r, List<ScoredCandidate> visits, long dayBudget, long mealEstimate) {
         int v = r.violations(rp.dayEndMinute());
         boolean droppable = visits.stream().anyMatch(c -> !c.mustInclude());
-        return droppable && daySpend(r, mealEstimate) > dayBudget ? v + 1 : v;
+        return droppable && spend(r, mealEstimate) > dayBudget ? v + 1 : v;
+    }
+
+    /** {@link #daySpend}; {@code mealEstimate == Long.MIN_VALUE} (ngày eo hẹp) → chỉ tiền vé. */
+    private static long spend(DayResult r, long mealEstimate) {
+        if (mealEstimate != Long.MIN_VALUE) {
+            return daySpend(r, mealEstimate);
+        }
+        long tickets = 0;
+        for (Timed t : r.items()) {
+            if (t.draft().type() == ItemType.VISIT) {
+                tickets += t.costVnd();
+            }
+        }
+        return tickets;
     }
 
     /** Tiền ngày tiêu từ ngân sách biến đổi: vé + mọi chặng + (tiền bữa thật − ước tính bữa của ngày). */

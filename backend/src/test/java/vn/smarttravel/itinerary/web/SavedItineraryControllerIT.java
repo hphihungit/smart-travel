@@ -35,7 +35,9 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -78,9 +80,61 @@ class SavedItineraryControllerIT {
     // ---------- lưu + đọc ----------
 
     @Test
+    void savedPlanKeepsPrearrangedCostsAndHotelWarning() throws Exception {
+        String alice = user("Alice");
+        Map<String, Object> r = request(0);
+        r.put("lodging", Map.of("mode", "NONE"));
+        r.put("prearranged", List.of("MEALS", "TRANSPORT", "LODGING"));
+        String created = save(alice, "0đ", toRecompute(generated(r)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.totals.grand").value(0))
+            .andExpect(jsonPath("$.request.prearranged", hasSize(3)))
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("NO_HOTEL_IN_BUDGET"))))
+            .andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(created, "$.id")).longValue();
+        mvc.perform(get("/api/v1/itineraries/" + id).header("Authorization", "Bearer " + alice))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totals.grand").value(0))
+            .andExpect(jsonPath("$.request.prearranged", hasSize(3)));
+
+        // AUTO không vừa ngân sách (generate trả NONE): bản đã lưu vẫn báo "chưa gồm lưu trú"
+        save(alice, "Thiếu chỗ ở", toRecompute(generated(3_000_000)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.hotel").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("NO_HOTEL_IN_BUDGET")));
+    }
+
+    @Test
+    void staleDraftWithoutLodgingKeepsSavedLodgingArranged() throws Exception {
+        // Review 4 🔵1: bản nháp mở trước V14 (request NONE, chưa có LODGING) lưu sau deploy không làm hiện
+        // "chưa gồm lưu trú"; lộ trình thật sự thiếu chỗ ở thì vẫn cảnh báo
+        String alice = user("Alice");
+        Map<String, Object> r = request(20_000_000);
+        r.put("lodging", Map.of("mode", "NONE"));
+        r.put("prearranged", List.of("LODGING"));
+        Map<String, Object> plan = generated(r);
+        long id = id(save(alice, "Đã có chỗ ở", toRecompute(plan)));
+
+        Map<String, Object> stale = toRecompute(plan);
+        Map<String, Object> staleReq = new LinkedHashMap<>((Map<String, Object>) stale.get("request"));
+        staleReq.remove("prearranged");
+        stale.put("request", staleReq);
+        update(alice, id, "Đã có chỗ ở", stale, 0)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.request.prearranged", hasItem("LODGING")))
+            .andExpect(jsonPath("$.warnings[*].code", not(hasItem("NO_HOTEL_IN_BUDGET"))));
+
+        long missing = id(save(alice, "Thiếu chỗ ở", toRecompute(generated(3_000_000))));
+        Map<String, Object> again = toRecompute(generated(3_000_000));
+        update(alice, missing, "Thiếu chỗ ở", again, 0)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.warnings[*].code", hasItem("NO_HOTEL_IN_BUDGET")));
+    }
+
+    @Test
     void savesGeneratedPlanAndReadsItBack() throws Exception {
         String alice = user("Alice");
-        Map<String, Object> plan = generated(15_000_000);
+        Map<String, Object> plan = generated(20_000_000);
 
         String created = save(alice, "  Đà Nẵng 3N2Đ  ", toRecompute(plan))
             .andExpect(status().isCreated())
@@ -124,7 +178,7 @@ class SavedItineraryControllerIT {
     @Test
     void listCoverIsFirstVisitImageAndNewestFirst() throws Exception {
         String alice = user("Alice");
-        Map<String, Object> plan = generated(15_000_000);
+        Map<String, Object> plan = generated(20_000_000);
         long first = id(save(alice, "Chuyến 1", toRecompute(plan)));
         long second = id(save(alice, "Chuyến 2", toRecompute(plan)));
         String firstImage = null;
@@ -146,7 +200,7 @@ class SavedItineraryControllerIT {
     @Test
     void numbersComeFromServerNotFromClient() throws Exception {
         String alice = user("Alice");
-        Map<String, Object> plan = generated(15_000_000);
+        Map<String, Object> plan = generated(20_000_000);
         Map<String, Object> body = toRecompute(plan);
         // Trường lạ / con số client tự điền bị bỏ qua: server tính lại từ thứ tự + địa điểm
         body.put("totals", Map.of("grand", 1));
@@ -186,7 +240,7 @@ class SavedItineraryControllerIT {
 
     @Test
     void requiresLogin() throws Exception {
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         mvc.perform(post("/api/v1/itineraries").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("title", "x", "plan", body))))
             .andExpect(status().isUnauthorized());
@@ -198,7 +252,7 @@ class SavedItineraryControllerIT {
     void otherUsersItineraryIsNotFound() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        long id = id(save(alice, "Của Alice", toRecompute(generated(15_000_000))));
+        long id = id(save(alice, "Của Alice", toRecompute(generated(20_000_000))));
         mvc.perform(auth(get("/api/v1/itineraries/" + id), bob))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("NOT_FOUND"));
@@ -211,7 +265,7 @@ class SavedItineraryControllerIT {
     @Test
     void deletedUserWithValidTokenGets401NotServerError() throws Exception {
         String ghost = user("Ghost");
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         jdbc.sql("DELETE FROM app_user WHERE display_name = 'Ghost' AND email LIKE 'it-%'").update();
         save(ghost, "Ma", body)
             .andExpect(status().isUnauthorized())
@@ -221,7 +275,7 @@ class SavedItineraryControllerIT {
     @Test
     void readsRowsSavedBeforePlaceCardGainedNumericFields() throws Exception {
         String alice = user("Alice");
-        long id = id(save(alice, "Cũ", toRecompute(generated(15_000_000))));
+        long id = id(save(alice, "Cũ", toRecompute(generated(20_000_000))));
         // Giả lập dòng lưu trước khi PlaceCard có lat/lng: xoá trường số khỏi jsonb
         jdbc.sql("UPDATE itinerary SET plan = plan #- '{hotel,lat}' #- '{hotel,lng}' WHERE id = :id")
             .param("id", id).update();
@@ -236,7 +290,7 @@ class SavedItineraryControllerIT {
     @Test
     void validatesTitleAndPlan() throws Exception {
         String alice = user("Alice");
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         save(alice, "   ", body).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors[0].field").value("title"));
         save(alice, "a".repeat(101), body).andExpect(status().isBadRequest())
@@ -268,11 +322,11 @@ class SavedItineraryControllerIT {
                     + "VALUES (:u, 'x', DATE '2026-12-01', 1, 0, '{}'::jsonb)")
                 .param("u", aliceId).update();
         }
-        save(alice, "Thừa", toRecompute(generated(15_000_000)))
+        save(alice, "Thừa", toRecompute(generated(20_000_000)))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("LIST_FULL"));
         String bob = user("Bob");
-        save(bob, "Của Bob", toRecompute(generated(15_000_000))).andExpect(status().isCreated());
+        save(bob, "Của Bob", toRecompute(generated(20_000_000))).andExpect(status().isCreated());
     }
 
     @Test
@@ -284,7 +338,7 @@ class SavedItineraryControllerIT {
                     + "VALUES (:u, 'x', DATE '2026-12-01', 1, 0, '{}'::jsonb)")
                 .param("u", aliceId).update();
         }
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         List<Callable<Integer>> calls = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
             calls.add(() -> save(alice, "Song song", body).andReturn().getResponse().getStatus());
@@ -304,7 +358,7 @@ class SavedItineraryControllerIT {
     @Test
     void updateRecomputesAndBumpsVersion() throws Exception {
         String alice = user("Alice");
-        Map<String, Object> saved = json.readValue(body(save(alice, "Gốc", toRecompute(generated(15_000_000)))), Map.class);
+        Map<String, Object> saved = json.readValue(body(save(alice, "Gốc", toRecompute(generated(20_000_000)))), Map.class);
         long id = ((Number) saved.get("id")).longValue();
 
         // Bỏ mục tham quan đầu tiên của ngày 1, điền con số bừa: server tính lại
@@ -338,7 +392,7 @@ class SavedItineraryControllerIT {
     void updateWithStaleVersionConflictsAndKeepsContent() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        Map<String, Object> plan = generated(15_000_000);
+        Map<String, Object> plan = generated(20_000_000);
         long id = id(save(alice, "Gốc", toRecompute(plan)));
         update(alice, id, "Tab 1", toRecompute(plan), 0).andExpect(status().isOk());
         update(alice, id, "Tab 2", toRecompute(plan), 0)
@@ -365,7 +419,7 @@ class SavedItineraryControllerIT {
     void renameChecksVersionAndTitle() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        long id = id(save(alice, "Gốc", toRecompute(generated(15_000_000))));
+        long id = id(save(alice, "Gốc", toRecompute(generated(20_000_000))));
         rename(alice, id, "  " + "a".repeat(99) + "  ", 0)
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.title").value("a".repeat(99)))
@@ -389,7 +443,7 @@ class SavedItineraryControllerIT {
     void deleteOnlyOwn() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        long id = id(save(alice, "Xoá", toRecompute(generated(15_000_000))));
+        long id = id(save(alice, "Xoá", toRecompute(generated(20_000_000))));
         mvc.perform(auth(delete("/api/v1/itineraries/" + id), bob)).andExpect(status().isNotFound());
         mvc.perform(auth(delete("/api/v1/itineraries/" + id), alice)).andExpect(status().isNoContent());
         mvc.perform(auth(get("/api/v1/itineraries/" + id), alice)).andExpect(status().isNotFound());
@@ -400,7 +454,7 @@ class SavedItineraryControllerIT {
     void duplicateCopiesContentWithoutShareLink() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        Map<String, Object> source = json.readValue(body(save(alice, "Đà Nẵng", toRecompute(generated(15_000_000)))), Map.class);
+        Map<String, Object> source = json.readValue(body(save(alice, "Đà Nẵng", toRecompute(generated(20_000_000)))), Map.class);
         long id = ((Number) source.get("id")).longValue();
         mvc.perform(auth(post("/api/v1/itineraries/" + id + "/share"), alice)).andExpect(status().isOk());
 
@@ -426,7 +480,7 @@ class SavedItineraryControllerIT {
     @Test
     void duplicateCountsTowardLimit() throws Exception {
         String alice = user("Alice");
-        long id = id(save(alice, "Gốc", toRecompute(generated(15_000_000))));
+        long id = id(save(alice, "Gốc", toRecompute(generated(20_000_000))));
         long aliceId = userId("Alice");
         for (int i = 1; i < SavedItineraryService.MAX_PER_USER; i++) {
             jdbc.sql("INSERT INTO itinerary (user_id, title, start_date, days, budget_vnd, plan) "
@@ -444,7 +498,7 @@ class SavedItineraryControllerIT {
     void shareLinkIsReadOnlyPublicAndCanBeTurnedOff() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         Map<String, Object> req = new LinkedHashMap<>((Map<String, Object>) body.get("request"));
         req.put("origin", "Nhà riêng 12 Trần Phú");
         req.put("notes", "Ghi chú riêng");
@@ -500,7 +554,7 @@ class SavedItineraryControllerIT {
     void copyFromShareLinkNeedsLogin() throws Exception {
         String alice = user("Alice");
         String bob = user("Bob");
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         Map<String, Object> req = new LinkedHashMap<>((Map<String, Object>) body.get("request"));
         req.put("origin", "Nhà riêng 12 Trần Phú");
         req.put("notes", "Ghi chú riêng");
@@ -539,7 +593,7 @@ class SavedItineraryControllerIT {
         String bob = user("Bob");
         long aliceId = userId("Alice");
         long bobId = userId("Bob");
-        Map<String, Object> body = toRecompute(generated(15_000_000));
+        Map<String, Object> body = toRecompute(generated(20_000_000));
         long shared = id(save(alice, "Chia sẻ", body));
         String token = JsonPath.read(body(mvc.perform(auth(post("/api/v1/itineraries/" + shared + "/share"), alice))),
             "$.shareToken");
@@ -690,8 +744,12 @@ class SavedItineraryControllerIT {
     }
 
     private Map<String, Object> generated(long budget) throws Exception {
+        return generated(request(budget));
+    }
+
+    private Map<String, Object> generated(Map<String, Object> request) throws Exception {
         String body = mvc.perform(post("/api/v1/itineraries/generate").contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(request(budget))).with(r -> {
+                .content(json.writeValueAsString(request)).with(r -> {
                     r.setRemoteAddr(ip);
                     return r;
                 }))

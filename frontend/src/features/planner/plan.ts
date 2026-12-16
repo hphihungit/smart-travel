@@ -21,8 +21,19 @@ export function placeNames(plan: TripPlan, extra: readonly { id: number; name: s
   return names
 }
 
-/** `hasHotel`: lộ trình có khách sạn không (NO_HOTEL_IN_BUDGET có 2 dạng: chọn khách sạn rẻ nhất / không có khách sạn nào). */
-export function warningText(w: Warning, names: Map<number, string>, hasHotel = true): string {
+const ARRANGED = 'Đã lo sẵn'
+
+/** Khoản chi người dùng đã lo sẵn (`request.prearranged`): hiện "Đã lo sẵn" thay cho 0đ. */
+export function arrangedCosts(plan: TripPlan): Set<'meals' | 'transport' | 'lodging'> {
+  const p = plan.request.prearranged ?? []
+  const out = new Set<'meals' | 'transport' | 'lodging'>()
+  if (p.includes('MEALS')) out.add('meals')
+  if (p.includes('TRANSPORT')) out.add('transport')
+  if (p.includes('LODGING')) out.add('lodging')
+  return out
+}
+
+export function warningText(w: Warning, names: Map<number, string>): string {
   const p = w.params ?? {}
   const day = num(p.dayIndex)
   const placeId = num(p.placeId)
@@ -49,9 +60,12 @@ export function warningText(w: Warning, names: Map<number, string>, hasHotel = t
     case 'DAY_OVERFILLED':
       return `Ngày ${day ?? '?'} kết thúc quá muộn.`
     case 'NO_HOTEL_IN_BUDGET': {
-      if (!hasHotel) return 'Không tìm được khách sạn phù hợp; lộ trình chưa gồm lưu trú.'
+      // Luôn là lộ trình không có khách sạn; `capVnd` chỉ có khi lý do là ngân sách
       const cap = num(p.capVnd)
-      return `Không có khách sạn nào vừa mức lưu trú${cap !== null ? ` ${formatVnd(cap)}` : ''}; đã chọn khách sạn rẻ nhất.`
+      const why = cap === null ? 'Lộ trình chưa gồm lưu trú'
+        : cap === 0 ? 'Ngân sách không còn đủ cho khách sạn; lộ trình chưa gồm lưu trú'
+          : `Không có khách sạn nào vừa mức lưu trú ${formatVnd(cap)}; lộ trình chưa gồm lưu trú`
+      return `${why}, bạn tự chọn chỗ ở.`
     }
     case 'TIME_OVERLAP':
       return `Ngày ${day ?? '?'}: giờ các hoạt động bị chồng nhau.`
@@ -60,9 +74,10 @@ export function warningText(w: Warning, names: Map<number, string>, hasHotel = t
   }
 }
 
-/** Phần trăm tổng chi phí so với ngân sách (cắt ở 100 cho thanh); null khi không có ngân sách. */
+/** Phần trăm tổng chi phí so với ngân sách (cắt ở 100 cho thanh); null khi chưa đặt ngân sách. Ngân sách 0đ hợp lệ. */
 export function budgetUsage(plan: TripPlan): { percent: number; over: boolean } | null {
-  if (!plan.budgetVnd || plan.budgetVnd <= 0) return null
+  if (plan.budgetVnd === null || plan.budgetVnd < 0) return null
+  if (plan.budgetVnd === 0) return { percent: plan.totals.grand > 0 ? 100 : 0, over: plan.totals.grand > 0 }
   const ratio = plan.totals.grand / plan.budgetVnd
   return { percent: Math.min(100, Math.round(ratio * 100)), over: plan.totals.grand > plan.budgetVnd }
 }
@@ -71,7 +86,9 @@ export function budgetUsage(plan: TripPlan): { percent: number; over: boolean } 
  * Chữ chi phí của một mục. Engine trả 0 cả khi thiếu dữ liệu giá hoặc địa điểm chỉ có giá dịch vụ (SERVICE, engine
  * không tính), nên 0 không có nghĩa là miễn phí: chỉ ghi "Miễn phí" khi có căn cứ (người dùng nhập 0, giá 0, tag `mien-phi`).
  */
-export function itemCostText(item: ItineraryItem): string {
+export function itemCostText(item: ItineraryItem, mealsArranged = false): string {
+  // Đã lo ăn uống: bữa không có chi phí người dùng nhập là 0đ theo yêu cầu, không phải "chưa có giá"
+  if (mealsArranged && item.type === 'MEAL' && item.userCostVnd == null) return ARRANGED
   const cost = item.userCostVnd ?? item.estCostVnd
   if (cost > 0) return formatVnd(cost)
   if (item.userCostVnd === 0) return 'Miễn phí'

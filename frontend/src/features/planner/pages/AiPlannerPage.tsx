@@ -23,10 +23,7 @@ const stepIcons = { 1: calendarIcon, 2: walletIcon, 3: heartIcon } as const
 const btnBase = 'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50'
 
 const FIELDS: readonly string[] = ['startDate', 'endDate', 'days', 'adults', 'children', 'origin', 'budgetVnd',
-  'spendLevel', 'interests', 'pace', 'transport', 'lodging.mode', 'lodging.placeId', 'mustInclude', 'exclude', 'notes']
-
-/** Các trường không ảnh hưởng mức ngân sách tối thiểu (422 BUDGET_TOO_LOW). */
-const KEEPS_MIN_BUDGET = new Set(['budgetVnd', 'origin', 'notes', 'step'])
+  'spendLevel', 'prearranged', 'interests', 'pace', 'transport', 'lodging.mode', 'lodging.placeId', 'mustInclude', 'exclude', 'notes']
 
 /** Ô cần focus khi trường có lỗi (`days` của BE hiển thị ở ô ngày về). */
 const inputIdOf = (field: Field) => `f-${field === 'days' ? 'endDate' : field}`
@@ -41,10 +38,11 @@ export function AiPlannerPage() {
   const [draft, setDraft] = useState<AiDraft>(() => prefill?.draft ?? loadDraft() ?? emptyDraft())
   const [errors, setErrors] = useState<FieldErrors>({})
   const [banner, setBanner] = useState<string | null>(null)
-  const [minBudgetVnd, setMinBudgetVnd] = useState<number | null>(null)
   // Kết quả gần nhất (sessionStorage): F5 / đăng nhập rồi quay lại vẫn thấy; vào từ link điền sẵn thì bắt đầu form mới
   const [plan, setPlan] = useState<TripPlan | null>(() => (prefill ? null : loadResult()))
   const headingRef = useRef<HTMLHeadingElement>(null)
+  // Ô cần focus sau khi bước mới render (null = tiêu đề bước, undefined = không đổi focus)
+  const focusAfterRender = useRef<Field | null | undefined>(undefined)
   const generate = useGenerateTrip()
   const step = draft.step
 
@@ -81,21 +79,24 @@ export function AiPlannerPage() {
       if ('lodgingPlace' in patch || 'lodgingMode' in patch) delete next['lodging.placeId']
       return next
     })
-    // Mức tối thiểu của BE (không phụ thuộc ngân sách) tính theo ngày, số người, mức chi, phương tiện, lưu trú, địa điểm
-    if (Object.keys(patch).some((k) => !KEEPS_MIN_BUDGET.has(k))) setMinBudgetVnd(null)
     setBanner(null)
   }
 
   const goTo = (next: Step, nextErrors: FieldErrors = {}) => {
     setDraft((d) => ({ ...d, step: next }))
     setErrors(nextErrors)
-    const first = Object.keys(nextErrors)[0] as Field | undefined
-    // Chờ bước mới render rồi mới focus (ô lỗi đầu tiên, không có thì tiêu đề bước)
-    requestAnimationFrame(() => {
-      const el = first ? document.getElementById(inputIdOf(first)) : null
-      ;(el ?? headingRef.current)?.focus()
-    })
+    // Focus ô lỗi đầu tiên (không có thì tiêu đề bước) trong effect bên dưới, khi bước mới đã render — rAF có lúc
+    // chạy trước khi React render (gọi từ callback lỗi của mutation) nên không tìm thấy ô
+    focusAfterRender.current = (Object.keys(nextErrors)[0] as Field | undefined) ?? null
   }
+
+  useEffect(() => {
+    const target = focusAfterRender.current
+    if (target === undefined) return
+    focusAfterRender.current = undefined
+    const el = target ? document.getElementById(inputIdOf(target)) : null
+    ;(el ?? headingRef.current)?.focus()
+  }, [step, errors])
 
   const next = () => {
     const e = stepErrors(draft, step, today)
@@ -118,13 +119,11 @@ export function AiPlannerPage() {
           setBanner(t.errors.network)
           return
         }
-        const p = err.problem as ApiError['problem'] & { minBudgetVnd?: unknown }
-        if (p.code === 'BUDGET_TOO_LOW' && typeof p.minBudgetVnd === 'number') {
-          setMinBudgetVnd(p.minBudgetVnd)
-          goTo(2)
-          requestAnimationFrame(() => document.getElementById('f-budgetVnd')?.focus())
-        } else if (p.status === 400 && p.errors?.length) {
-          const known = p.errors.filter((x) => FIELDS.includes(x.field))
+        const p = err.problem
+        if (p.status === 400 && p.errors?.length) {
+          // lỗi phần tử danh sách (`prearranged[0]`) gắn vào ô của cả danh sách
+          const known = p.errors.map((x) => ({ ...x, field: x.field.replace(/\[\d+\]$/, '') }))
+            .filter((x) => FIELDS.includes(x.field))
           if (known.length === 0) {
             setBanner(`${t.errors.fixField} ${p.errors.map((x) => x.message).join(' ')}`)
             return
@@ -189,7 +188,7 @@ export function AiPlannerPage() {
           </h2>
 
           {step === 1 && <StepWhen draft={draft} update={update} errors={errors} today={today} />}
-          {step === 2 && <StepBudget draft={draft} update={update} errors={errors} minBudgetVnd={minBudgetVnd} />}
+          {step === 2 && <StepBudget draft={draft} update={update} errors={errors} />}
           {step === 3 && <StepInterests draft={draft} update={update} errors={errors} />}
           {step === 4 && <StepTravel draft={draft} update={update} errors={errors} />}
 
