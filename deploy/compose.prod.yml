@@ -3,8 +3,8 @@
 #
 # Ra Internet chỉ qua Cloudflare tunnel (cloudflared → frontend:80); không service nào map cổng ra host,
 # nên ufw (chỉ mở 22) không bị Docker vượt qua.
-# Chat: Ollama chạy trên máy cá nhân, VPS gọi qua Tailscale (OLLAMA_BASE_URL = IP 100.x của máy đó).
-# Máy đó tắt thì web vẫn chạy, chat báo bảo trì.
+# Chat: Gemini API (ADR 0006), key ở API_KEY_AI; thiếu key thì web vẫn chạy, chat báo bảo trì.
+# Muốn quay về Ollama trên máy cá nhân (qua Tailscale): SPRING_PROFILES=seed,ollama + OLLAMA_BASE_URL = IP 100.x.
 name: smart-travel
 
 services:
@@ -37,7 +37,8 @@ services:
       COOKIE_SECURE: "true"
       # cloudflared → nginx → backend: tin X-Forwarded-For/Proto để rate limit theo IP thật và cookie Secure
       FORWARD_HEADERS_STRATEGY: native
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?OLLAMA_BASE_URL is required, e.g. http://100.x.y.z:11434}
+      API_KEY_AI: ${API_KEY_AI:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       # `seed` idempotent theo slug: DB trống thì nạp dữ liệu, DB đã có thì không đè
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES:-seed}
       # VPS 2 GB: giới hạn heap để chừa RAM cho Postgres (đo 2026-11-30: ~380 MB dưới tải với trần 900 MB)

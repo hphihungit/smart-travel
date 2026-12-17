@@ -1,0 +1,18 @@
+# Profile `ollama`: chat + embedding bằng model local (Ollama, CPU) thay cho Gemini API (ADR 0006).
+# Bật: SPRING_PROFILES_ACTIVE=...,ollama. Không gửi dữ liệu ra ngoài nhưng chậm (~70 s/câu trên CPU, docs/SETUP.md).
+spring:
+  ai:
+    model:
+      chat: ollama
+      embedding: ollama
+
+spring.ai.model.embedding.text: none
+
+app:
+  ai:
+    embedding-model-id: ollama:${spring.ai.ollama.embedding.model}
+    chat:
+      # CPU đọc prompt ~10 token/s, nạp model nguội ~56 s (đo D14).
+      timeout: ${AI_CHAT_TIMEOUT:240s}
+      max-concurrent: 2
+      embed-timeout: 15s

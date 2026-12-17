@@ -1,5 +1,6 @@
 package vn.smarttravel.ai.rag;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.smarttravel.ai.rag.ChunkBuilder.Hours;
@@ -22,10 +23,25 @@ import java.util.Map;
 @Repository
 public class RagRepository {
 
-    private final JdbcClient jdbc;
+    /**
+     * Chunk có vector của model embedding đang dùng. Vector của model khác (đổi provider) coi như chưa có:
+     * không dùng khi tìm, indexer embed lại (V15). `IS NOT DISTINCT FROM`: dòng cũ có `embedding_model` NULL phải ra
+     * false (không phải NULL), nếu không thì `NOT (...)` cũng NULL và dòng đó không bao giờ được embed lại.
+     */
+    public static final String CURRENT_VECTOR =
+        "embedding IS NOT NULL AND embedding_model IS NOT DISTINCT FROM CAST(:model AS varchar)";
 
-    public RagRepository(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final String embeddingModel;
+
+    public RagRepository(JdbcClient jdbc, @Value("${app.ai.embedding-model-id}") String embeddingModel) {
         this.jdbc = jdbc;
+        this.embeddingModel = embeddingModel;
+    }
+
+    /** Định danh model embedding đang dùng (provider:model@chiều), ghi vào `rag_chunk.embedding_model`. */
+    public String embeddingModel() {
+        return embeddingModel;
     }
 
     // ---------- nguồn ----------
@@ -157,7 +173,9 @@ public class RagRepository {
     public record Pending(long id, String content, String contentHash) {}
 
     public List<Pending> pending(int limit) {
-        return jdbc.sql("SELECT id, content, content_hash FROM rag_chunk WHERE embedding IS NULL ORDER BY id LIMIT :n")
+        return jdbc.sql("SELECT id, content, content_hash FROM rag_chunk WHERE NOT (" + CURRENT_VECTOR + ")"
+                + " ORDER BY id LIMIT :n")
+            .param("model", embeddingModel)
             .param("n", limit)
             .query((rs, i) -> new Pending(rs.getLong("id"), rs.getString("content"), rs.getString("content_hash")))
             .list();
@@ -165,9 +183,10 @@ public class RagRepository {
 
     /** Chỉ ghi khi nội dung chưa đổi kể từ lúc đọc (tránh ghi vector cũ lên nội dung mới). */
     public boolean setEmbedding(long id, String contentHash, float[] vector) {
-        return jdbc.sql("UPDATE rag_chunk SET embedding = CAST(:v AS vector)"
-                + " WHERE id = :id AND content_hash = :hash AND embedding IS NULL")
+        return jdbc.sql("UPDATE rag_chunk SET embedding = CAST(:v AS vector), embedding_model = :model"
+                + " WHERE id = :id AND content_hash = :hash AND NOT (" + CURRENT_VECTOR + ")")
             .param("v", vectorLiteral(vector))
+            .param("model", embeddingModel)
             .param("id", id)
             .param("hash", contentHash)
             .update() > 0;
@@ -176,7 +195,9 @@ public class RagRepository {
     public record Counts(long chunks, long pending) {}
 
     public Counts counts() {
-        return jdbc.sql("SELECT count(*) AS chunks, count(*) FILTER (WHERE embedding IS NULL) AS pending FROM rag_chunk")
+        return jdbc.sql("SELECT count(*) AS chunks, count(*) FILTER (WHERE NOT (" + CURRENT_VECTOR + ")) AS pending"
+                + " FROM rag_chunk")
+            .param("model", embeddingModel)
             .query((rs, i) -> new Counts(rs.getLong("chunks"), rs.getLong("pending")))
             .single();
     }

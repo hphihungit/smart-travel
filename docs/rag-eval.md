@@ -8,6 +8,13 @@ python -I scripts/rag-eval.py --base http://localhost:8085 --email <email> --pas
 
 Chấm tự động trên câu trả lời đã bỏ dấu và bỏ dấu ngăn nghìn: `must` (mọi mẫu), `any` (ít nhất một mẫu), `not` (không mẫu nào), `planner` (`done.suggestPlanner`). Đáp án lấy từ seed — seed do AI nhập, chưa khảo sát thực tế; đổi seed thì sửa đáp án. Câu F1 là câu dẫn cho câu nối tiếp F2, không chấm.
 
+## Lần 2 — 2026-12-17 (Gemini API, ADR 0006)
+
+- **Kết quả: 29/30 = 97% đúng**, 0 cảnh báo `PRICE_MISMATCH`. Mỗi câu 0,9–4,3 s (Ollama CPU lần 1: 6–171 s).
+- Môi trường: BE `spring-boot:run` cổng 8085 trên DB dev (seed 15 địa điểm + 2 bài hướng dẫn, 23 chunk embed lại bằng `gemini-embedding-001` 1024 chiều), chat `gemini-3.5-flash-lite` `thinking-level` LOW, gói miễn phí; tài khoản `eval-gemini@example.com` (gói xem thử PLUS để không vướng 20 câu/giờ; PLUS giữ prompt thường). Kết quả thô không commit.
+- Câu sai: I1 "Lập lịch trình Đà Nẵng 2 ngày" — trả lời "chưa có thông tin đầy đủ để lập lịch trình", liệt kê Bảo tàng Chăm + Mỹ Sơn (giá/giờ đúng DB) nhưng không nhắc điểm nào trong mẫu (Bà Nà, Mỹ Khê, Sơn Trà…); truy hồi chỉ trả 2 chunk địa điểm + 4 bài hướng dẫn. Không bịa số, chỉ dè dặt hơn qwen 7B.
+- Đã thử `gemini-3.5-flash` (cùng key): câu lịch trình viết đầy đủ hơn nhưng 34–50 s/câu cả với `thinking-level` MINIMAL → không dùng. `gemini-2.5-flash` trả 404 "no longer available to new users".
+
 ## Lần 1 — 2026-11-29
 
 - **Kết quả: 29/30 = 96% đúng** (mục tiêu ≥ 80%). Không có cảnh báo `PRICE_MISMATCH` nào.

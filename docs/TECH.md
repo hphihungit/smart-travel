@@ -52,7 +52,7 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
 - Bean Validation cho mọi request; React tự escape nội dung, markdown của bot render qua `rehype-sanitize`; mọi SQL native đều dùng tham số.
 - Rate limit bằng Bucket4j + Caffeine (in-memory, đủ cho 1 instance).
 - Tài khoản admin được tạo lúc khởi động từ `ADMIN_EMAIL`/`ADMIN_PASSWORD` nếu chưa tồn tại.
-- Ollama chỉ lắng nghe trên máy chạy demo, không mở cổng 11434 ra mạng ngoài.
+- Chat mặc định dùng Gemini API (ADR 0006, key `API_KEY_AI` chỉ ở backend). Profile `ollama`: Ollama chỉ lắng nghe trên máy chạy demo, không mở cổng 11434 ra mạng ngoài.
 
 ---
 

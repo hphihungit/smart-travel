@@ -245,6 +245,43 @@ class RagIndexerIT {
         assertThat(count("embedding IS NULL")).isZero();
     }
 
+    @Test
+    void changingEmbeddingModelReembedsEverythingAndOldVectorsAreNotSearched() {
+        indexer.reindexAll();
+        long total = count("true");
+        assertThat(count("embedding_model = '" + repo.embeddingModel() + "'")).isEqualTo(total);
+        float[] probe = FakeEmbeddingModel.vector("Bà Nà Hills");
+        assertThat(new vn.smarttravel.ai.chat.ChatRepository(jdbc, repo.embeddingModel()).vectorSearch(probe, 5))
+            .isNotEmpty();
+
+        // Đổi model (vd bge-m3 → Gemini): cùng số chiều nhưng khác không gian vector.
+        RagRepository other = new RagRepository(jdbc, "other-model@1024");
+        var otherChat = new vn.smarttravel.ai.chat.ChatRepository(jdbc, "other-model@1024");
+        assertThat(other.counts().pending()).as("vector của model cũ coi như chưa embed").isEqualTo(total);
+        assertThat(otherChat.vectorSearch(probe, 5)).as("không tìm bằng vector của model khác").isEmpty();
+
+        RagIndexer reembed = new RagIndexer(other, embeddingModel, tx, 4, false);
+        assertThat(reembed.embedPending()).isEqualTo(new RagIndexer.EmbedResult((int) total, false));
+        assertThat(count("embedding_model = 'other-model@1024'")).isEqualTo(total);
+        assertThat(other.counts().pending()).isZero();
+        assertThat(reembed.embedPending()).as("đã đủ thì không embed lại").isEqualTo(new RagIndexer.EmbedResult(0, false));
+        assertThat(otherChat.vectorSearch(probe, 5)).isNotEmpty();
+    }
+
+    @Test
+    void vectorsFromBeforeV15WithoutModelAreReembedded() {
+        indexer.reindexAll();
+        long total = count("true");
+        // Trạng thái mọi DB ngay sau V15: đã có vector (bge-m3) nhưng chưa ghi model.
+        jdbc.sql("UPDATE rag_chunk SET embedding_model = NULL").update();
+        assertThat(repo.counts().pending()).isEqualTo(total);
+        assertThat(new vn.smarttravel.ai.chat.ChatRepository(jdbc, repo.embeddingModel())
+            .vectorSearch(FakeEmbeddingModel.vector("Bà Nà Hills"), 5)).isEmpty();
+
+        assertThat(indexer.embedPending()).isEqualTo(new RagIndexer.EmbedResult((int) total, false));
+        assertThat(count("embedding_model = '" + repo.embeddingModel() + "'")).isEqualTo(total);
+    }
+
     /** {@code vector == null}: luôn ném lỗi như Ollama tắt; ngược lại trả vector sai số chiều. */
     static EmbeddingModel failing(AtomicInteger calls, float[] vector) {
         return new EmbeddingModel() {

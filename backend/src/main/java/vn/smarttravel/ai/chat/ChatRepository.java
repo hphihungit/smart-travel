@@ -1,5 +1,6 @@
 package vn.smarttravel.ai.chat;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,9 +28,11 @@ public class ChatRepository {
         + " WHERE p.id = c.place_id AND p.status = 'PUBLISHED'))";
 
     private final JdbcClient jdbc;
+    private final String embeddingModel;
 
-    public ChatRepository(JdbcClient jdbc) {
+    public ChatRepository(JdbcClient jdbc, @Value("${app.ai.embedding-model-id}") String embeddingModel) {
         this.jdbc = jdbc;
+        this.embeddingModel = embeddingModel;
     }
 
     // ---------- phiên / tin nhắn ----------
@@ -248,11 +251,11 @@ public class ChatRepository {
 
     public record ChunkRow(long id, Long placeId, String sourceType, String content) {}
 
-    /** id chunk gần {@code vector} nhất (cosine), chỉ chunk đã có vector. */
+    /** id chunk gần {@code vector} nhất (cosine), chỉ chunk có vector của model embedding đang dùng. */
     public List<Long> vectorSearch(float[] vector, int limit) {
-        return jdbc.sql("SELECT c.id FROM rag_chunk c WHERE c.embedding IS NOT NULL AND" + VISIBLE_CHUNK
-                + " ORDER BY c.embedding <=> CAST(:v AS vector), c.id LIMIT :n")
-            .param("v", RagRepository.vectorLiteral(vector)).param("n", limit)
+        return jdbc.sql("SELECT c.id FROM rag_chunk c WHERE c.embedding IS NOT NULL AND c.embedding_model = :model"
+                + " AND" + VISIBLE_CHUNK + " ORDER BY c.embedding <=> CAST(:v AS vector), c.id LIMIT :n")
+            .param("v", RagRepository.vectorLiteral(vector)).param("model", embeddingModel).param("n", limit)
             .query(Long.class).list();
     }
 
