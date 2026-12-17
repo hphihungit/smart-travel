@@ -7,6 +7,7 @@ import vn.smarttravel.common.error.ApiException;
 import vn.smarttravel.common.web.PageResponse;
 import vn.smarttravel.place.dto.OpeningHoursDto;
 import vn.smarttravel.place.dto.PlaceDtos.AutocompleteItem;
+import vn.smarttravel.place.dto.PlaceDtos.ImageCredit;
 import vn.smarttravel.place.dto.PlaceDtos.PlaceCard;
 import vn.smarttravel.place.dto.PlaceDtos.PlaceDetail;
 import vn.smarttravel.place.dto.PlaceQuery;
@@ -16,9 +17,11 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -63,14 +66,25 @@ public class PlaceService {
         List<Long> exclude = new ArrayList<>(nearby.stream().map(PlaceCard::id).toList());
         exclude.add(c.id());
         List<PlaceCard> similar = repo.similar(c.category(), base.areaId(), exclude, SIMILAR_LIMIT);
+        List<String> images = gallery(c.imageUrl(), row.images());
         return new PlaceDetail(
             c.id(), c.slug(), c.name(), c.category(), c.area(), c.imageUrl(),
             c.avgRating(), c.reviewCount(), c.priceFrom(), c.tags(), c.avgVisitMinutes(),
             c.indoor(), c.favorite(), c.wishlisted(),
             row.address(), base.lat(), base.lng(), row.description(),
-            gallery(c.imageUrl(), row.images()), row.highlights(), row.tips(),
+            images, credits(images, repo.imageCredits(c.id())), row.highlights(), row.tips(),
             repo.prices(c.id()), hours, OpeningHours.isOpen(hours, LocalDateTime.now(clock)),
             nearby, similar);
+    }
+
+    /** Chỉ giữ ghi công của ảnh đang có trong gallery (ảnh đã bị admin gỡ thì bỏ). */
+    static Map<String, ImageCredit> credits(List<String> images, Map<String, ImageCredit> all) {
+        var out = new LinkedHashMap<String, ImageCredit>();
+        for (String url : images) {
+            ImageCredit c = all.get(url);
+            if (c != null) out.put(url, c);
+        }
+        return out;
     }
 
     /** Gallery = ảnh đại diện (nếu có) rồi tới ảnh phụ, bỏ trùng, giữ thứ tự. */

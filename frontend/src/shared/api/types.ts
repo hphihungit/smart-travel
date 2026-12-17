@@ -50,12 +50,21 @@ export interface OpeningHours {
   close: string
 }
 
+export interface ImageCredit {
+  author: string
+  license?: string
+  licenseUrl?: string
+  source?: string
+}
+
 export interface PlaceDetail extends PlaceCard {
   address: string | null
   lat: number
   lng: number
   description: string | null
   images: string[]
+  /** Ghi công theo URL ảnh trong `images` (ảnh Wikimedia Commons có giấy phép + link); ảnh không có khoá thì không ghi */
+  imageCredits: Record<string, ImageCredit>
   highlights: string[]
   tips: string[]
   prices: PriceItem[]

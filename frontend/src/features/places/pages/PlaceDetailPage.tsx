@@ -161,7 +161,7 @@ function Detail({ place }: { place: PlaceDetail }) {
         </div>
       </div>
 
-      <Gallery images={place.images} name={place.name} category={place.category} />
+      <Gallery images={place.images} name={place.name} category={place.category} credits={place.imageCredits} />
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">

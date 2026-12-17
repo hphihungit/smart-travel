@@ -53,4 +53,29 @@ describe('Gallery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ảnh trước' }))
     expect(main()).toHaveAttribute('src', '/images/places/p6.jpg')
   })
+
+  it('ghi công theo ảnh đang xem; ảnh Commons: ảnh lớn 1920px, ảnh nhỏ 500px', () => {
+    const dir = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Cau.jpg'
+    const commons = `${dir}/1920px-Cau.jpg`
+    render(<Gallery images={['/images/places/p1.jpg', commons]} name={NAME} category="ATTRACTION" credits={{
+      '/images/places/p1.jpg': { author: 'Ảnh do người dùng cung cấp' },
+      [commons]: { author: 'Nguyễn Văn A', license: 'CC BY-SA 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', source: 'https://commons.wikimedia.org/wiki/File:Cau.jpg' },
+    }} />)
+    expect(screen.getByText(/Ảnh do người dùng cung cấp/)).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem ảnh 2' }))
+    expect(main()).toHaveAttribute('src', commons)
+    expect(screen.getByText(/Nguyễn Văn A/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0')
+    expect(screen.getByRole('link', { name: 'Wikimedia Commons' })).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Cau.jpg')
+    const thumb = screen.getByRole('button', { name: 'Xem ảnh 2' }).querySelector('img')
+    expect(thumb).toHaveAttribute('src', `${dir}/500px-Cau.jpg`)
+  })
+
+  it('ảnh không có ghi công thì không hiện dòng "Ảnh:"', () => {
+    render(<Gallery images={imgs(2)} name={NAME} category="ATTRACTION" credits={{}} />)
+    expect(screen.queryByText(/^Ảnh:/)).toBeNull()
+  })
 })

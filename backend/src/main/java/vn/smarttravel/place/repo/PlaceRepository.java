@@ -7,6 +7,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.smarttravel.place.dto.OpeningHoursDto;
 import vn.smarttravel.place.dto.PlaceDtos.AreaRef;
 import vn.smarttravel.place.dto.PlaceDtos.AutocompleteItem;
+import vn.smarttravel.place.dto.PlaceDtos.ImageCredit;
 import vn.smarttravel.place.dto.PlaceDtos.PlaceCard;
 import vn.smarttravel.place.dto.PlaceDtos.PriceDto;
 import vn.smarttravel.place.dto.PlaceQuery;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -134,6 +136,31 @@ public class PlaceRepository {
     }
 
     // ---------- chi tiết ----------
+
+    /**
+     * Ghi công ảnh theo URL: `image_credits` (V16, có tác giả/giấy phép/link) trước, rồi `image_credit` dạng chữ cho ảnh
+     * đại diện nếu ảnh đó chưa có trong `image_credits`.
+     */
+    public Map<String, ImageCredit> imageCredits(long placeId) {
+        var out = new LinkedHashMap<String, ImageCredit>();
+        jdbc.sql("""
+                SELECT cr.url, cr.val->>'author' AS author, cr.val->>'license' AS license,
+                       cr.val->>'licenseUrl' AS license_url, cr.val->>'source' AS source
+                FROM place p CROSS JOIN LATERAL jsonb_each(p.image_credits) AS cr(url, val)
+                WHERE p.id = :id""")
+            .param("id", placeId)
+            .query(rs -> {
+                out.put(rs.getString("url"), new ImageCredit(rs.getString("author"), rs.getString("license"),
+                    rs.getString("license_url"), rs.getString("source")));
+            });
+        jdbc.sql("SELECT image_url, image_credit FROM place WHERE id = :id"
+                + " AND image_url IS NOT NULL AND image_credit IS NOT NULL")
+            .param("id", placeId)
+            .query(rs -> {
+                out.putIfAbsent(rs.getString("image_url"), new ImageCredit(rs.getString("image_credit"), null, null, null));
+            });
+        return out;
+    }
 
     public Optional<DetailRow> findBySlug(String slug) {
         return jdbc.sql("SELECT " + CARD_COLUMNS + ", p.address, p.description,"

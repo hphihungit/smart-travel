@@ -12,6 +12,20 @@
     "indoor": false,
     "imageUrl": "/images/places/ba-na-hills.jpg",
     "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Da_Nang_Golden_Bridge%2C_Sun_World_Ba_Na_Hills.jpg/1920px-Da_Nang_Golden_Bridge%2C_Sun_World_Ba_Na_Hills.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/B%C3%A0_N%C3%A0_Hills_Western_Part_%2844621789585%29.jpg/1920px-B%C3%A0_N%C3%A0_Hills_Western_Part_%2844621789585%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/B%C3%A0_N%C3%A0_Hills_Western_Part_%2845535932291%29.jpg/1920px-B%C3%A0_N%C3%A0_Hills_Western_Part_%2845535932291%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Helios_Waterfall_Sun_World_Ba_Na_Hills_Da_Nang_Vietnam_aerial_view.jpg/1920px-Helios_Waterfall_Sun_World_Ba_Na_Hills_Da_Nang_Vietnam_aerial_view.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Linh_Ung_Pagoda_aerial_view_Ba_Na_Hills_Da_Nang_Vietnam.jpg/1920px-Linh_Ung_Pagoda_aerial_view_Ba_Na_Hills_Da_Nang_Vietnam.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Da_Nang_Golden_Bridge%2C_Sun_World_Ba_Na_Hills.jpg/1920px-Da_Nang_Golden_Bridge%2C_Sun_World_Ba_Na_Hills.jpg": {"author": "Vivu Vietnam", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Da_Nang_Golden_Bridge,_Sun_World_Ba_Na_Hills.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/B%C3%A0_N%C3%A0_Hills_Western_Part_%2844621789585%29.jpg/1920px-B%C3%A0_N%C3%A0_Hills_Western_Part_%2844621789585%29.jpg": {"author": "Raita Futo from Tokyo, Japan", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%A0_N%C3%A0_Hills_Western_Part_(44621789585).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/B%C3%A0_N%C3%A0_Hills_Western_Part_%2845535932291%29.jpg/1920px-B%C3%A0_N%C3%A0_Hills_Western_Part_%2845535932291%29.jpg": {"author": "Raita Futo from Tokyo, Japan", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%A0_N%C3%A0_Hills_Western_Part_(45535932291).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Helios_Waterfall_Sun_World_Ba_Na_Hills_Da_Nang_Vietnam_aerial_view.jpg/1920px-Helios_Waterfall_Sun_World_Ba_Na_Hills_Da_Nang_Vietnam_aerial_view.jpg": {"author": "Vivu Vietnam", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Helios_Waterfall_Sun_World_Ba_Na_Hills_Da_Nang_Vietnam_aerial_view.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Linh_Ung_Pagoda_aerial_view_Ba_Na_Hills_Da_Nang_Vietnam.jpg/1920px-Linh_Ung_Pagoda_aerial_view_Ba_Na_Hills_Da_Nang_Vietnam.jpg": {"author": "Vivu Vietnam", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Linh_Ung_Pagoda_aerial_view_Ba_Na_Hills_Da_Nang_Vietnam.jpg"}
+    },
     "highlights": ["Đi cáp treo lên đỉnh núi Chúa", "Check-in Cầu Vàng", "Dạo Làng Pháp", "Vui chơi Fantasy Park"],
     "tips": ["Nên đi sớm để tránh đông và sương mù buổi chiều", "Mang áo khoác mỏng vì trên núi lạnh hơn dưới phố", "Đi giày thể thao, phải đi bộ nhiều"],
     "prices": [
@@ -33,6 +47,20 @@
     "indoor": false,
     "imageUrl": "/images/places/cau-rong.jpg",
     "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/%C4%90%C3%A0_N%E1%BA%B5ng%2C_An_H%E1%BA%A3i_T%C3%A2y%2C_Vietnam_%28Unsplash%29.jpg/1920px-%C4%90%C3%A0_N%E1%BA%B5ng%2C_An_H%E1%BA%A3i_T%C3%A2y%2C_Vietnam_%28Unsplash%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Dragon_Bridge_at_night_8.jpg/1920px-Dragon_Bridge_at_night_8.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Han_River%2C_Da_Nang%2C_Vietnam.jpg/1920px-Han_River%2C_Da_Nang%2C_Vietnam.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Dragon_Bridge_at_sunrise_5.jpg/1920px-Dragon_Bridge_at_sunrise_5.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Dragon_Bridge_Da_Nang_9.jpg/1920px-Dragon_Bridge_Da_Nang_9.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/%C4%90%C3%A0_N%E1%BA%B5ng%2C_An_H%E1%BA%A3i_T%C3%A2y%2C_Vietnam_%28Unsplash%29.jpg/1920px-%C4%90%C3%A0_N%E1%BA%B5ng%2C_An_H%E1%BA%A3i_T%C3%A2y%2C_Vietnam_%28Unsplash%29.jpg": {"author": "NGO TUNG thanhtungo", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:%C4%90%C3%A0_N%E1%BA%B5ng,_An_H%E1%BA%A3i_T%C3%A2y,_Vietnam_(Unsplash).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Dragon_Bridge_at_night_8.jpg/1920px-Dragon_Bridge_at_night_8.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge_at_night_8.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Han_River%2C_Da_Nang%2C_Vietnam.jpg/1920px-Han_River%2C_Da_Nang%2C_Vietnam.jpg": {"author": "Gary Todd", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Han_River,_Da_Nang,_Vietnam.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Dragon_Bridge_at_sunrise_5.jpg/1920px-Dragon_Bridge_at_sunrise_5.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge_at_sunrise_5.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Dragon_Bridge_Da_Nang_9.jpg/1920px-Dragon_Bridge_Da_Nang_9.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge_Da_Nang_9.jpg"}
+    },
     "highlights": ["Ngắm cầu lên đèn đổi màu buổi tối", "Xem rồng phun lửa, phun nước cuối tuần", "Dạo bờ sông Hàn"],
     "tips": ["Rồng phun lửa, phun nước vào tối cuối tuần; nên đến sớm để có chỗ đứng", "Đứng phía đầu rồng (bờ đông) để xem rõ nhất"],
     "prices": [],
@@ -51,6 +79,20 @@
     "indoor": false,
     "imageUrl": "/images/places/ngu-hanh-son.jpg",
     "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Marble_Mountain_Danang_Hoi_An_%2827204%29.jpg/1920px-Marble_Mountain_Danang_Hoi_An_%2827204%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Marble_Mountain_Danang_Hoi_An_%2819079%29.jpg/1920px-Marble_Mountain_Danang_Hoi_An_%2819079%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Marble_Mountain_Danang_Hoi_An_%2867806%29.jpg/1920px-Marble_Mountain_Danang_Hoi_An_%2867806%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Ch%C3%B9a_Tam_Thai%2C_Th%E1%BB%A7y_S%C6%A1n%2C_%C4%90%C3%A0_N%E1%BA%B5ng_%28Tam_Thai_Pagoda%2C_Thuy_Son_Marble_Mountain%29_-_img_07.jpg/1920px-Ch%C3%B9a_Tam_Thai%2C_Th%E1%BB%A7y_S%C6%A1n%2C_%C4%90%C3%A0_N%E1%BA%B5ng_%28Tam_Thai_Pagoda%2C_Thuy_Son_Marble_Mountain%29_-_img_07.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Thuy_Son_Mtn_with_Pagoda.JPG/1920px-Thuy_Son_Mtn_with_Pagoda.JPG"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Marble_Mountain_Danang_Hoi_An_%2827204%29.jpg/1920px-Marble_Mountain_Danang_Hoi_An_%2827204%29.jpg": {"author": "Andre Hospers", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Marble_Mountain_Danang_Hoi_An_(27204).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Marble_Mountain_Danang_Hoi_An_%2819079%29.jpg/1920px-Marble_Mountain_Danang_Hoi_An_%2819079%29.jpg": {"author": "Andre Hospers", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Marble_Mountain_Danang_Hoi_An_(19079).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Marble_Mountain_Danang_Hoi_An_%2867806%29.jpg/1920px-Marble_Mountain_Danang_Hoi_An_%2867806%29.jpg": {"author": "Andre Hospers", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Marble_Mountain_Danang_Hoi_An_(67806).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Ch%C3%B9a_Tam_Thai%2C_Th%E1%BB%A7y_S%C6%A1n%2C_%C4%90%C3%A0_N%E1%BA%B5ng_%28Tam_Thai_Pagoda%2C_Thuy_Son_Marble_Mountain%29_-_img_07.jpg/1920px-Ch%C3%B9a_Tam_Thai%2C_Th%E1%BB%A7y_S%C6%A1n%2C_%C4%90%C3%A0_N%E1%BA%B5ng_%28Tam_Thai_Pagoda%2C_Thuy_Son_Marble_Mountain%29_-_img_07.jpg": {"author": "Chainwit", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Ch%C3%B9a_Tam_Thai,_Th%E1%BB%A7y_S%C6%A1n,_%C4%90%C3%A0_N%E1%BA%B5ng_(Tam_Thai_Pagoda,_Thuy_Son_Marble_Mountain)_-_img_07.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Thuy_Son_Mtn_with_Pagoda.JPG/1920px-Thuy_Son_Mtn_with_Pagoda.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Thuy_Son_Mtn_with_Pagoda.JPG"}
+    },
     "highlights": ["Leo núi Thủy Sơn", "Khám phá động Huyền Không", "Thăm chùa Linh Ứng và chùa Tam Thai", "Làng đá mỹ nghệ Non Nước"],
     "tips": ["Có thang máy lên núi Thủy Sơn nếu ngại leo bậc", "Mặc trang phục kín đáo khi vào chùa", "Mang nước, đường lên dốc và nhiều bậc đá"],
     "prices": [
@@ -73,6 +115,20 @@
     "indoor": false,
     "imageUrl": "/images/places/chua-linh-ung-son-tra.jpg",
     "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Linh_Ung_Pagoda_6.jpg/1920px-Linh_Ung_Pagoda_6.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Ch%C3%B9a_Linh_%E1%BB%A8ng.jpg/1920px-Ch%C3%B9a_Linh_%E1%BB%A8ng.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/2024-12-07_Linh_Ung_Pagoda_5.jpg/1920px-2024-12-07_Linh_Ung_Pagoda_5.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/2024-12-07_Quan_The_Am_statue_at_the_Linh_Ung_Pagoda_2.jpg/1920px-2024-12-07_Quan_The_Am_statue_at_the_Linh_Ung_Pagoda_2.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/2024-12-07_View_of_Da_Nang_2.jpg/1920px-2024-12-07_View_of_Da_Nang_2.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Linh_Ung_Pagoda_6.jpg/1920px-Linh_Ung_Pagoda_6.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Linh_Ung_Pagoda_6.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Ch%C3%B9a_Linh_%E1%BB%A8ng.jpg/1920px-Ch%C3%B9a_Linh_%E1%BB%A8ng.jpg": {"author": "Khoitran1957", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Ch%C3%B9a_Linh_%E1%BB%A8ng.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/2024-12-07_Linh_Ung_Pagoda_5.jpg/1920px-2024-12-07_Linh_Ung_Pagoda_5.jpg": {"author": "Alexkom000", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:2024-12-07_Linh_Ung_Pagoda_5.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/2024-12-07_Quan_The_Am_statue_at_the_Linh_Ung_Pagoda_2.jpg/1920px-2024-12-07_Quan_The_Am_statue_at_the_Linh_Ung_Pagoda_2.jpg": {"author": "Alexkom000", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:2024-12-07_Quan_The_Am_statue_at_the_Linh_Ung_Pagoda_2.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/2024-12-07_View_of_Da_Nang_2.jpg/1920px-2024-12-07_View_of_Da_Nang_2.jpg": {"author": "Alexkom000", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:2024-12-07_View_of_Da_Nang_2.jpg"}
+    },
     "highlights": ["Chiêm bái tượng Phật Bà Quan Âm", "Ngắm toàn cảnh vịnh Đà Nẵng", "Dạo khuôn viên chùa trên bán đảo Sơn Trà"],
     "tips": ["Mặc trang phục kín đáo, giữ trật tự nơi thờ tự", "Đi buổi sáng sớm hoặc chiều muộn để tránh nắng"],
     "prices": [],
@@ -91,6 +147,18 @@
     "indoor": false,
     "imageUrl": "/images/places/bai-bien-my-khe.jpg",
     "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/My_Khe_Beach_3.jpg/1920px-My_Khe_Beach_3.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/My_Khe_Beach_2.jpg/1920px-My_Khe_Beach_2.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/My_Khe_Beach_5.jpg/1920px-My_Khe_Beach_5.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/My_Khe_Beach_4.jpg/1920px-My_Khe_Beach_4.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/My_Khe_Beach_3.jpg/1920px-My_Khe_Beach_3.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:My_Khe_Beach_3.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/My_Khe_Beach_2.jpg/1920px-My_Khe_Beach_2.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:My_Khe_Beach_2.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/My_Khe_Beach_5.jpg/1920px-My_Khe_Beach_5.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:My_Khe_Beach_5.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/My_Khe_Beach_4.jpg/1920px-My_Khe_Beach_4.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:My_Khe_Beach_4.jpg"}
+    },
     "highlights": ["Tắm biển", "Ngắm bình minh trên biển", "Thể thao bãi biển"],
     "tips": ["Tắm ở khu có cứu hộ và cắm cờ an toàn", "Buổi sáng sớm và chiều muộn ít nắng gắt hơn"],
     "prices": [],
@@ -107,6 +175,21 @@
     "description": "Nơi lưu giữ bộ sưu tập điêu khắc đá và đất nung của người Chăm lớn nhất thế giới, hợp để tìm hiểu trước khi đi Mỹ Sơn.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/La_cour_du_mus%C3%A9e_Cham_de_Da_Nang_-_panoramio.jpg/1280px-La_cour_du_mus%C3%A9e_Cham_de_Da_Nang_-_panoramio.jpg",
+    "imageCredit": "Ảnh: Dalbera Jean-Pierre / CC BY 3.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%2860%29.2.jpg/1920px-Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%2860%29.2.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%286%29.JPG/1920px-Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%286%29.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%285%29.JPG/1920px-Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%285%29.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/0040323_Hindu_monks_and_ascetics%2C_Cham_temple_artwork%2C_Museum_of_Cham_Sculpture%2C_Da_Nang_Vietnam_-_1.jpg/1920px-0040323_Hindu_monks_and_ascetics%2C_Cham_temple_artwork%2C_Museum_of_Cham_Sculpture%2C_Da_Nang_Vietnam_-_1.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/La_cour_du_mus%C3%A9e_Cham_de_Da_Nang_-_panoramio.jpg/1280px-La_cour_du_mus%C3%A9e_Cham_de_Da_Nang_-_panoramio.jpg": {"author": "Dalbera Jean-Pierre", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0", "source": "https://commons.wikimedia.org/wiki/File:La_cour_du_mus%C3%A9e_Cham_de_Da_Nang_-_panoramio.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%2860%29.2.jpg/1920px-Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%2860%29.2.jpg": {"author": "Ismoon 21:44, 4 November 2020 (UTC)", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_(60).2.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%286%29.JPG/1920px-Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%286%29.JPG": {"author": "Serge Ottaviani", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_(6).JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%285%29.JPG/1920px-Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_%285%29.JPG": {"author": "Serge Ottaviani", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Vietnam_-_Da_nang_-_Mus%C3%A9e_de_la_sculpture_Cham_(5).JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/0040323_Hindu_monks_and_ascetics%2C_Cham_temple_artwork%2C_Museum_of_Cham_Sculpture%2C_Da_Nang_Vietnam_-_1.jpg/1920px-0040323_Hindu_monks_and_ascetics%2C_Cham_temple_artwork%2C_Museum_of_Cham_Sculpture%2C_Da_Nang_Vietnam_-_1.jpg": {"author": "Ms Sarah Welch", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:0040323_Hindu_monks_and_ascetics,_Cham_temple_artwork,_Museum_of_Cham_Sculpture,_Da_Nang_Vietnam_-_1.jpg"}
+    },
     "highlights": ["Xem hiện vật điêu khắc Chăm Pa", "Tìm hiểu văn hoá Chăm qua các phòng trưng bày"],
     "tips": ["Hợp cho ngày mưa vì tham quan trong nhà", "Có thể thuê thuyết minh để hiểu rõ hiện vật"],
     "prices": [
@@ -127,6 +210,20 @@
     "indoor": true,
     "imageUrl": "/images/places/cho-han.jpg",
     "imageCredit": "Ảnh do người dùng cung cấp",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02375.JPG/1920px-Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02375.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Han_Market_1.jpg/1920px-Han_Market_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Produce_in_Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02399.JPG/1920px-Produce_in_Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02399.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Han_Market_from_above.JPG/1920px-Han_Market_from_above.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Cho_Han_Da_Nang.JPG/1920px-Cho_Han_Da_Nang.JPG"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02375.JPG/1920px-Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02375.JPG": {"author": "Daderot", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Han_Market_-_Da_Nang,_Vietnam_-_DSC02375.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Han_Market_1.jpg/1920px-Han_Market_1.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Han_Market_1.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Produce_in_Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02399.JPG/1920px-Produce_in_Han_Market_-_Da_Nang%2C_Vietnam_-_DSC02399.JPG": {"author": "Daderot", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Produce_in_Han_Market_-_Da_Nang,_Vietnam_-_DSC02399.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Han_Market_from_above.JPG/1920px-Han_Market_from_above.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Han_Market_from_above.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Cho_Han_Da_Nang.JPG/1920px-Cho_Han_Da_Nang.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Cho_Han_Da_Nang.JPG"}
+    },
     "highlights": ["Mua đặc sản khô làm quà", "Ăn vặt ở khu ẩm thực", "May đồ lấy nhanh ở tầng trên"],
     "tips": ["Nên hỏi giá trước khi mua", "Hợp cho ngày mưa vì phần lớn chợ có mái che"],
     "prices": [],
@@ -165,6 +262,12 @@
     "indoor": true,
     "imageUrl": "/images/places/banh-xeo.jpg",
     "imageCredit": "Ảnh do người dùng cung cấp",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Banh_xeo_restaurant_%2849373958091%29.jpg/1920px-Banh_xeo_restaurant_%2849373958091%29.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Banh_xeo_restaurant_%2849373958091%29.jpg/1920px-Banh_xeo_restaurant_%2849373958091%29.jpg": {"author": "Martin Lewison from Forest Hills, NY, U.S.A", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Banh_xeo_restaurant_(49373958091).jpg"}
+    },
     "highlights": ["Ăn bánh xèo giòn, nem lụi", "Nước chấm gan đặc trưng"],
     "tips": ["Quán nằm trong hẻm, nên tra bản đồ trước", "Buổi tối thường đông, nên đến sớm"],
     "prices": [
@@ -205,6 +308,20 @@
     "indoor": false,
     "imageUrl": "/images/places/pho-co-hoi-an.jpg",
     "imageCredit": "Ảnh minh hoạ từ thiết kế Figma, không phải ảnh chụp thực tế",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Lanterns_in_Hoi_An_4.jpg/1920px-Lanterns_in_Hoi_An_4.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Hoi_An_Shophouse_05.19_%283%29.jpg/1920px-Hoi_An_Shophouse_05.19_%283%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/H%E1%BB%99i_An_rooftops.jpg/1920px-H%E1%BB%99i_An_rooftops.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Hoi_An_Shophouse_05.19_%285%29.jpg/1920px-Hoi_An_Shophouse_05.19_%285%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Hoi_An_Shophouse_05.19_%284%29.jpg/1920px-Hoi_An_Shophouse_05.19_%284%29.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Lanterns_in_Hoi_An_4.jpg/1920px-Lanterns_in_Hoi_An_4.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Lanterns_in_Hoi_An_4.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Hoi_An_Shophouse_05.19_%283%29.jpg/1920px-Hoi_An_Shophouse_05.19_%283%29.jpg": {"author": "This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, but please mention me as the author and may send me a message. (สามารถใช้ภาพได้อิสระ แต่กรุณาใส่เครดิตผู้ถ่ายและอาจส่งข", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hoi_An_Shophouse_05.19_(3).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/H%E1%BB%99i_An_rooftops.jpg/1920px-H%E1%BB%99i_An_rooftops.jpg": {"author": "[Tycho] talk , http://shansov.net", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:H%E1%BB%99i_An_rooftops.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Hoi_An_Shophouse_05.19_%285%29.jpg/1920px-Hoi_An_Shophouse_05.19_%285%29.jpg": {"author": "This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, but please mention me as the author and may send me a message. (สามารถใช้ภาพได้อิสระ แต่กรุณาใส่เครดิตผู้ถ่ายและอาจส่งข", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hoi_An_Shophouse_05.19_(5).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Hoi_An_Shophouse_05.19_%284%29.jpg/1920px-Hoi_An_Shophouse_05.19_%284%29.jpg": {"author": "This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, but please mention me as the author and may send me a message. (สามารถใช้ภาพได้อิสระ แต่กรุณาใส่เครดิตผู้ถ่ายและอาจส่งข", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hoi_An_Shophouse_05.19_(4).jpg"}
+    },
     "highlights": ["Dạo phố cổ và Chùa Cầu", "Thả đèn hoa đăng trên sông Hoài", "Ăn cao lầu, bánh mì Hội An", "Phố đèn lồng buổi tối"],
     "tips": ["Đi chiều muộn để vừa dạo ngày vừa xem phố lên đèn", "Mua vé tham quan để vào các nhà cổ, hội quán", "Một số giờ phố cổ cấm xe máy, nên gửi xe và đi bộ"],
     "prices": [
@@ -224,6 +341,21 @@
     "description": "Quần thể đền tháp Chăm Pa trong thung lũng, di sản văn hóa thế giới. Nên đến sớm để tránh nắng và đông khách.",
     "avgVisitMinutes": 150, "priceLevel": 2,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/M%E1%BB%B9_S%C6%A1n_Cham_Temple_Ruins%2C_Vietnam_%2854151057499%29.jpg/1920px-M%E1%BB%B9_S%C6%A1n_Cham_Temple_Ruins%2C_Vietnam_%2854151057499%29.jpg",
+    "imageCredit": "Ảnh: Mustang Joe / CC0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/2024_-_M%E1%BB%B9_S%C6%A1n_Group_B%2C_C_and_D_-_img_50.jpg/1920px-2024_-_M%E1%BB%B9_S%C6%A1n_Group_B%2C_C_and_D_-_img_50.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/My_Son_Cham_Ruins%2C_Group_G_%283%29.jpg/1920px-My_Son_Cham_Ruins%2C_Group_G_%283%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/M%E1%BB%B9_S%C6%A1n_Vietnam_Temple_%2856187%29.jpg/1920px-M%E1%BB%B9_S%C6%A1n_Vietnam_Temple_%2856187%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/My_Son_Cham_Ruins%2C_Groups_B%2CC%2CD_%2818%29.jpg/1920px-My_Son_Cham_Ruins%2C_Groups_B%2CC%2CD_%2818%29.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/M%E1%BB%B9_S%C6%A1n_Cham_Temple_Ruins%2C_Vietnam_%2854151057499%29.jpg/1920px-M%E1%BB%B9_S%C6%A1n_Cham_Temple_Ruins%2C_Vietnam_%2854151057499%29.jpg": {"author": "Mustang Joe", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:M%E1%BB%B9_S%C6%A1n_Cham_Temple_Ruins,_Vietnam_(54151057499).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/2024_-_M%E1%BB%B9_S%C6%A1n_Group_B%2C_C_and_D_-_img_50.jpg/1920px-2024_-_M%E1%BB%B9_S%C6%A1n_Group_B%2C_C_and_D_-_img_50.jpg": {"author": "Chainwit", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:2024_-_M%E1%BB%B9_S%C6%A1n_Group_B,_C_and_D_-_img_50.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/My_Son_Cham_Ruins%2C_Group_G_%283%29.jpg/1920px-My_Son_Cham_Ruins%2C_Group_G_%283%29.jpg": {"author": "Gary Todd", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:My_Son_Cham_Ruins,_Group_G_(3).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/M%E1%BB%B9_S%C6%A1n_Vietnam_Temple_%2856187%29.jpg/1920px-M%E1%BB%B9_S%C6%A1n_Vietnam_Temple_%2856187%29.jpg": {"author": "Andre Hospers", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:M%E1%BB%B9_S%C6%A1n_Vietnam_Temple_(56187).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/My_Son_Cham_Ruins%2C_Groups_B%2CC%2CD_%2818%29.jpg/1920px-My_Son_Cham_Ruins%2C_Groups_B%2CC%2CD_%2818%29.jpg": {"author": "Gary Todd", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:My_Son_Cham_Ruins,_Groups_B,C,D_(18).jpg"}
+    },
     "highlights": ["Tham quan quần thể đền tháp Chăm Pa", "Xem biểu diễn múa Chăm"],
     "tips": ["Đi sáng sớm để tránh nắng, khu đền tháp ít bóng mát", "Mang mũ, nước và kem chống nắng"],
     "prices": [
@@ -244,6 +376,20 @@
     "indoor": false,
     "imageUrl": "/images/places/cu-lao-cham.jpg",
     "imageCredit": "Ảnh do người dùng cung cấp",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Cham_island_homestay.jpg/1920px-Cham_island_homestay.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Cu_Lao_Cham.JPG/1920px-Cu_Lao_Cham.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/A_seaside_shot_in_C%C3%B9_Lao_Ch%C3%A0m%2C_Qu%E1%BA%A3ng_Nam_province%2C_taken_in_July_2024.jpg/1920px-A_seaside_shot_in_C%C3%B9_Lao_Ch%C3%A0m%2C_Qu%E1%BA%A3ng_Nam_province%2C_taken_in_July_2024.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Khu_d%C3%A2n_c%C6%B0_C%C3%B9_Lao_Ch%C3%A0m.jpg/1920px-Khu_d%C3%A2n_c%C6%B0_C%C3%B9_Lao_Ch%C3%A0m.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Cu_Lao_Cham_Marine_Park%2C_Vietnam.jpg/1920px-Cu_Lao_Cham_Marine_Park%2C_Vietnam.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Cham_island_homestay.jpg/1920px-Cham_island_homestay.jpg": {"author": "Robert Quan", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Cham_island_homestay.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Cu_Lao_Cham.JPG/1920px-Cu_Lao_Cham.JPG": {"author": "Original uploaded by Lê Thy (Transfered by Phó Nháy)", "license": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:Cu_Lao_Cham.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/A_seaside_shot_in_C%C3%B9_Lao_Ch%C3%A0m%2C_Qu%E1%BA%A3ng_Nam_province%2C_taken_in_July_2024.jpg/1920px-A_seaside_shot_in_C%C3%B9_Lao_Ch%C3%A0m%2C_Qu%E1%BA%A3ng_Nam_province%2C_taken_in_July_2024.jpg": {"author": "Theguywithkpdomain", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:A_seaside_shot_in_C%C3%B9_Lao_Ch%C3%A0m,_Qu%E1%BA%A3ng_Nam_province,_taken_in_July_2024.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Khu_d%C3%A2n_c%C6%B0_C%C3%B9_Lao_Ch%C3%A0m.jpg/1920px-Khu_d%C3%A2n_c%C6%B0_C%C3%B9_Lao_Ch%C3%A0m.jpg": {"author": "Bùi Đình Thiêm", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Khu_d%C3%A2n_c%C6%B0_C%C3%B9_Lao_Ch%C3%A0m.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Cu_Lao_Cham_Marine_Park%2C_Vietnam.jpg/1920px-Cu_Lao_Cham_Marine_Park%2C_Vietnam.jpg": {"author": "Kok Leng Yeo", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Cu_Lao_Cham_Marine_Park,_Vietnam.jpg"}
+    },
     "highlights": ["Lặn ngắm san hô", "Tắm biển bãi Chồng", "Ăn hải sản trên đảo"],
     "tips": ["Theo dõi thời tiết, tàu có thể dừng khi biển động", "Mang theo thuốc chống say sóng"],
     "prices": [
@@ -263,6 +409,21 @@
     "description": "Cung đèo nổi tiếng giữa Đà Nẵng và Huế với Hải Vân Quan trên đỉnh, đường đèo uốn lượn ven biển. Nên đi khi trời quang.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-04.jpg/1920px-L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-04.jpg",
+    "imageCredit": "Ảnh: Steffen Schmitz / CC BY-SA 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Hai_Van_Pass_%28182155103%29.jpeg/1920px-Hai_Van_Pass_%28182155103%29.jpeg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/The_Hai_Van_Gate%2C_H%E1%BA%A3i_V%C3%A2n_Pass_%28%22ocean_cloud_pass%22%29%2C_Vietnam_%287090613449%29.jpg/1920px-The_Hai_Van_Gate%2C_H%E1%BA%A3i_V%C3%A2n_Pass_%28%22ocean_cloud_pass%22%29%2C_Vietnam_%287090613449%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-01.jpg/1920px-L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-01.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Fortress_on_top_of_the_Hai_Van_Pass_-_H%E1%BA%A3i_V%C3%A2n_Quan_%282024%29_-_img_22.jpg/1920px-Fortress_on_top_of_the_Hai_Van_Pass_-_H%E1%BA%A3i_V%C3%A2n_Quan_%282024%29_-_img_22.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-04.jpg/1920px-L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-04.jpg": {"author": "Steffen Schmitz", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:L%C4%83ng_C%C3%B4,_H%E1%BA%A3i_V%C3%A2n_Pass,_2020-01_CN-04.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Hai_Van_Pass_%28182155103%29.jpeg/1920px-Hai_Van_Pass_%28182155103%29.jpeg": {"author": "Benjamin Arnold", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0", "source": "https://commons.wikimedia.org/wiki/File:Hai_Van_Pass_(182155103).jpeg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/The_Hai_Van_Gate%2C_H%E1%BA%A3i_V%C3%A2n_Pass_%28%22ocean_cloud_pass%22%29%2C_Vietnam_%287090613449%29.jpg/1920px-The_Hai_Van_Gate%2C_H%E1%BA%A3i_V%C3%A2n_Pass_%28%22ocean_cloud_pass%22%29%2C_Vietnam_%287090613449%29.jpg": {"author": "David McKelvey from Brisbane, Australia", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:The_Hai_Van_Gate,_H%E1%BA%A3i_V%C3%A2n_Pass_(%22ocean_cloud_pass%22),_Vietnam_(7090613449).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-01.jpg/1920px-L%C4%83ng_C%C3%B4%2C_H%E1%BA%A3i_V%C3%A2n_Pass%2C_2020-01_CN-01.jpg": {"author": "Steffen Schmitz", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:L%C4%83ng_C%C3%B4,_H%E1%BA%A3i_V%C3%A2n_Pass,_2020-01_CN-01.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Fortress_on_top_of_the_Hai_Van_Pass_-_H%E1%BA%A3i_V%C3%A2n_Quan_%282024%29_-_img_22.jpg/1920px-Fortress_on_top_of_the_Hai_Van_Pass_-_H%E1%BA%A3i_V%C3%A2n_Quan_%282024%29_-_img_22.jpg": {"author": "Chainwit", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Fortress_on_top_of_the_Hai_Van_Pass_-_H%E1%BA%A3i_V%C3%A2n_Quan_(2024)_-_img_22.jpg"}
+    },
     "highlights": ["Ngắm cảnh từ đỉnh đèo", "Thăm Hải Vân Quan", "Chạy xe cung đường ven biển"],
     "tips": ["Kiểm tra phanh xe trước khi đi, đường đèo nhiều khúc cua", "Tránh đi khi trời mưa hoặc sương mù dày"],
     "prices": [],
@@ -297,6 +458,11 @@
     "description": "Bảo tàng lịch sử – văn hoá của thành phố bên bờ sông Hàn, trưng bày hiện vật từ thời tiền sử, văn hoá Chăm, thời Pháp thuộc đến các cuộc kháng chiến và đời sống cư dân ven biển.",
     "avgVisitMinutes": 90, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/T%C3%B2a_Th%E1%BB%8B_ch%C3%ADnh_%C4%90%C3%A0_N%E1%BA%B5ng_2.jpeg/1920px-T%C3%B2a_Th%E1%BB%8B_ch%C3%ADnh_%C4%90%C3%A0_N%E1%BA%B5ng_2.jpeg",
+    "imageCredit": "Ảnh: Linhcandng / CC BY-SA 4.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/T%C3%B2a_Th%E1%BB%8B_ch%C3%ADnh_%C4%90%C3%A0_N%E1%BA%B5ng_2.jpeg/1920px-T%C3%B2a_Th%E1%BB%8B_ch%C3%ADnh_%C4%90%C3%A0_N%E1%BA%B5ng_2.jpeg": {"author": "Linhcandng", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:T%C3%B2a_Th%E1%BB%8B_ch%C3%ADnh_%C4%90%C3%A0_N%E1%BA%B5ng_2.jpeg"}
+    },
     "highlights": ["Hiện vật văn hoá Sa Huỳnh, Chăm Pa", "Khu trưng bày lịch sử Đà Nẵng qua các thời kỳ", "Đời sống làng chài ven biển"],
     "tips": ["Hợp cho ngày mưa hoặc buổi trưa nắng", "Kết hợp dạo bờ sông Bạch Đằng ngay trước cửa"],
     "prices": [
@@ -315,6 +481,11 @@
     "description": "Bảo tàng mỹ thuật ba tầng với tranh, tượng của hoạ sĩ miền Trung và cả nước, cùng khu mỹ thuật cổ và mỹ thuật dân tộc thiểu số.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/B%E1%BA%A3o_t%C3%A0ng_M%E1%BB%B9_thu%E1%BA%ADt_%C4%90%C3%A0_N%E1%BA%B5ng.jpeg/1920px-B%E1%BA%A3o_t%C3%A0ng_M%E1%BB%B9_thu%E1%BA%ADt_%C4%90%C3%A0_N%E1%BA%B5ng.jpeg",
+    "imageCredit": "Ảnh: Linhcandng / CC BY-SA 3.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/B%E1%BA%A3o_t%C3%A0ng_M%E1%BB%B9_thu%E1%BA%ADt_%C4%90%C3%A0_N%E1%BA%B5ng.jpeg/1920px-B%E1%BA%A3o_t%C3%A0ng_M%E1%BB%B9_thu%E1%BA%ADt_%C4%90%C3%A0_N%E1%BA%B5ng.jpeg": {"author": "Linhcandng", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:B%E1%BA%A3o_t%C3%A0ng_M%E1%BB%B9_thu%E1%BA%ADt_%C4%90%C3%A0_N%E1%BA%B5ng.jpeg"}
+    },
     "highlights": ["Tranh sơn mài, sơn dầu của hoạ sĩ miền Trung", "Khu mỹ thuật dân tộc thiểu số"],
     "tips": ["Nơi yên tĩnh để tránh nắng buổi trưa", "Người cao tuổi và học sinh được miễn vé"],
     "prices": [
@@ -333,6 +504,17 @@
     "description": "Bảo tàng lịch sử quân sự với khu trưng bày ngoài trời gồm máy bay, xe tăng, pháo; trong khuôn viên có nhà sàn mô phỏng nơi làm việc của Chủ tịch Hồ Chí Minh.",
     "avgVisitMinutes": 75, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/B%E1%BA%A3o_T%C3%A0ng_Khu_5%2C_Zone_5_Military_Museum%2C_Da_Nang%2C_2016.jpg/1920px-B%E1%BA%A3o_T%C3%A0ng_Khu_5%2C_Zone_5_Military_Museum%2C_Da_Nang%2C_2016.jpg",
+    "imageCredit": "Ảnh: Photographer: Mosbatho / CC BY 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/A-37_Dragonfly_10793.JPG/1280px-A-37_Dragonfly_10793.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Vietnamese_100_mm_vz._53_towed_artillery.jpg/1920px-Vietnamese_100_mm_vz._53_towed_artillery.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/B%E1%BA%A3o_T%C3%A0ng_Khu_5%2C_Zone_5_Military_Museum%2C_Da_Nang%2C_2016.jpg/1920px-B%E1%BA%A3o_T%C3%A0ng_Khu_5%2C_Zone_5_Military_Museum%2C_Da_Nang%2C_2016.jpg": {"author": "Photographer: Mosbatho", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:B%E1%BA%A3o_T%C3%A0ng_Khu_5,_Zone_5_Military_Museum,_Da_Nang,_2016.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/A-37_Dragonfly_10793.JPG/1280px-A-37_Dragonfly_10793.JPG": {"author": "Mztourist", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:A-37_Dragonfly_10793.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Vietnamese_100_mm_vz._53_towed_artillery.jpg/1920px-Vietnamese_100_mm_vz._53_towed_artillery.jpg": {"author": "Photographer: Mosbatho", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Vietnamese_100_mm_vz._53_towed_artillery.jpg"}
+    },
     "highlights": ["Khu trưng bày khí tài ngoài trời", "Nhà sàn mô phỏng trong khuôn viên"],
     "tips": ["Bảng giá chính thức chỉ ghi vé khách quốc tế 60.000 đ"],
     "prices": [],
@@ -349,6 +531,21 @@
     "description": "Nhà thờ Công giáo xây từ thời Pháp với tường màu hồng và tháp chuông có con gà trên đỉnh, nên người dân quen gọi là Nhà thờ Con Gà.",
     "avgVisitMinutes": 30, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Nh%C3%A0_th%E1%BB%9D_Con_G%C3%A0_-_Th%C3%A1nh_T%C3%A2m_-_%C4%90%C3%A0_N%E1%BA%B5ng_-_2010_%2811%29.jpg/1920px-Nh%C3%A0_th%E1%BB%9D_Con_G%C3%A0_-_Th%C3%A1nh_T%C3%A2m_-_%C4%90%C3%A0_N%E1%BA%B5ng_-_2010_%2811%29.jpg",
+    "imageCredit": "Ảnh: ndoduc / CC BY-SA 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02464.JPG/1920px-Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02464.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Ba_Na_Hills_and_Da_Nang_-_DaNang10239.jpg/1920px-Ba_Na_Hills_and_Da_Nang_-_DaNang10239.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Statue_outside_Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02465.JPG/1920px-Statue_outside_Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02465.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Cathedral_Tet_DN_1.JPG/1280px-Cathedral_Tet_DN_1.JPG"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Nh%C3%A0_th%E1%BB%9D_Con_G%C3%A0_-_Th%C3%A1nh_T%C3%A2m_-_%C4%90%C3%A0_N%E1%BA%B5ng_-_2010_%2811%29.jpg/1920px-Nh%C3%A0_th%E1%BB%9D_Con_G%C3%A0_-_Th%C3%A1nh_T%C3%A2m_-_%C4%90%C3%A0_N%E1%BA%B5ng_-_2010_%2811%29.jpg": {"author": "ndoduc", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Nh%C3%A0_th%E1%BB%9D_Con_G%C3%A0_-_Th%C3%A1nh_T%C3%A2m_-_%C4%90%C3%A0_N%E1%BA%B5ng_-_2010_(11).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02464.JPG/1920px-Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02464.JPG": {"author": "Daderot", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Da_Nang_Cathedral_-_Da_Nang,_Vietnam_-_DSC02464.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Ba_Na_Hills_and_Da_Nang_-_DaNang10239.jpg/1920px-Ba_Na_Hills_and_Da_Nang_-_DaNang10239.jpg": {"author": "lumoplank", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Ba_Na_Hills_and_Da_Nang_-_DaNang10239.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Statue_outside_Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02465.JPG/1920px-Statue_outside_Da_Nang_Cathedral_-_Da_Nang%2C_Vietnam_-_DSC02465.JPG": {"author": "Daderot", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Statue_outside_Da_Nang_Cathedral_-_Da_Nang,_Vietnam_-_DSC02465.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Cathedral_Tet_DN_1.JPG/1280px-Cathedral_Tet_DN_1.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Cathedral_Tet_DN_1.JPG"}
+    },
     "highlights": ["Kiến trúc Gothic màu hồng", "Tháp chuông có hình con gà"],
     "tips": ["Mặc lịch sự, giữ yên lặng khi có thánh lễ", "Chụp ảnh từ vỉa hè Trần Phú là đẹp nhất"],
     "prices": [],
@@ -365,6 +562,21 @@
     "description": "Chợ lớn lâu đời của Đà Nẵng, nổi tiếng với dãy hàng ăn vặt: bánh xèo, bánh bèo, ốc, chè, bún mắm và các món đặc sản miền Trung.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Con_Market_across_intersection.JPG/1920px-Con_Market_across_intersection.JPG",
+    "imageCredit": "Ảnh: Dragfyre / CC BY-SA 3.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Con_Market_1.jpg/1920px-Con_Market_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Con_Market_2.jpg/1920px-Con_Market_2.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Con_Market_at_sunset.jpg/1920px-Con_Market_at_sunset.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Stalls_behind_Con_Market_DN.JPG/1920px-Stalls_behind_Con_Market_DN.JPG"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Con_Market_across_intersection.JPG/1920px-Con_Market_across_intersection.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Con_Market_across_intersection.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Con_Market_1.jpg/1920px-Con_Market_1.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Con_Market_1.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Con_Market_2.jpg/1920px-Con_Market_2.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Con_Market_2.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Con_Market_at_sunset.jpg/1920px-Con_Market_at_sunset.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Con_Market_at_sunset.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Stalls_behind_Con_Market_DN.JPG/1920px-Stalls_behind_Con_Market_DN.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Stalls_behind_Con_Market_DN.JPG"}
+    },
     "highlights": ["Dãy hàng ăn vặt trong chợ", "Mua đặc sản khô mang về"],
     "tips": ["Đi buổi chiều để ăn vặt, nhiều hàng mở muộn", "Hỏi giá trước khi mua"],
     "prices": [],
@@ -397,6 +609,21 @@
     "description": "Cây cầu quay đầu tiên của Việt Nam, biểu tượng của Đà Nẵng; về đêm cầu lên đèn đổi màu trên sông Hàn.",
     "avgVisitMinutes": 30, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Han_River_Bridge.jpg/1920px-Han_River_Bridge.jpg",
+    "imageCredit": "Ảnh: Christophe95 / CC BY-SA 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Cau_Song_Han_lit_up.JPG/1920px-Cau_Song_Han_lit_up.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Han_River_Bridge%2C_20241207%2C_ge%C3%B6ffnet.jpeg/1920px-Han_River_Bridge%2C_20241207%2C_ge%C3%B6ffnet.jpeg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Han_River_Bridge%2C_Da_Nang%2C_20241209%2C_Ansicht01.jpeg/1920px-Han_River_Bridge%2C_Da_Nang%2C_20241209%2C_Ansicht01.jpeg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Bridges_in_Da_Nang.jpg/1920px-Bridges_in_Da_Nang.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Han_River_Bridge.jpg/1920px-Han_River_Bridge.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Han_River_Bridge.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Cau_Song_Han_lit_up.JPG/1920px-Cau_Song_Han_lit_up.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Cau_Song_Han_lit_up.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Han_River_Bridge%2C_20241207%2C_ge%C3%B6ffnet.jpeg/1920px-Han_River_Bridge%2C_20241207%2C_ge%C3%B6ffnet.jpeg": {"author": "Nobbipunktcom", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Han_River_Bridge,_20241207,_ge%C3%B6ffnet.jpeg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Han_River_Bridge%2C_Da_Nang%2C_20241209%2C_Ansicht01.jpeg/1920px-Han_River_Bridge%2C_Da_Nang%2C_20241209%2C_Ansicht01.jpeg": {"author": "Không rõ tác giả", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Han_River_Bridge,_Da_Nang,_20241209,_Ansicht01.jpeg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Bridges_in_Da_Nang.jpg/1920px-Bridges_in_Da_Nang.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Bridges_in_Da_Nang.jpg"}
+    },
     "highlights": ["Ngắm cầu lên đèn từ bờ sông Bạch Đằng", "Chụp ảnh toàn cảnh sông Hàn"],
     "tips": ["Đi kết hợp với Cầu Rồng và Cầu Tình Yêu buổi tối"],
     "prices": [],
@@ -413,6 +640,19 @@
     "description": "Cầu tàu đi bộ bên bờ đông sông Hàn với hàng đèn hình trái tim và ổ khoá tình yêu, cạnh tượng Cá Chép Hoá Rồng phun nước; đẹp nhất khi lên đèn.",
     "avgVisitMinutes": 30, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Dragon_Carp%2C_Da_Nang_05.19.jpg/1920px-Dragon_Carp%2C_Da_Nang_05.19.jpg",
+    "imageCredit": "Ảnh: This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, but please mention me as the author and may send me a message. (สามารถใช้ภาพได้อิสระ แต่กรุณาใส่เครดิตผู้ถ่ายและอา",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Dragon_Bridge_at_night_6.jpg/1920px-Dragon_Bridge_at_night_6.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Dragon_Carp_Da_Nang_1.jpg/1920px-Dragon_Carp_Da_Nang_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Love_Lock_Bridge_Da_Nang_05.19.jpg/1920px-Love_Lock_Bridge_Da_Nang_05.19.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Dragon_Carp%2C_Da_Nang_05.19.jpg/1920px-Dragon_Carp%2C_Da_Nang_05.19.jpg": {"author": "This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, but please mention me as the author and may send me a message. (สามารถใช้ภาพได้อิสระ แต่กรุณาใส่เครดิตผู้ถ่ายและอาจส่งข", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dragon_Carp,_Da_Nang_05.19.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Dragon_Bridge_at_night_6.jpg/1920px-Dragon_Bridge_at_night_6.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge_at_night_6.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Dragon_Carp_Da_Nang_1.jpg/1920px-Dragon_Carp_Da_Nang_1.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Dragon_Carp_Da_Nang_1.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Love_Lock_Bridge_Da_Nang_05.19.jpg/1920px-Love_Lock_Bridge_Da_Nang_05.19.jpg": {"author": "This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, but please mention me as the author and may send me a message. (สามารถใช้ภาพได้อิสระ แต่กรุณาใส่เครดิตผู้ถ่ายและอาจส่งข", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Love_Lock_Bridge_Da_Nang_05.19.jpg"}
+    },
     "highlights": ["Cầu tàu đèn trái tim", "Tượng Cá Chép Hoá Rồng", "Nhìn sang Cầu Rồng"],
     "tips": ["Đi buổi tối, sau đó qua Chợ đêm Sơn Trà ngay gần đó"],
     "prices": [],
@@ -445,6 +685,21 @@
     "description": "Khu rừng nguyên sinh sát thành phố, nơi sinh sống của voọc chà vá chân nâu; đường đèo lên đỉnh Bàn Cờ nhìn toàn cảnh Đà Nẵng và vịnh biển.",
     "avgVisitMinutes": 150, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Ba_Na_Hills_and_Da_Nang_-_DaNang10237.jpg/1920px-Ba_Na_Hills_and_Da_Nang_-_DaNang10237.jpg",
+    "imageCredit": "Ảnh: lumoplank / CC0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Son_Tra_Peninsula.jpg/1920px-Son_Tra_Peninsula.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Da_Nang_and_the_Son_Tra_Peninsula.jpg/1920px-Da_Nang_and_the_Son_Tra_Peninsula.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/B%C3%A1n_%C4%91%E1%BA%A3o_S%C6%A1n_Tr%C3%A0.jpg/1920px-B%C3%A1n_%C4%91%E1%BA%A3o_S%C6%A1n_Tr%C3%A0.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Hai_Van_Peninsula_2.jpg/1920px-Hai_Van_Peninsula_2.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Ba_Na_Hills_and_Da_Nang_-_DaNang10237.jpg/1920px-Ba_Na_Hills_and_Da_Nang_-_DaNang10237.jpg": {"author": "lumoplank", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Ba_Na_Hills_and_Da_Nang_-_DaNang10237.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Son_Tra_Peninsula.jpg/1920px-Son_Tra_Peninsula.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Son_Tra_Peninsula.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Da_Nang_and_the_Son_Tra_Peninsula.jpg/1920px-Da_Nang_and_the_Son_Tra_Peninsula.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Da_Nang_and_the_Son_Tra_Peninsula.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/B%C3%A1n_%C4%91%E1%BA%A3o_S%C6%A1n_Tr%C3%A0.jpg/1920px-B%C3%A1n_%C4%91%E1%BA%A3o_S%C6%A1n_Tr%C3%A0.jpg": {"author": "Bùi Đình Thiêm at Vietnamese Wikipedia", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%A1n_%C4%91%E1%BA%A3o_S%C6%A1n_Tr%C3%A0.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Hai_Van_Peninsula_2.jpg/1920px-Hai_Van_Peninsula_2.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hai_Van_Peninsula_2.jpg"}
+    },
     "highlights": ["Ngắm toàn cảnh thành phố từ đỉnh Bàn Cờ", "Có thể gặp voọc chà vá chân nâu", "Cung đường ven biển quanh bán đảo"],
     "tips": ["Đường dốc và nhiều cua, chỉ nên đi xe máy số hoặc ô tô, tay lái vững", "Không đi khi mưa lớn", "Mang theo nước, trên núi ít hàng quán"],
     "prices": [],
@@ -479,6 +734,11 @@
     "description": "Nhà trưng bày tư liệu, bản đồ và hiện vật về quần đảo Hoàng Sa, gần chân bán đảo Sơn Trà.",
     "avgVisitMinutes": 45, "priceLevel": 1,
     "indoor": true,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Hoang_Sa_Exhibition_House%2C_Da_Nang.jpeg/1920px-Hoang_Sa_Exhibition_House%2C_Da_Nang.jpeg",
+    "imageCredit": "Ảnh: Linhcandng / CC BY-SA 3.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Hoang_Sa_Exhibition_House%2C_Da_Nang.jpeg/1920px-Hoang_Sa_Exhibition_House%2C_Da_Nang.jpeg": {"author": "Linhcandng", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Hoang_Sa_Exhibition_House,_Da_Nang.jpeg"}
+    },
     "highlights": ["Bản đồ, tư liệu cổ về Hoàng Sa"],
     "tips": ["Ghé trên đường lên bán đảo Sơn Trà"],
     "prices": [],
@@ -495,6 +755,15 @@
     "description": "Làng chài trăm năm tuổi dưới chân đèo Hải Vân, nổi tiếng với nghề làm nước mắm cá cơm; gần đó là rạn đá Nam Ô ven biển.",
     "avgVisitMinutes": 75, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Nam_%C3%94%2C_%C4%90%C3%A0_N%E1%BA%B5ng.jpg/1920px-Nam_%C3%94%2C_%C4%90%C3%A0_N%E1%BA%B5ng.jpg",
+    "imageCredit": "Ảnh: Bánhmỳchảo / CC0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Dinh_c%C3%B4_h%E1%BB%93n_Nam_%C3%94.jpg/1920px-Dinh_c%C3%B4_h%E1%BB%93n_Nam_%C3%94.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Nam_%C3%94%2C_%C4%90%C3%A0_N%E1%BA%B5ng.jpg/1920px-Nam_%C3%94%2C_%C4%90%C3%A0_N%E1%BA%B5ng.jpg": {"author": "Bánhmỳchảo", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Nam_%C3%94,_%C4%90%C3%A0_N%E1%BA%B5ng.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Dinh_c%C3%B4_h%E1%BB%93n_Nam_%C3%94.jpg/1920px-Dinh_c%C3%B4_h%E1%BB%93n_Nam_%C3%94.jpg": {"author": "Bánhmỳchảo", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en", "source": "https://commons.wikimedia.org/wiki/File:Dinh_c%C3%B4_h%E1%BB%93n_Nam_%C3%94.jpg"}
+    },
     "highlights": ["Xem làm nước mắm truyền thống", "Rạn đá Nam Ô lúc sáng sớm", "Gỏi cá Nam Ô"],
     "tips": ["Đi sáng sớm để xem thuyền về và chụp rạn đá", "Có thể ghép với đèo Hải Vân"],
     "prices": [],
@@ -580,6 +849,15 @@
     "description": "Bãi biển cát trắng thoai thoải gần Ngũ Hành Sơn, vắng hơn Mỹ Khê, nước trong và sóng nhẹ vào mùa khô.",
     "avgVisitMinutes": 120, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Palm_trees_beach_Da_Nang.jpg/1920px-Palm_trees_beach_Da_Nang.jpg",
+    "imageCredit": "Ảnh: Dragfyre / CC BY-SA 3.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Non_nuoc_Basket_boats.jpg/1920px-Non_nuoc_Basket_boats.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Palm_trees_beach_Da_Nang.jpg/1920px-Palm_trees_beach_Da_Nang.jpg": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Palm_trees_beach_Da_Nang.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Non_nuoc_Basket_boats.jpg/1920px-Non_nuoc_Basket_boats.jpg": {"author": "Vyacheslav Argenberg", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Non_nuoc_Basket_boats.jpg"}
+    },
     "highlights": ["Tắm biển, dạo cát buổi sáng", "Ngắm bình minh"],
     "tips": ["Tắm buổi sáng sớm hoặc chiều muộn", "Chỉ tắm ở khu có cứu hộ"],
     "prices": [],
@@ -612,6 +890,19 @@
     "description": "Chợ đêm bên kia cầu An Hội với đèn lồng, đồ lưu niệm và ăn vặt; nằm cạnh bờ sông Hoài, nơi thả đèn hoa đăng.",
     "avgVisitMinutes": 60, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/H%E1%BB%99i_An_lantern_festival_%2845536263931%29.jpg/1920px-H%E1%BB%99i_An_lantern_festival_%2845536263931%29.jpg",
+    "imageCredit": "Ảnh: Raita Futo from Tokyo, Japan / CC BY 2.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Lantern_Shop_in_Hoi_An_1.jpg/1920px-Lantern_Shop_in_Hoi_An_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Vietnam%2CHoi_An_%288844209756%29.jpg/1920px-Vietnam%2CHoi_An_%288844209756%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Vietnam%2C_Hoi_An_%288841976022%29.jpg/1920px-Vietnam%2C_Hoi_An_%288841976022%29.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/H%E1%BB%99i_An_lantern_festival_%2845536263931%29.jpg/1920px-H%E1%BB%99i_An_lantern_festival_%2845536263931%29.jpg": {"author": "Raita Futo from Tokyo, Japan", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:H%E1%BB%99i_An_lantern_festival_(45536263931).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Lantern_Shop_in_Hoi_An_1.jpg/1920px-Lantern_Shop_in_Hoi_An_1.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Lantern_Shop_in_Hoi_An_1.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Vietnam%2CHoi_An_%288844209756%29.jpg/1920px-Vietnam%2CHoi_An_%288844209756%29.jpg": {"author": "Sarahhoa", "license": "CC BY-SA 2.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0", "source": "https://commons.wikimedia.org/wiki/File:Vietnam,Hoi_An_(8844209756).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Vietnam%2C_Hoi_An_%288841976022%29.jpg/1920px-Vietnam%2C_Hoi_An_%288841976022%29.jpg": {"author": "Sarahhoa", "license": "CC BY-SA 2.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0", "source": "https://commons.wikimedia.org/wiki/File:Vietnam,_Hoi_An_(8841976022).jpg"}
+    },
     "highlights": ["Phố đèn lồng buổi tối", "Ăn vặt Hội An", "Thả đèn hoa đăng sông Hoài"],
     "tips": ["Đi sau khi dạo phố cổ lúc chiều", "Mặc cả khi mua đèn lồng"],
     "prices": [],
@@ -646,6 +937,19 @@
     "description": "Làng trồng rau thơm truyền thống giữa đầm Trà Quế, bón bằng rong; khách có thể làm nông dân một buổi và đạp xe qua đồng rau.",
     "avgVisitMinutes": 120, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_2.jpg/1920px-Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_2.jpg",
+    "imageCredit": "Ảnh: Christophe95 / CC BY-SA 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_1.jpg/1920px-Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_1.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Hoian_-_excursi%C3%B3n_al_pueblo_Tra_Que.jpg/1920px-Hoian_-_excursi%C3%B3n_al_pueblo_Tra_Que.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Baby_Mustard_Restaurant_%26_Cooking_Class_in_2015_04.jpg/1920px-Baby_Mustard_Restaurant_%26_Cooking_Class_in_2015_04.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_2.jpg/1920px-Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_2.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_2.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_1.jpg/1920px-Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_1.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Vegetables_in_Tr%C3%A0_Qu%E1%BA%BF_1.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Hoian_-_excursi%C3%B3n_al_pueblo_Tra_Que.jpg/1920px-Hoian_-_excursi%C3%B3n_al_pueblo_Tra_Que.jpg": {"author": "Trần Đức Bắc", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Hoian_-_excursi%C3%B3n_al_pueblo_Tra_Que.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Baby_Mustard_Restaurant_%26_Cooking_Class_in_2015_04.jpg/1920px-Baby_Mustard_Restaurant_%26_Cooking_Class_in_2015_04.jpg": {"author": "Vuong Tri Binh", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Baby_Mustard_Restaurant_%26_Cooking_Class_in_2015_04.jpg"}
+    },
     "highlights": ["Trải nghiệm làm nông dân", "Đạp xe qua đồng rau"],
     "tips": ["Đi sáng sớm hoặc chiều muộn cho mát", "Có thể đạp xe tiếp ra biển An Bàng"],
     "prices": [
@@ -664,6 +968,17 @@
     "description": "Làng nghề mộc truyền thống bên kia sông Hoài, nơi thợ Kim Bồng từng dựng nhiều nhà cổ Hội An; có xưởng đóng ghe và chạm gỗ.",
     "avgVisitMinutes": 75, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Wood_Carver_Kim_Bong.JPG/1920px-Wood_Carver_Kim_Bong.JPG",
+    "imageCredit": "Ảnh: Dragfyre / CC BY-SA 3.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Huynh_Ri_UNESCO_Kim_Bong.JPG/1920px-Huynh_Ri_UNESCO_Kim_Bong.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Kim_Bong_tourist_road_sign.jpg/1920px-Kim_Bong_tourist_road_sign.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Wood_Carver_Kim_Bong.JPG/1920px-Wood_Carver_Kim_Bong.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Wood_Carver_Kim_Bong.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Huynh_Ri_UNESCO_Kim_Bong.JPG/1920px-Huynh_Ri_UNESCO_Kim_Bong.JPG": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Huynh_Ri_UNESCO_Kim_Bong.JPG"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Kim_Bong_tourist_road_sign.jpg/1920px-Kim_Bong_tourist_road_sign.jpg": {"author": "Dragfyre", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0", "source": "https://commons.wikimedia.org/wiki/File:Kim_Bong_tourist_road_sign.jpg"}
+    },
     "highlights": ["Xem thợ chạm gỗ, đóng ghe", "Đi đò ngang qua sông"],
     "tips": ["Đi đò hoặc qua cầu Cẩm Kim từ phố cổ"],
     "prices": [
@@ -682,6 +997,11 @@
     "description": "Rừng dừa nước ven sông Thu Bồn, nổi tiếng với trò đi thuyền thúng len giữa các lạch dừa và xem múa thúng.",
     "avgVisitMinutes": 90, "priceLevel": 2,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Nypa_fruticans_353792454.jpg/1920px-Nypa_fruticans_353792454.jpg",
+    "imageCredit": "Ảnh: Justin / CC BY-SA 4.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Nypa_fruticans_353792454.jpg/1920px-Nypa_fruticans_353792454.jpg": {"author": "Justin", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Nypa_fruticans_353792454.jpg"}
+    },
     "highlights": ["Đi thuyền thúng trong rừng dừa", "Xem múa thúng", "Câu cua"],
     "tips": ["Vé vào cổng chưa gồm thuyền thúng, hỏi giá thuyền trước khi lên", "Mang mũ, kem chống nắng"],
     "prices": [
@@ -700,6 +1020,21 @@
     "description": "Bãi biển gần phố cổ Hội An với nhiều quán ven biển, cát mịn và không khí thư thả hơn biển trung tâm Đà Nẵng.",
     "avgVisitMinutes": 120, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/An_B%C3%A0ng_Beach_%2839647687335%29.jpg/1920px-An_B%C3%A0ng_Beach_%2839647687335%29.jpg",
+    "imageCredit": "Ảnh: Mig Gilbert from Brighton / CC BY-SA 2.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Cam_An_Beach_3.jpg/1920px-Cam_An_Beach_3.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/An_B%C3%A0ng_Beach_%2839647682455%29.jpg/1920px-An_B%C3%A0ng_Beach_%2839647682455%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Cam_An_Beach_5.jpg/1920px-Cam_An_Beach_5.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/An_B%C3%A0ng_Beach_%2839647680125%29.jpg/1920px-An_B%C3%A0ng_Beach_%2839647680125%29.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/An_B%C3%A0ng_Beach_%2839647687335%29.jpg/1920px-An_B%C3%A0ng_Beach_%2839647687335%29.jpg": {"author": "Mig Gilbert from Brighton", "license": "CC BY-SA 2.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0", "source": "https://commons.wikimedia.org/wiki/File:An_B%C3%A0ng_Beach_(39647687335).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Cam_An_Beach_3.jpg/1920px-Cam_An_Beach_3.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Cam_An_Beach_3.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/An_B%C3%A0ng_Beach_%2839647682455%29.jpg/1920px-An_B%C3%A0ng_Beach_%2839647682455%29.jpg": {"author": "Mig Gilbert from Brighton", "license": "CC BY-SA 2.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0", "source": "https://commons.wikimedia.org/wiki/File:An_B%C3%A0ng_Beach_(39647682455).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Cam_An_Beach_5.jpg/1920px-Cam_An_Beach_5.jpg": {"author": "Christophe95", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Cam_An_Beach_5.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/An_B%C3%A0ng_Beach_%2839647680125%29.jpg/1920px-An_B%C3%A0ng_Beach_%2839647680125%29.jpg": {"author": "Mig Gilbert from Brighton", "license": "CC BY-SA 2.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0", "source": "https://commons.wikimedia.org/wiki/File:An_B%C3%A0ng_Beach_(39647680125).jpg"}
+    },
     "highlights": ["Tắm biển, nằm ghế dù", "Quán ăn ven biển"],
     "tips": ["Nhiều quán ven biển cho dùng ghế dù khi gọi đồ", "Gửi xe ở bãi giữ xe trước khi xuống biển"],
     "prices": [],
@@ -716,6 +1051,15 @@
     "description": "Bãi biển gần cửa sông Thu Bồn, cách phố cổ khoảng 5 km; cũng là nơi có bến ca nô đi Cù Lao Chàm.",
     "avgVisitMinutes": 90, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/H%E1%BB%99i_An_beach_%2845485639882%29.jpg/1920px-H%E1%BB%99i_An_beach_%2845485639882%29.jpg",
+    "imageCredit": "Ảnh: Raita Futo from Tokyo, Japan / CC BY 2.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Beautiful_beach_of_Hoi_An_%2824675493337%29.jpg/1920px-Beautiful_beach_of_Hoi_An_%2824675493337%29.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/H%E1%BB%99i_An_beach_%2845485639882%29.jpg/1920px-H%E1%BB%99i_An_beach_%2845485639882%29.jpg": {"author": "Raita Futo from Tokyo, Japan", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:H%E1%BB%99i_An_beach_(45485639882).jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Beautiful_beach_of_Hoi_An_%2824675493337%29.jpg/1920px-Beautiful_beach_of_Hoi_An_%2824675493337%29.jpg": {"author": "dronepicr", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Beautiful_beach_of_Hoi_An_(24675493337).jpg"}
+    },
     "highlights": ["Tắm biển, ngắm bình minh"],
     "tips": ["Một số đoạn bờ bị sạt lở, tắm ở khu có cứu hộ"],
     "prices": [],
@@ -767,6 +1111,11 @@
     "description": "Công viên chủ đề lớn ven biển phía nam Hội An gồm River Safari, công viên nước, làng văn hoá và nhiều trò chơi, show diễn.",
     "avgVisitMinutes": 420, "priceLevel": 3,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Vinpearl_Nam_Hoi_An_%2849357445853%29.jpg/1920px-Vinpearl_Nam_Hoi_An_%2849357445853%29.jpg",
+    "imageCredit": "Ảnh: Martin Lewison from Forest Hills, NY, U.S.A / CC BY 2.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Vinpearl_Nam_Hoi_An_%2849357445853%29.jpg/1920px-Vinpearl_Nam_Hoi_An_%2849357445853%29.jpg": {"author": "Martin Lewison from Forest Hills, NY, U.S.A", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0", "source": "https://commons.wikimedia.org/wiki/File:Vinpearl_Nam_Hoi_An_(49357445853).jpg"}
+    },
     "highlights": ["River Safari", "Công viên nước", "Show diễn văn hoá"],
     "tips": ["Đi cả ngày, nên đến lúc mở cửa", "Mang đồ bơi nếu chơi công viên nước"],
     "prices": [
@@ -786,6 +1135,15 @@
     "description": "Khu suối khoáng nóng trong rừng với hồ tắm khoáng, tắm bùn, onsen và công viên nước; hợp nghỉ ngơi cả ngày.",
     "avgVisitMinutes": 300, "priceLevel": 3,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/C%C3%B4ng_Vi%C3%AAn_Su%E1%BB%91i_Kho%C3%A1ng_N%C3%B3ng_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg/1920px-C%C3%B4ng_Vi%C3%AAn_Su%E1%BB%91i_Kho%C3%A1ng_N%C3%B3ng_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg",
+    "imageCredit": "Ảnh: Laitanphuoc / CC BY-SA 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/CVKSN_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg/1920px-CVKSN_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/C%C3%B4ng_Vi%C3%AAn_Su%E1%BB%91i_Kho%C3%A1ng_N%C3%B3ng_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg/1920px-C%C3%B4ng_Vi%C3%AAn_Su%E1%BB%91i_Kho%C3%A1ng_N%C3%B3ng_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg": {"author": "Laitanphuoc", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:C%C3%B4ng_Vi%C3%AAn_Su%E1%BB%91i_Kho%C3%A1ng_N%C3%B3ng_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/CVKSN_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg/1920px-CVKSN_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg": {"author": "Linhvvn", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:CVKSN_N%C3%BAi_Th%E1%BA%A7n_T%C3%A0i.jpg"}
+    },
     "highlights": ["Tắm khoáng nóng, tắm bùn", "Onsen kiểu Nhật", "Công viên nước"],
     "tips": ["Mang đồ bơi và quần áo thay", "Tắm bùn, onsen có thể tính thêm tiền"],
     "prices": [
@@ -839,6 +1197,11 @@
     "description": "Quán bún mắm nêm trong kiệt, nổi tiếng với bún thịt heo quay, chả và mắm nêm pha đậm vị Đà Nẵng.",
     "avgVisitMinutes": 40, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/B%C3%BAn_m%E1%BA%AFm_th%E1%BB%8Bt_heo_lu%E1%BB%99c_%E1%BB%9F_%C4%90%C3%A0_N%E1%BA%B5ng.jpg/1920px-B%C3%BAn_m%E1%BA%AFm_th%E1%BB%8Bt_heo_lu%E1%BB%99c_%E1%BB%9F_%C4%90%C3%A0_N%E1%BA%B5ng.jpg",
+    "imageCredit": "Ảnh: Beelerb / CC BY-SA 4.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/B%C3%BAn_m%E1%BA%AFm_th%E1%BB%8Bt_heo_lu%E1%BB%99c_%E1%BB%9F_%C4%90%C3%A0_N%E1%BA%B5ng.jpg/1920px-B%C3%BAn_m%E1%BA%AFm_th%E1%BB%8Bt_heo_lu%E1%BB%99c_%E1%BB%9F_%C4%90%C3%A0_N%E1%BA%B5ng.jpg": {"author": "Beelerb", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%BAn_m%E1%BA%AFm_th%E1%BB%8Bt_heo_lu%E1%BB%99c_%E1%BB%9F_%C4%90%C3%A0_N%E1%BA%B5ng.jpg"}
+    },
     "highlights": ["Bún mắm nêm thịt heo quay"],
     "tips": ["Quán nằm trong kiệt nhỏ, nên gửi xe đầu kiệt"],
     "prices": [],
@@ -919,6 +1282,17 @@
     "description": "Tiệm bánh mì nổi tiếng nhất Hội An với nhiều loại nhân, vỏ bánh giòn và nước sốt riêng.",
     "avgVisitMinutes": 20, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_01.jpg/1920px-B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_01.jpg",
+    "imageCredit": "Ảnh: Chainwit / CC BY 4.0, Wikimedia Commons",
+    "images": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_04.jpg/1920px-B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_04.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_02.jpg/1920px-B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_02.jpg"
+    ],
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_01.jpg/1920px-B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_01.jpg": {"author": "Chainwit", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_(2024)_-_img_01.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_04.jpg/1920px-B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_04.jpg": {"author": "Chainwit", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_(2024)_-_img_04.jpg"},
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_02.jpg/1920px-B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_%282024%29_-_img_02.jpg": {"author": "Chainwit", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:B%C3%A1nh_M%C3%AC_Ph%C6%B0%E1%BB%A3ng_(2024)_-_img_02.jpg"}
+    },
     "highlights": ["Bánh mì thập cẩm"],
     "tips": ["Thường phải xếp hàng, đi ngoài giờ cao điểm"],
     "prices": [],
@@ -969,6 +1343,11 @@
     "description": "Tiệm bánh mì nhỏ được du khách gọi là “nữ hoàng bánh mì Hội An”, nổi tiếng với bánh mì thập cẩm và sốt nhà làm.",
     "avgVisitMinutes": 20, "priceLevel": 1,
     "indoor": false,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/TripAdvisor_signs_in_Hoi_An_in_2015_06.jpg/1920px-TripAdvisor_signs_in_Hoi_An_in_2015_06.jpg",
+    "imageCredit": "Ảnh: Vuong Tri Binh / CC BY-SA 4.0, Wikimedia Commons",
+    "imageCredits": {
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/TripAdvisor_signs_in_Hoi_An_in_2015_06.jpg/1920px-TripAdvisor_signs_in_Hoi_An_in_2015_06.jpg": {"author": "Vuong Tri Binh", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:TripAdvisor_signs_in_Hoi_An_in_2015_06.jpg"}
+    },
     "highlights": ["Bánh mì thập cẩm"],
     "tips": ["Ghé ăn sáng trước khi vào phố cổ"],
     "prices": [],

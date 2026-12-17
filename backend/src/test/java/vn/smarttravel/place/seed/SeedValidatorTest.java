@@ -59,14 +59,14 @@ class SeedValidatorTest {
                                   HoursSeed hours) {
         return new PlaceSeed(slug, p.name(), category, area, tags, p.address(), lat, lng, p.description(),
             visit, level, p.imageUrl(), p.imageCredit(), prices, hours,
-            p.indoor(), p.images(), p.highlights(), p.tips());
+            p.indoor(), p.images(), p.highlights(), p.tips(), p.imageCredits());
     }
 
     private static PlaceSeed withV4(PlaceSeed p, String imageUrl, List<String> images,
                                     List<String> highlights, List<String> tips) {
         return new PlaceSeed(p.slug(), p.name(), p.category(), p.area(), p.tags(), p.address(), p.lat(), p.lng(),
             p.description(), p.avgVisitMinutes(), p.priceLevel(), imageUrl, p.imageCredit(), p.prices(), p.hours(),
-            p.indoor(), images, highlights, tips);
+            p.indoor(), images, highlights, tips, null);
     }
 
     @Test
@@ -81,6 +81,29 @@ class SeedValidatorTest {
         assertThat(SeedValidator.collect(d))
             .anyMatch(s -> s.contains("imageUrl"))
             .anyMatch(s -> s.contains("images"));
+    }
+
+    private static PlaceSeed withCredits(PlaceSeed p, java.util.Map<String, SeedData.ImageCreditSeed> credits) {
+        return new PlaceSeed(p.slug(), p.name(), p.category(), p.area(), p.tags(), p.address(), p.lat(), p.lng(),
+            p.description(), p.avgVisitMinutes(), p.priceLevel(), "/images/places/a.jpg", p.imageCredit(), p.prices(),
+            p.hours(), p.indoor(), List.of("https://upload.wikimedia.org/b.jpg"), p.highlights(), p.tips(), credits);
+    }
+
+    @Test
+    void imageCreditsMustMatchAnImageAndNameAuthorAndLicense() {
+        var ok = new SeedData.ImageCreditSeed("Tác giả", "CC BY-SA 4.0",
+            "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:B.jpg");
+        assertThat(SeedValidator.collect(withPlace(p -> withCredits(p, java.util.Map.of(
+            "/images/places/a.jpg", ok, "https://upload.wikimedia.org/b.jpg", ok))))).isEmpty();
+
+        assertThat(SeedValidator.collect(withPlace(p -> withCredits(p, java.util.Map.of("https://x.vn/khac.jpg", ok)))))
+            .anyMatch(s -> s.contains("imageCredits cho ảnh không có"));
+        assertThat(SeedValidator.collect(withPlace(p -> withCredits(p, java.util.Map.of("/images/places/a.jpg",
+            new SeedData.ImageCreditSeed("Tác giả", " ", null, null))))))
+            .anyMatch(s -> s.contains("thiếu tác giả hoặc giấy phép"));
+        assertThat(SeedValidator.collect(withPlace(p -> withCredits(p, java.util.Map.of("/images/places/a.jpg",
+            new SeedData.ImageCreditSeed("Tác giả", "CC0", "http://x.vn", null))))))
+            .anyMatch(s -> s.contains("link phải là https"));
     }
 
     @Test

@@ -287,8 +287,30 @@ class PlaceControllerIT {
     }
 
     @Test
-    void detailWithoutImageHasEmptyGallery() throws Exception {
+    void detailCreditsEachGalleryImage() throws Exception {
+        String cover = jdbc.sql("SELECT image_url FROM place WHERE slug = 'thanh-dia-my-son'").query(String.class).single();
+        // jsonPath(String, Object...) coi biểu thức là chuỗi format: '%' trong URL phải viết '%%'
+        String credit = "$.imageCredits['" + cover.replace("%", "%%") + "']";
+        // Ảnh Commons: tác giả + giấy phép + link; ảnh bìa cũ chỉ có image_credit dạng chữ thì chỉ có author
         mvc.perform(get("/api/v1/places/thanh-dia-my-son"))
+            .andExpect(jsonPath("$.images[0]").value(cover))
+            .andExpect(jsonPath(credit + ".author").isString())
+            .andExpect(jsonPath(credit + ".license").value(startsWith("CC")))
+            .andExpect(jsonPath(credit + ".source").value(startsWith("https://commons.wikimedia.org/")));
+        mvc.perform(get("/api/v1/places/ngu-hanh-son"))
+            .andExpect(jsonPath("$.imageCredits['/images/places/ngu-hanh-son.jpg'].author").isString())
+            .andExpect(jsonPath("$.imageCredits['/images/places/ngu-hanh-son.jpg'].license").doesNotExist());
+
+        // Ảnh bị gỡ khỏi gallery (admin sửa) thì ghi công của nó không còn trong API
+        jdbc.sql("UPDATE place SET images = '{}' WHERE slug = 'ngu-hanh-son'").update();
+        mvc.perform(get("/api/v1/places/ngu-hanh-son"))
+            .andExpect(jsonPath("$.images", hasSize(1)))
+            .andExpect(jsonPath("$.imageCredits.length()").value(1));
+    }
+
+    @Test
+    void detailWithoutImageHasEmptyGallery() throws Exception {
+        mvc.perform(get("/api/v1/places/com-anh-tuyet"))
             .andExpect(jsonPath("$.imageUrl").value(nullValue()))
             .andExpect(jsonPath("$.images", hasSize(0)));
     }

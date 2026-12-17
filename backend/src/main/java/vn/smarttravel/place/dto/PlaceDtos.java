@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /** DTO công khai của địa điểm (docs/API.md: PlaceCard, PlaceDetail). */
 public final class PlaceDtos {
@@ -28,9 +29,16 @@ public final class PlaceDtos {
         double avgRating, int reviewCount, Long priceFrom, List<String> tags, int avgVisitMinutes,
         boolean indoor, Boolean favorite, Boolean wishlisted,
         String address, double lat, double lng, String description,
-        List<String> images, List<String> highlights, List<String> tips,
+        List<String> images, Map<String, ImageCredit> imageCredits, List<String> highlights, List<String> tips,
         List<PriceDto> prices, List<OpeningHoursDto> openingHours, boolean openNow,
         List<PlaceCard> nearby, List<PlaceCard> similar) {}
+
+    /**
+     * Ghi công một ảnh của gallery, khoá theo URL ảnh trong `images`. Ảnh chỉ có `image_credit` dạng chữ (cũ / admin)
+     * thì chỉ có `author`.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ImageCredit(String author, String license, String licenseUrl, String source) {}
 
     public record AutocompleteItem(long id, String slug, String name, AreaRef area) {}
 }

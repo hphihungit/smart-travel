@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -90,10 +91,28 @@ public final class SeedValidator {
             for (String url : p.imagesOrEmpty()) {
                 if (!PlaceRules.isSafeImageUrl(url)) e.add(w + ": images có URL không hợp lệ: " + url);
             }
+            imageCredits(e, w, p);
             textList(e, w, "highlights", p.highlightsOrEmpty());
             textList(e, w, "tips", p.tipsOrEmpty());
         }
         return e;
+    }
+
+    /** Mỗi ghi công phải gắn với một ảnh có thật của địa điểm, có tác giả, giấy phép và link https. */
+    private static void imageCredits(List<String> e, String w, SeedData.PlaceSeed p) {
+        var urls = new HashSet<>(p.imagesOrEmpty());
+        if (p.imageUrl() != null) urls.add(p.imageUrl());
+        p.imageCreditsOrEmpty().forEach((url, c) -> {
+            if (!urls.contains(url)) e.add(w + ": imageCredits cho ảnh không có trong imageUrl/images: " + url);
+            if (c == null || blank(c.author()) || blank(c.license())) {
+                e.add(w + ": imageCredits thiếu tác giả hoặc giấy phép: " + url);
+                return;
+            }
+            if (c.author().length() > MAX_ITEM_LENGTH) e.add(w + ": imageCredits tác giả quá dài: " + url);
+            for (String link : Arrays.asList(c.licenseUrl(), c.source())) {
+                if (link != null && !link.startsWith("https://")) e.add(w + ": imageCredits link phải là https: " + link);
+            }
+        });
     }
 
     private static void textList(List<String> e, String w, String field, List<String> items) {

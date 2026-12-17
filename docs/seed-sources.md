@@ -11,6 +11,7 @@ File này chỉ để tra cứu nội bộ; web không hiện nguồn theo từn
 | Giá mì Quảng 1A | mia.vn (cẩm nang du lịch) | 25.000–40.000 đ |
 | Giá một bữa Morning Glory | Vietnam Airlines, vietnamtourism.com (hướng dẫn nhà hàng Hội An) | 100.000–300.000 đ/người, tham khảo |
 | Giá phòng khách sạn | Ước theo mặt bằng giá trên các trang đặt phòng (Kayak, HotelsCombined…) | Chỉ là khoảng tham khảo, đổi theo mùa; nhãn ghi "(tham khảo, đổi theo mùa)". |
+| Ảnh gallery (`images`, ảnh bìa của điểm chưa có ảnh) | Wikimedia Commons (ảnh thật, giấy phép CC BY / CC BY-SA / CC0 / public domain), dùng link ảnh thu nhỏ 1920px của Commons, không chép về repo | Chọn tay ngày 2026-12-17: ảnh có toạ độ gần điểm hoặc tên file/mô tả nêu đúng địa điểm, rộng ≥ 1600 px. Không dùng ảnh món ăn/nơi khác để thay. Tác giả + giấy phép + link lưu ở `imageCredits` và hiện dưới ảnh lớn ở trang chi tiết. |
 | Mô tả, điểm nổi bật, lưu ý | Tự viết | Không chép mô tả/đánh giá của trang khác. |
 
 Không dùng Google Maps, TripAdvisor, Foody (điều khoản sử dụng, bản quyền nội dung).

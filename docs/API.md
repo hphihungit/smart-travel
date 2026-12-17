@@ -16,7 +16,7 @@ PlaceCard  { id, slug, name, category, area:{slug,name}, imageUrl, avgRating, re
    avgVisitMinutes ✏️ (thẻ hiện thời lượng tham quan theo Figma; trước đây chỉ có ở PlaceDetail),
    indoor:boolean 🆕, favorite:boolean|null 🆕 (null khi chưa đăng nhập), wishlisted:boolean|null 🆕, lat, lng 🆕 (D11: bản đồ tuyến) }
 PlaceDetail extends PlaceCard { address, lat, lng, description,
-   images:string[] 🆕 (gallery, ảnh đầu = imageUrl), highlights:string[] 🆕 (hoạt động nổi bật), tips:string[] 🆕 (mẹo du lịch),
+   images:string[] 🆕 (gallery, ảnh đầu = imageUrl), imageCredits:{[url]:{author, license?, licenseUrl?, source?}} 🆕 (V16: ghi công theo URL ảnh trong `images`; ảnh không có khoá thì không ghi; ảnh chỉ có `image_credit` dạng chữ thì chỉ có `author`), highlights:string[] 🆕 (hoạt động nổi bật), tips:string[] 🆕 (mẹo du lịch),
    prices:[{type,label,minVnd,maxVnd,surveyedAt}], openingHours:[{dow:1-7,open,close}] (thiếu ngày = đóng cửa),
    openNow:boolean, nearby: (PlaceCard & {distanceKm})[], similar:PlaceCard[] 🆕 (đúng 3 nếu đủ dữ liệu: cùng loại hoặc cùng khu vực, không trùng nearby) }
 Review     { id, rating, content, author:{id,displayName}, createdAt, updatedAt, mine:boolean }

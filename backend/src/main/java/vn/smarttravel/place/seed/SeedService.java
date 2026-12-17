@@ -93,17 +93,17 @@ public class SeedService {
         long id = jdbc.sql("""
                 INSERT INTO place (slug, name, category, area_id, address, lat, lng, description,
                                    avg_visit_minutes, price_level, image_url, image_credit, status,
-                                   indoor, images, highlights, tips)
+                                   indoor, images, highlights, tips, image_credits)
                 VALUES (:slug, :name, :category, (SELECT id FROM area WHERE slug = :area), :address, :lat, :lng,
                         :description, :visit, :level, :imageUrl, :imageCredit, 'PUBLISHED',
-                        :indoor, :images, :highlights, :tips)
+                        :indoor, :images, :highlights, :tips, CAST(:imageCredits AS jsonb))
                 ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category,
                     area_id = EXCLUDED.area_id, address = EXCLUDED.address, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
                     description = EXCLUDED.description, avg_visit_minutes = EXCLUDED.avg_visit_minutes,
                     price_level = EXCLUDED.price_level, image_url = EXCLUDED.image_url,
                     image_credit = EXCLUDED.image_credit, status = 'PUBLISHED',
                     indoor = EXCLUDED.indoor, images = EXCLUDED.images, highlights = EXCLUDED.highlights,
-                    tips = EXCLUDED.tips, updated_at = now()
+                    tips = EXCLUDED.tips, image_credits = EXCLUDED.image_credits, updated_at = now()
                 RETURNING id""")
             .param("slug", p.slug()).param("name", p.name()).param("category", p.category())
             .param("area", p.area())
@@ -117,6 +117,7 @@ public class SeedService {
             .param("images", p.imagesOrEmpty().toArray(String[]::new))
             .param("highlights", p.highlightsOrEmpty().toArray(String[]::new))
             .param("tips", p.tipsOrEmpty().toArray(String[]::new))
+            .param("imageCredits", mapper.writeValueAsString(p.imageCreditsOrEmpty()))
             .query(Long.class).single();
 
         // Bảng con được thay mới hoàn toàn để seed là nguồn sự thật.
