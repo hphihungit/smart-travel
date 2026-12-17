@@ -88,8 +88,8 @@ class ItineraryServiceIT {
 
     @Test
     void lowBudgetStillPreparesWithoutHotel() {
-        // Seed chỉ có 1 khách sạn 3,5 triệu/đêm: 5 triệu cho 3 ngày trước đây đòi tối thiểu 17,5 triệu (422)
-        Preparation p = service.prepare(request(3, 5_000_000, List.of()));
+        // Khách sạn rẻ nhất trong seed 700.000 đ/đêm (giá trần): 1 triệu cho 3 ngày không đủ tiền phòng (trước đây 422)
+        Preparation p = service.prepare(request(3, 1_000_000, List.of()));
         assertThat(p.hotel()).isNull();
         assertThat(p.warnings()).extracting(Preparation.Warning::code).contains(WarningCode.NO_HOTEL_IN_BUDGET);
         assertThat(p.dayZones()).hasSize(3);

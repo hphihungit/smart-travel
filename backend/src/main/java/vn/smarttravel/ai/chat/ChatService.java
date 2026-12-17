@@ -87,6 +87,8 @@ public class ChatService {
     static final int RRF_K = 60;
     static final int RETRIEVE_EACH = 20;
     static final int ENTITY_LIMIT = 3;
+    /** Số ứng viên trigram lấy trước khi lọc theo đoạn tên. */
+    static final int ENTITY_CANDIDATES = 8;
     static final int RECOMMEND_LIMIT = 5;
     static final int PLACES_IN_DONE = 3;
     static final int DESCRIPTION_CHARS = 200;
@@ -281,7 +283,7 @@ public class ChatService {
         boolean recommendList = category != null || area != null;
 
         // Bước 4: entity — tên trong câu hỏi, không có thì địa điểm vừa nhắc trong phiên.
-        List<Long> focus = repo.placesNamedIn(plain, entityThreshold, ENTITY_LIMIT);
+        List<Long> focus = namedPlaces(plain, recommendList ? area : null);
         if (focus.isEmpty() && inheritsFocus(intents, recommendList)) focus = previousFocus(p.history());
 
         // Bước 5: gợi ý theo loại/khu vực.
@@ -532,6 +534,21 @@ public class ChatService {
         Map<Long, ChunkRow> rows = new HashMap<>();
         for (ChunkRow c : repo.chunks(ids)) rows.put(c.id(), c);
         return ids.stream().map(rows::get).filter(java.util.Objects::nonNull).toList();
+    }
+
+    /**
+     * Địa điểm được gọi tên trong câu: ứng viên trigram rồi lọc theo đoạn tên ({@link ChatText#namedIn}), ≤ ENTITY_LIMIT.
+     * Câu gợi ý theo khu vực: slug khu vực (= tên không dấu) không tính là tên địa điểm.
+     */
+    private List<Long> namedPlaces(String plain, String recommendAreaSlug) {
+        List<Long> candidates = repo.placesNamedIn(plain, entityThreshold, ENTITY_CANDIDATES);
+        if (candidates.isEmpty()) return candidates;
+        Map<Long, String> names = new HashMap<>();
+        for (PlaceCard c : places.findCardsByIds(candidates)) names.put(c.id(), c.name());
+        List<Long> known = candidates.stream().filter(names::containsKey).toList();
+        String areaWords = recommendAreaSlug == null ? null : recommendAreaSlug.replace('-', ' ');
+        return ChatText.namedIn(plain, known.stream().map(names::get).toList(), areaWords).stream()
+            .map(known::get).limit(ENTITY_LIMIT).toList();
     }
 
     /**

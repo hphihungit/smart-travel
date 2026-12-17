@@ -55,15 +55,20 @@ class PlaceControllerIT {
 
     @Test
     void listIsPublicAndPaged() throws Exception {
+        long total = count("SELECT count(*) FROM place WHERE status = 'PUBLISHED'");
         mvc.perform(get("/api/v1/places").param("size", "5"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items", hasSize(5)))
             .andExpect(jsonPath("$.page").value(0))
             .andExpect(jsonPath("$.size").value(5))
-            .andExpect(jsonPath("$.total").value(15));
-        mvc.perform(get("/api/v1/places").param("size", "5").param("page", "3"))
+            .andExpect(jsonPath("$.total").value(total));
+        mvc.perform(get("/api/v1/places").param("size", "5").param("page", String.valueOf(total / 5 + 1)))
             .andExpect(jsonPath("$.items", hasSize(0)))
-            .andExpect(jsonPath("$.total").value(15));
+            .andExpect(jsonPath("$.total").value(total));
+    }
+
+    private long count(String sql) {
+        return jdbc.sql(sql).query(Long.class).single();
     }
 
     @Test
@@ -74,7 +79,7 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.items[0].category").value("ATTRACTION"))
             .andExpect(jsonPath("$.items[0].area.slug").value("ba-na-hoa-vang"))
             .andExpect(jsonPath("$.items[0].area.name").value("Bà Nà – Hòa Vang"))
-            .andExpect(jsonPath("$.items[0].priceFrom").value(900000))
+            .andExpect(jsonPath("$.items[0].priceFrom").value(650000))
             .andExpect(jsonPath("$.items[0].tags", containsInAnyOrder("thien-nhien", "check-in", "gia-dinh")))
             .andExpect(jsonPath("$.items[0].indoor").value(false))
             .andExpect(jsonPath("$.items[0].avgVisitMinutes").value(480))
@@ -93,11 +98,13 @@ class PlaceControllerIT {
     @Test
     void filtersByCategoryAndArea() throws Exception {
         mvc.perform(get("/api/v1/places").param("category", "FOOD"))
-            .andExpect(jsonPath("$.total").value(2))
+            .andExpect(jsonPath("$.total").value(count("SELECT count(*) FROM place WHERE category = 'FOOD'")))
             .andExpect(jsonPath("$.items[*].category", everyItem(is("FOOD"))));
-        mvc.perform(get("/api/v1/places").param("area", "son-tra"))
-            .andExpect(jsonPath("$.items[*].slug",
-                containsInAnyOrder("chua-linh-ung-son-tra", "bai-bien-my-khe")));
+        mvc.perform(get("/api/v1/places").param("area", "son-tra").param("size", "50"))
+            .andExpect(jsonPath("$.total").value(count(
+                "SELECT count(*) FROM place p JOIN area a ON a.id = p.area_id WHERE a.slug = 'son-tra'")))
+            .andExpect(jsonPath("$.items[*].area.slug", everyItem(is("son-tra"))))
+            .andExpect(jsonPath("$.items[*].slug", hasItems("chua-linh-ung-son-tra", "bai-bien-my-khe")));
     }
 
     @Test
@@ -119,7 +126,7 @@ class PlaceControllerIT {
         mvc.perform(get("/api/v1/places").param("priceMax", "50000").param("size", "2"))
             .andExpect(jsonPath("$.total").value(n))
             .andExpect(jsonPath("$.items", hasSize(2)));
-        mvc.perform(get("/api/v1/places").param("priceMax", "50000").param("size", "2").param("page", "20"))
+        mvc.perform(get("/api/v1/places").param("priceMax", "50000").param("size", "2").param("page", String.valueOf(n / 2 + 1)))
             .andExpect(jsonPath("$.total").value(n))
             .andExpect(jsonPath("$.items", hasSize(0)));
     }
@@ -147,11 +154,21 @@ class PlaceControllerIT {
 
     @Test
     void sortsByPrice() throws Exception {
+        // priceFrom = giá thấp nhất; cao nhất là Furama (3,5 triệu), rồi Novotel (2 triệu)
         mvc.perform(get("/api/v1/places").param("sort", "price_desc").param("size", "2"))
-            .andExpect(jsonPath("$.items[0].slug").value("novotel-danang-han-river"))
-            .andExpect(jsonPath("$.items[1].slug").value("ba-na-hills"));
-        mvc.perform(get("/api/v1/places").param("sort", "price").param("size", "50"))
-            .andExpect(jsonPath("$.items[-1].slug").value("novotel-danang-han-river"));
+            .andExpect(jsonPath("$.items[0].slug").value("furama-resort-danang"))
+            .andExpect(jsonPath("$.items[1].slug").value("novotel-danang-han-river"));
+        for (String sort : new String[] {"price", "price_desc"}) {
+            List<Integer> prices = new java.util.ArrayList<>();
+            for (int page = 0; page < 3; page++) {
+                List<Integer> part = JsonPath.read(body(get("/api/v1/places").param("sort", sort)
+                    .param("size", "50").param("page", String.valueOf(page))), "$.items[*].priceFrom");
+                part.stream().filter(java.util.Objects::nonNull).forEach(prices::add);
+            }
+            List<Integer> sorted = new java.util.ArrayList<>(prices);
+            sorted.sort(sort.equals("price") ? java.util.Comparator.naturalOrder() : java.util.Comparator.reverseOrder());
+            org.assertj.core.api.Assertions.assertThat(prices).as(sort).isNotEmpty().isEqualTo(sorted);
+        }
     }
 
     @Test
@@ -209,14 +226,13 @@ class PlaceControllerIT {
 
     @Test
     void filtersByIndoor() throws Exception {
-        // Seed: bảo tàng, chợ, 2 quán ăn, quán cà phê, khách sạn là trong nhà.
         mvc.perform(get("/api/v1/places").param("indoor", "true").param("size", "50"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.total").value(6))
+            .andExpect(jsonPath("$.total").value(count("SELECT count(*) FROM place WHERE indoor")))
             .andExpect(jsonPath("$.items[*].indoor", everyItem(is(true))))
             .andExpect(jsonPath("$.items[*].slug", hasItems("bao-tang-dieu-khac-cham", "cho-han")));
         mvc.perform(get("/api/v1/places").param("indoor", "false").param("size", "50"))
-            .andExpect(jsonPath("$.total").value(9))
+            .andExpect(jsonPath("$.total").value(count("SELECT count(*) FROM place WHERE NOT indoor")))
             .andExpect(jsonPath("$.items[*].indoor", everyItem(is(false))));
         mvc.perform(get("/api/v1/places").param("indoor", "maybe"))
             .andExpect(status().isBadRequest())
@@ -233,8 +249,9 @@ class PlaceControllerIT {
             .andExpect(status().isOk())
             // Header của controller phải thắng mặc định no-cache của Spring Security
             .andExpect(header().string("Cache-Control", "max-age=600, public"))
-            .andExpect(jsonPath("$.places").value(14))
-            .andExpect(jsonPath("$.foodPlaces").value(2))  // mi-quang (FOOD) + ca-phe-cong (CAFE)
+            .andExpect(jsonPath("$.places").value(count("SELECT count(*) FROM place WHERE status = 'PUBLISHED'")))
+            .andExpect(jsonPath("$.foodPlaces").value(count(
+                "SELECT count(*) FROM place WHERE status = 'PUBLISHED' AND category IN ('FOOD', 'CAFE')")))
             .andExpect(jsonPath("$.categories").value(6))
             .andExpect(jsonPath("$.tags").value(12));
     }
@@ -251,14 +268,14 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.avgVisitMinutes").value(120))
             .andExpect(jsonPath("$.description").isString())
             .andExpect(jsonPath("$.priceFrom").value(40000))
-            .andExpect(jsonPath("$.prices", hasSize(2)))
+            .andExpect(jsonPath("$.prices", hasSize(3)))
             .andExpect(jsonPath("$.prices[0].type").value("TICKET_ADULT"))
             .andExpect(jsonPath("$.prices[0].minVnd").value(40000))
-            .andExpect(jsonPath("$.prices[0].surveyedAt").value("2026-11-11"))
+            .andExpect(jsonPath("$.prices[0].surveyedAt").value("2026-12-17"))
             .andExpect(jsonPath("$.openingHours", hasSize(7)))
             .andExpect(jsonPath("$.openingHours[0].dow").value(1))
             .andExpect(jsonPath("$.openingHours[0].open").value("07:00"))
-            .andExpect(jsonPath("$.openingHours[0].close").value("17:30"))
+            .andExpect(jsonPath("$.openingHours[0].close").value("17:00"))
             .andExpect(jsonPath("$.openNow").value(false))
             .andExpect(jsonPath("$.indoor").value(false))
             .andExpect(jsonPath("$.imageUrl").value("/images/places/ngu-hanh-son.jpg"))
@@ -298,22 +315,25 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.similar", hasSize(3)))
             .andExpect(jsonPath("$.similar[*].category", everyItem(is("ATTRACTION"))))
             .andExpect(jsonPath("$.similar[*].slug", not(hasItem("thanh-dia-my-son"))));
-        // Cù Lao Chàm: ACTIVITY duy nhất, khu vực chỉ có nó → không có gợi ý (không bù bằng điểm không liên quan).
+        // Cù Lao Chàm: khu vực chỉ có nó → gợi ý chỉ lấy cùng loại (ACTIVITY), không bù bằng điểm không liên quan.
         mvc.perform(get("/api/v1/places/cu-lao-cham"))
-            .andExpect(jsonPath("$.similar", hasSize(0)));
-        // Novotel: khách sạn duy nhất; 6 điểm cùng khu Hải Châu đều đã nằm trong nearby → similar rỗng.
+            .andExpect(jsonPath("$.similar", hasSize(lessThanOrEqualTo(3))))
+            .andExpect(jsonPath("$.similar[*].category", everyItem(is("ACTIVITY"))));
+        // Novotel: similar cùng loại (khách sạn) hoặc cùng khu Hải Châu, không trùng nearby, cùng loại xếp trước.
         String body = body(get("/api/v1/places/novotel-danang-han-river"));
         List<String> nearby = JsonPath.read(body, "$.nearby[*].slug");
-        List<String> nearbyAreas = JsonPath.read(body, "$.nearby[*].area.slug");
         List<String> similar = JsonPath.read(body, "$.similar[*].slug");
-        org.assertj.core.api.Assertions.assertThat(nearbyAreas).containsOnly("hai-chau").hasSize(6);
-        org.assertj.core.api.Assertions.assertThat(similar).isEmpty();
+        List<String> similarCats = JsonPath.read(body, "$.similar[*].category");
+        org.assertj.core.api.Assertions.assertThat(similar).hasSize(3).doesNotContainAnyElementsOf(nearby)
+            .doesNotContain("novotel-danang-han-river");
+        org.assertj.core.api.Assertions.assertThat(similarCats).first().isEqualTo("HOTEL");
         org.assertj.core.api.Assertions.assertThat(nearby).doesNotContain("novotel-danang-han-river");
-        // Khi đẩy một điểm Hải Châu ra xa (ngoài 5 km) thì nó trở lại similar vì cùng khu vực.
-        jdbc.sql("UPDATE place SET lat = 16.15, lng = 108.14 WHERE slug = 'cho-han'").update();
+        // Khi chỉ còn một khách sạn khác (ngoài 5 km) thì nó đứng đầu similar vì cùng loại.
+        jdbc.sql("UPDATE place SET status = 'DRAFT' WHERE category = 'HOTEL' AND slug NOT IN "
+            + "('novotel-danang-han-river', 'little-hoi-an-boutique')").update();
         mvc.perform(get("/api/v1/places/novotel-danang-han-river"))
-            .andExpect(jsonPath("$.nearby[*].slug", not(hasItem("cho-han"))))
-            .andExpect(jsonPath("$.similar[*].slug", contains("cho-han")));
+            .andExpect(jsonPath("$.nearby[*].slug", not(hasItem("little-hoi-an-boutique"))))
+            .andExpect(jsonPath("$.similar[0].slug").value("little-hoi-an-boutique"));
     }
 
     @Test

@@ -361,11 +361,14 @@ class SavedItineraryControllerIT {
         Map<String, Object> saved = json.readValue(body(save(alice, "Gốc", toRecompute(generated(20_000_000)))), Map.class);
         long id = ((Number) saved.get("id")).longValue();
 
-        // Bỏ mục tham quan đầu tiên của ngày 1, điền con số bừa: server tính lại
+        // Bỏ mục tham quan có vé đầu tiên (ngày sớm nhất có), điền con số bừa: server tính lại
         Map<String, Object> edit = toRecompute(saved);
-        List<Map<String, Object>> day1 = items(edit, 0);
+        int day = 0;
+        int visit = -1;
+        for (; visit < 0; day++) visit = indexOfPaidVisit(items(saved, day));
+        day--;
+        List<Map<String, Object>> day1 = items(edit, day);
         int before = day1.size();
-        int visit = indexOfType(day1, "VISIT");
         long removedPlace = ((Number) day1.get(visit).get("placeId")).longValue();
         day1.remove(visit);
         day1.get(0).put("estCostVnd", 1);
@@ -374,7 +377,7 @@ class SavedItineraryControllerIT {
             .andExpect(jsonPath("$.id").value(id))
             .andExpect(jsonPath("$.title").value("Đã sửa"))
             .andExpect(jsonPath("$.version").value(1))
-            .andExpect(jsonPath("$.days[0].items", hasSize(before - 1)))), Map.class);
+            .andExpect(jsonPath("$.days[" + day + "].items", hasSize(before - 1)))), Map.class);
         assertThat(placeIds(after)).doesNotContain(removedPlace);
         assertThat(after.get("updatedAt")).isNotEqualTo(saved.get("updatedAt"));
         // Tổng = đúng như recompute công khai trả cho cùng thứ tự
@@ -686,6 +689,14 @@ class SavedItineraryControllerIT {
 
     private static List<Map<String, Object>> items(Map<String, Object> recomputeBody, int day) {
         return (List<Map<String, Object>>) ((List<Map<String, Object>>) recomputeBody.get("days")).get(day).get("items");
+    }
+
+    private static int indexOfPaidVisit(List<Map<String, Object>> items) {
+        for (int i = 0; i < items.size(); i++) {
+            Map<String, Object> it = items.get(i);
+            if ("VISIT".equals(it.get("type")) && ((Number) it.get("estCostVnd")).longValue() > 0) return i;
+        }
+        return -1;
     }
 
     private static int indexOfType(List<Map<String, Object>> items, String type) {

@@ -82,7 +82,7 @@ class SeedServiceIT {
         long adult = jdbc.sql("""
                 SELECT pp.min_vnd FROM place_price pp JOIN place p ON p.id = pp.place_id
                 WHERE p.slug = 'ba-na-hills' AND pp.price_type = 'TICKET_ADULT'""").query(Long.class).single();
-        assertThat(adult).isEqualTo(900_000L);
+        assertThat(adult).isEqualTo(650_000L);
 
         assertThat(jdbc.sql("""
                 SELECT count(*) FROM opening_hours oh JOIN place p ON p.id = oh.place_id

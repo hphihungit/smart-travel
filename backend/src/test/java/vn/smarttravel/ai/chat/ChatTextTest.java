@@ -201,6 +201,24 @@ class ChatTextTest {
     }
 
     @Test
+    void namedInKeepsNamesWithATwoWordRunAndDropsRunsInsideALongerMatch() {
+        List<String> names = List.of("Phố cổ Hội An", "Chợ đêm Hội An", "Cao lầu Bà Lễ");
+        // "hội an" của Chợ đêm Hội An nằm trong "phố cổ hội an"; "lâu" ≠ đoạn ≥ 2 từ của Cao lầu Bà Lễ
+        assertThat(ChatText.namedIn(ChatText.plain("Phố cổ Hội An mở cửa mấy giờ, đi mất bao lâu?"), names, null))
+            .containsExactly(0);
+        // cùng đoạn "chợ đêm" → giữ cả hai chợ đêm
+        assertThat(ChatText.namedIn(ChatText.plain("Chợ đêm mở cửa mấy giờ?"), List.of("Chợ đêm Hội An", "Chợ đêm Sơn Trà"), null))
+            .containsExactly(0, 1);
+        // đoạn tên đặc trưng vẫn khớp; tên 1 từ phải có nguyên từ
+        assertThat(ChatText.namedIn(ChatText.plain("Mỹ Sơn mở cửa mấy giờ?"), List.of("Thánh địa Mỹ Sơn"), null)).containsExactly(0);
+        assertThat(ChatText.namedIn(ChatText.plain("Giá vé Bà Nà?"), List.of("Bà Nà Hills", "Hội An"), null)).containsExactly(0);
+        // gợi ý theo khu vực: "sơn trà" là tên khu vực, không phải gọi tên Chợ đêm Sơn Trà
+        assertThat(ChatText.namedIn(ChatText.plain("Quán cà phê ở Sơn Trà?"), List.of("Chợ đêm Sơn Trà"), "son tra")).isEmpty();
+        assertThat(ChatText.namedIn(ChatText.plain("Chợ đêm Sơn Trà ở đâu?"), List.of("Chợ đêm Sơn Trà"), "son tra"))
+            .containsExactly(0);
+    }
+
+    @Test
     void aliasedNameAlsoGetsTheOriginalSpelling() {
         // "Bana" bị alias thành "ba na": thêm cụm theo chữ gốc (review D14 vòng 11)
         String name = "Sun World Bana Hills";

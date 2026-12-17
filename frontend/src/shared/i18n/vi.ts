@@ -921,6 +921,7 @@ export const vi = {
     noteTitle: 'Lưu ý',
     note: 'Giá và giờ mở cửa mang tính tham khảo, vui lòng kiểm tra lại trước khi đi.',
     rights: '© 2026 Danang AI Travel Assistant. Bảo lưu mọi quyền.',
+    mapData: 'Toạ độ, giờ mở cửa một phần từ dữ liệu',
     project: 'Đồ án Smart Travel Đà Nẵng',
   },
 } as const

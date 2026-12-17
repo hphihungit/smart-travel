@@ -49,7 +49,15 @@ export function Footer() {
       </div>
       <div className="border-t border-cloud/10">
         <div className="container-page flex flex-col justify-between gap-2 py-4 text-[10px] leading-4 text-cloud/55 sm:flex-row">
-          <p>{t.rights}</p>
+          <p>
+            {t.rights}{' '}
+            <span>
+              {t.mapData}{' '}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline transition hover:text-cloud">
+                © OpenStreetMap
+              </a>
+            </span>
+          </p>
           <p className="flex gap-2"><Link to="/register#terms" className="transition hover:text-cloud">Điều khoản</Link><span>·</span><Link to="/register#privacy" className="transition hover:text-cloud">Chính sách bảo mật</Link></p>
         </div>
       </div>

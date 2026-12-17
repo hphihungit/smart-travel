@@ -131,8 +131,8 @@ class ItineraryControllerIT {
 
     @Test
     void lowBudgetStillPlansWithoutHotelAndWarns() throws Exception {
-        // Trước đây 422 BUDGET_TOO_LOW (khách sạn seed 3,5 triệu/đêm đòi tối thiểu 17,5 triệu)
-        generate(request(5_000_000))
+        // Trước đây 422 BUDGET_TOO_LOW; khách sạn rẻ nhất trong seed 700.000 đ/đêm (giá trần) > 1 triệu cho 3 ngày
+        generate(request(1_000_000))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.hotel").value(org.hamcrest.Matchers.nullValue()))
             .andExpect(jsonPath("$.request.lodging.mode").value("NONE"))

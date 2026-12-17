@@ -178,6 +178,35 @@ public final class ChatText {
     }
 
     /**
+     * Lọc ứng viên tên địa điểm (đã xếp theo độ giống): giữ tên có đoạn liên tiếp ≥ 2 từ (hoặc cả tên 1 từ) trong câu,
+     * bỏ tên mà đoạn khớp nằm gọn trong đoạn khớp dài hơn của tên khác. Độ giống trigram chỉ cần một nửa tên, nên
+     * "Phố cổ Hội An mở cửa mấy giờ, đi mất bao lâu?" từng kéo theo "Chợ đêm Hội An" (nhờ "hội an") và
+     * "Cao lầu Bà Lễ" (nhờ "bao lâu"). Đoạn nằm trong {@code areaWords} (tên khu vực không dấu của câu gợi ý "quán cà
+     * phê ở Sơn Trà") không tính là gọi tên địa điểm. Trả chỉ số các tên được giữ, giữ thứ tự.
+     */
+    public static List<Integer> namedIn(String plain, List<String> names, String areaWords) {
+        String text = " " + clean(plain) + " ";
+        String area = areaWords == null ? null : " " + areaWords + " ";
+        List<String> runs = new ArrayList<>();
+        for (String n : names) {
+            String[] run = nameRun(text, clean(plain(n)).split(" "));
+            String r = run == null ? null : " " + String.join(" ", run) + " ";
+            runs.add(r != null && area != null && area.contains(r) ? null : r);
+        }
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < runs.size(); i++) {
+            String r = runs.get(i);
+            if (r == null) continue;
+            boolean inside = false;
+            for (String other : runs) {
+                if (other != null && other.length() > r.length() && other.contains(r)) inside = true;
+            }
+            if (!inside) out.add(i);
+        }
+        return out;
+    }
+
+    /**
      * Biểu thức tsquery theo cụm cho từng địa điểm: đoạn tên có trong câu ("Bà Nà" của "Bà Nà Hills" → {@code ba <-> na});
      * tên không có trong câu (câu nối tiếp "Còn giờ mở cửa?") thì bỏ — prompt giữ ngắn. Đoạn tên tìm trên chữ đã làm
      * sạch (bỏ "Đà Nẵng", alias) nhưng cụm dựng theo chữ GỐC của tên (chỉ bỏ dấu, như {@code content_tsv}); từ bị bỏ

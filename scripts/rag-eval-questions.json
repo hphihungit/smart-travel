@@ -6,10 +6,13 @@
    "kind": "giá",
    "q": "Giá vé Bà Nà Hills bao nhiêu?",
    "any": [
-    "900000",
-    "900k",
-    "900 nghin",
-    "900 ngan"
+    "1000000",
+    "1 trieu",
+    "1tr",
+    "650000",
+    "650k",
+    "650 nghin",
+    "650 ngan"
    ]
   },
   {
@@ -17,10 +20,14 @@
    "kind": "giá",
    "q": "Vé trẻ em đi Bà Nà bao nhiêu tiền?",
    "any": [
-    "750000",
-    "750k",
-    "750 nghin",
-    "750 ngan"
+    "800000",
+    "800k",
+    "800 nghin",
+    "800 ngan",
+    "550000",
+    "550k",
+    "550 nghin",
+    "550 ngan"
    ]
   },
   {
@@ -100,7 +107,7 @@
    "q": "Bà Nà Hills mở cửa mấy giờ?",
    "must": [
     "(\\b8(:00|h| gio)|08:00)",
-    "17(:00|h| gio)"
+    "22(:00|h| gio)|10 gio (toi|dem)"
    ]
   },
   {
@@ -126,7 +133,7 @@
    "kind": "giờ",
    "q": "Mỹ Sơn mở cửa từ mấy giờ?",
    "must": [
-    "(6:30|06:30|6h30|6 gio 30|6 gio ruoi)"
+    "(\\b6(:00|h| gio)|06:00|6 gio sang)"
    ]
   },
   {
@@ -161,7 +168,7 @@
    "q": "Còn giờ mở cửa thì sao?",
    "must": [
     "(\\b7(:00|h| gio)|07:00)",
-    "17:30|17h30|17 gio 30|5 gio ruoi chieu"
+    "17(:00|h| gio)|5 gio chieu"
    ]
   },
   {

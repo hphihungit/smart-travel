@@ -15,10 +15,10 @@
     "highlights": ["Đi cáp treo lên đỉnh núi Chúa", "Check-in Cầu Vàng", "Dạo Làng Pháp", "Vui chơi Fantasy Park"],
     "tips": ["Nên đi sớm để tránh đông và sương mù buổi chiều", "Mang áo khoác mỏng vì trên núi lạnh hơn dưới phố", "Đi giày thể thao, phải đi bộ nhiều"],
     "prices": [
-      { "type": "TICKET_ADULT", "label": "Vé người lớn (đã gồm cáp treo)", "minVnd": 900000, "maxVnd": 900000, "surveyedAt": "2026-11-11" },
-      { "type": "TICKET_CHILD", "label": "Vé trẻ em 1m–1,4m (đã gồm cáp treo)", "minVnd": 750000, "maxVnd": 750000, "surveyedAt": "2026-11-11" }
+      { "type": "TICKET_ADULT", "label": "Vé người lớn gồm cáp treo (cư dân Đà Nẵng 650.000 đ, khách nơi khác 1.000.000 đ)", "minVnd": 650000, "maxVnd": 1000000, "surveyedAt": "2026-12-17" },
+      { "type": "TICKET_CHILD", "label": "Vé trẻ em, người cao tuổi (cư dân Đà Nẵng 550.000 đ, khách nơi khác 800.000 đ)", "minVnd": 550000, "maxVnd": 800000, "surveyedAt": "2026-12-17" }
     ],
-    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "17:00" }
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "22:00" }
   },
   {
     "slug": "cau-rong",
@@ -54,10 +54,11 @@
     "highlights": ["Leo núi Thủy Sơn", "Khám phá động Huyền Không", "Thăm chùa Linh Ứng và chùa Tam Thai", "Làng đá mỹ nghệ Non Nước"],
     "tips": ["Có thang máy lên núi Thủy Sơn nếu ngại leo bậc", "Mặc trang phục kín đáo khi vào chùa", "Mang nước, đường lên dốc và nhiều bậc đá"],
     "prices": [
-      { "type": "TICKET_ADULT", "label": "Vé tham quan núi Thủy Sơn", "minVnd": 40000, "maxVnd": 40000, "surveyedAt": "2026-11-11" },
-      { "type": "SERVICE", "label": "Thang máy (một chiều)", "minVnd": 15000, "maxVnd": 15000, "surveyedAt": "2026-11-11" }
+      { "type": "TICKET_ADULT", "label": "Vé tham quan núi Thủy Sơn", "minVnd": 40000, "maxVnd": 40000, "surveyedAt": "2026-12-17" },
+      { "type": "SERVICE", "label": "Thang máy (một chiều)", "minVnd": 15000, "maxVnd": 15000, "surveyedAt": "2026-12-17" },
+      { "type": "SERVICE", "label": "Vé động Âm Phủ", "minVnd": 20000, "maxVnd": 20000, "surveyedAt": "2026-12-17" }
     ],
-    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:00", "close": "17:30" }
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:00", "close": "17:00" }
   },
   {
     "slug": "chua-linh-ung-son-tra",
@@ -109,9 +110,9 @@
     "highlights": ["Xem hiện vật điêu khắc Chăm Pa", "Tìm hiểu văn hoá Chăm qua các phòng trưng bày"],
     "tips": ["Hợp cho ngày mưa vì tham quan trong nhà", "Có thể thuê thuyết minh để hiểu rõ hiện vật"],
     "prices": [
-      { "type": "TICKET_ADULT", "label": "Vé tham quan", "minVnd": 60000, "maxVnd": 60000, "surveyedAt": "2026-11-11" }
+      { "type": "TICKET_ADULT", "label": "Vé tham quan (cư dân Đà Nẵng, học sinh sinh viên 20.000 đ)", "minVnd": 20000, "maxVnd": 60000, "surveyedAt": "2026-12-17" }
     ],
-    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:00", "close": "17:00" }
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:30", "close": "17:00" }
   },
   {
     "slug": "cho-han",
@@ -199,7 +200,7 @@
     "tags": ["lich-su", "van-hoa", "check-in", "ve-dem", "mua-sam", "am-thuc"],
     "address": "Phường Minh An, thành phố Hội An",
     "lat": 15.8770, "lng": 108.3280,
-    "description": "Khu phố cổ được UNESCO công nhận với nhà cổ, chùa Cầu, hội quán và hàng đèn lồng; đẹp nhất lúc chiều tối khi lên đèn.",
+    "description": "Khu phố cổ Hội An được UNESCO công nhận là di sản văn hoá thế giới, với nhà cổ, chùa Cầu, hội quán và hàng đèn lồng; đẹp nhất lúc chiều tối khi lên đèn.",
     "avgVisitMinutes": 180, "priceLevel": 2,
     "indoor": false,
     "imageUrl": "/images/places/pho-co-hoi-an.jpg",
@@ -207,7 +208,8 @@
     "highlights": ["Dạo phố cổ và Chùa Cầu", "Thả đèn hoa đăng trên sông Hoài", "Ăn cao lầu, bánh mì Hội An", "Phố đèn lồng buổi tối"],
     "tips": ["Đi chiều muộn để vừa dạo ngày vừa xem phố lên đèn", "Mua vé tham quan để vào các nhà cổ, hội quán", "Một số giờ phố cổ cấm xe máy, nên gửi xe và đi bộ"],
     "prices": [
-      { "type": "TICKET_ADULT", "label": "Vé tham quan (tham quan một số điểm trong phố cổ)", "minVnd": 120000, "maxVnd": 120000, "surveyedAt": "2026-11-11" }
+      { "type": "TICKET_ADULT", "label": "Vé tham quan (người Việt 80.000 đ, khách quốc tế 120.000 đ)", "minVnd": 80000, "maxVnd": 120000, "surveyedAt": "2026-12-17" },
+      { "type": "TICKET_CHILD", "label": "Vé trẻ em cao 1m–1,4m", "minVnd": 50000, "maxVnd": 50000, "surveyedAt": "2026-12-17" }
     ],
     "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "00:00", "close": "23:59" }
   },
@@ -225,9 +227,9 @@
     "highlights": ["Tham quan quần thể đền tháp Chăm Pa", "Xem biểu diễn múa Chăm"],
     "tips": ["Đi sáng sớm để tránh nắng, khu đền tháp ít bóng mát", "Mang mũ, nước và kem chống nắng"],
     "prices": [
-      { "type": "TICKET_ADULT", "label": "Vé tham quan", "minVnd": 150000, "maxVnd": 150000, "surveyedAt": "2026-11-11" }
+      { "type": "TICKET_ADULT", "label": "Vé tham quan (người Việt 100.000 đ, khách quốc tế 150.000 đ)", "minVnd": 100000, "maxVnd": 150000, "surveyedAt": "2026-12-17" }
     ],
-    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "06:30", "close": "16:30" }
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "06:00", "close": "18:00" }
   },
   {
     "slug": "cu-lao-cham",
@@ -245,9 +247,10 @@
     "highlights": ["Lặn ngắm san hô", "Tắm biển bãi Chồng", "Ăn hải sản trên đảo"],
     "tips": ["Theo dõi thời tiết, tàu có thể dừng khi biển động", "Mang theo thuốc chống say sóng"],
     "prices": [
-      { "type": "SERVICE", "label": "Tour ca nô trong ngày (tham khảo)", "minVnd": 500000, "maxVnd": 800000, "surveyedAt": "2026-11-11" }
+      { "type": "TICKET_ADULT", "label": "Vé tham quan khu dự trữ sinh quyển (70.000 đ) + phí vệ sinh đảo (20.000 đ)", "minVnd": 90000, "maxVnd": 90000, "surveyedAt": "2026-12-17" },
+      { "type": "SERVICE", "label": "Tour ca nô trong ngày (tham khảo)", "minVnd": 500000, "maxVnd": 800000, "surveyedAt": "2026-12-17" }
     ],
-    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:00", "close": "17:00" }
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:00", "close": "16:00" }
   },
   {
     "slug": "deo-hai-van",
@@ -280,6 +283,800 @@
     "tips": ["Đặt phòng hướng sông để ngắm cầu Rồng về đêm"],
     "prices": [
       { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo)", "minVnd": 2000000, "maxVnd": 3500000, "surveyedAt": "2026-11-11" }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "bao-tang-da-nang",
+    "name": "Bảo tàng Đà Nẵng",
+    "category": "ATTRACTION",
+    "area": "hai-chau",
+    "tags": ["lich-su", "van-hoa"],
+    "address": "42 Bạch Đằng, Hải Châu",
+    "lat": 16.0748, "lng": 108.2240,
+    "description": "Bảo tàng lịch sử – văn hoá của thành phố bên bờ sông Hàn, trưng bày hiện vật từ thời tiền sử, văn hoá Chăm, thời Pháp thuộc đến các cuộc kháng chiến và đời sống cư dân ven biển.",
+    "avgVisitMinutes": 90, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Hiện vật văn hoá Sa Huỳnh, Chăm Pa", "Khu trưng bày lịch sử Đà Nẵng qua các thời kỳ", "Đời sống làng chài ven biển"],
+    "tips": ["Hợp cho ngày mưa hoặc buổi trưa nắng", "Kết hợp dạo bờ sông Bạch Đằng ngay trước cửa"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan (cư dân Đà Nẵng, học sinh sinh viên 20.000 đ)", "minVnd": 20000, "maxVnd": 50000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "17:00" }
+  },
+  {
+    "slug": "bao-tang-my-thuat-da-nang",
+    "name": "Bảo tàng Mỹ thuật Đà Nẵng",
+    "category": "ATTRACTION",
+    "area": "hai-chau",
+    "tags": ["van-hoa"],
+    "address": "78 Lê Duẩn, Hải Châu",
+    "lat": 16.0713, "lng": 108.2177,
+    "description": "Bảo tàng mỹ thuật ba tầng với tranh, tượng của hoạ sĩ miền Trung và cả nước, cùng khu mỹ thuật cổ và mỹ thuật dân tộc thiểu số.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Tranh sơn mài, sơn dầu của hoạ sĩ miền Trung", "Khu mỹ thuật dân tộc thiểu số"],
+    "tips": ["Nơi yên tĩnh để tránh nắng buổi trưa", "Người cao tuổi và học sinh được miễn vé"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan (sinh viên 10.000 đ)", "minVnd": 10000, "maxVnd": 20000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "17:00" }
+  },
+  {
+    "slug": "bao-tang-quan-khu-5",
+    "name": "Bảo tàng Quân khu 5",
+    "category": "ATTRACTION",
+    "area": "hai-chau",
+    "tags": ["lich-su"],
+    "address": "3 Duy Tân, Hải Châu",
+    "lat": 16.0479, "lng": 108.2174,
+    "description": "Bảo tàng lịch sử quân sự với khu trưng bày ngoài trời gồm máy bay, xe tăng, pháo; trong khuôn viên có nhà sàn mô phỏng nơi làm việc của Chủ tịch Hồ Chí Minh.",
+    "avgVisitMinutes": 75, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Khu trưng bày khí tài ngoài trời", "Nhà sàn mô phỏng trong khuôn viên"],
+    "tips": ["Bảng giá chính thức chỉ ghi vé khách quốc tế 60.000 đ"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "16:30" }
+  },
+  {
+    "slug": "nha-tho-chinh-toa-da-nang",
+    "name": "Nhà thờ Chính tòa Đà Nẵng (Nhà thờ Con Gà)",
+    "category": "ATTRACTION",
+    "area": "hai-chau",
+    "tags": ["van-hoa", "check-in", "mien-phi"],
+    "address": "156 Trần Phú, Hải Châu",
+    "lat": 16.0667, "lng": 108.2231,
+    "description": "Nhà thờ Công giáo xây từ thời Pháp với tường màu hồng và tháp chuông có con gà trên đỉnh, nên người dân quen gọi là Nhà thờ Con Gà.",
+    "avgVisitMinutes": 30, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Kiến trúc Gothic màu hồng", "Tháp chuông có hình con gà"],
+    "tips": ["Mặc lịch sự, giữ yên lặng khi có thánh lễ", "Chụp ảnh từ vỉa hè Trần Phú là đẹp nhất"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "cho-con",
+    "name": "Chợ Cồn",
+    "category": "SHOPPING",
+    "area": "hai-chau",
+    "tags": ["am-thuc", "mua-sam"],
+    "address": "290 Hùng Vương, Hải Châu",
+    "lat": 16.0682, "lng": 108.2145,
+    "description": "Chợ lớn lâu đời của Đà Nẵng, nổi tiếng với dãy hàng ăn vặt: bánh xèo, bánh bèo, ốc, chè, bún mắm và các món đặc sản miền Trung.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Dãy hàng ăn vặt trong chợ", "Mua đặc sản khô mang về"],
+    "tips": ["Đi buổi chiều để ăn vặt, nhiều hàng mở muộn", "Hỏi giá trước khi mua"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "cong-vien-apec",
+    "name": "Công viên APEC",
+    "category": "ATTRACTION",
+    "area": "hai-chau",
+    "tags": ["ve-dem", "check-in", "mien-phi", "gia-dinh"],
+    "address": "Đường 2 Tháng 9, Hải Châu",
+    "lat": 16.0588, "lng": 108.2235,
+    "description": "Công viên ven sông Hàn với mái vòm hình cánh diều lớn, bãi cỏ rộng; buổi tối lên đèn, nhiều người dân ra hóng mát và tập thể dục.",
+    "avgVisitMinutes": 45, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Mái vòm cánh diều lên đèn buổi tối", "Dạo bờ tây sông Hàn"],
+    "tips": ["Đến lúc chiều tối cho mát và đẹp", "Có thể đi bộ tiếp tới Cầu Rồng"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "cau-song-han",
+    "name": "Cầu sông Hàn",
+    "category": "ATTRACTION",
+    "area": "hai-chau",
+    "tags": ["ve-dem", "check-in", "mien-phi"],
+    "address": "Đường Bạch Đằng – Lê Duẩn, Hải Châu",
+    "lat": 16.0721, "lng": 108.2268,
+    "description": "Cây cầu quay đầu tiên của Việt Nam, biểu tượng của Đà Nẵng; về đêm cầu lên đèn đổi màu trên sông Hàn.",
+    "avgVisitMinutes": 30, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Ngắm cầu lên đèn từ bờ sông Bạch Đằng", "Chụp ảnh toàn cảnh sông Hàn"],
+    "tips": ["Đi kết hợp với Cầu Rồng và Cầu Tình Yêu buổi tối"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "00:00", "close": "23:59" }
+  },
+  {
+    "slug": "cau-tinh-yeu",
+    "name": "Cầu Tình Yêu và tượng Cá Chép Hoá Rồng",
+    "category": "ATTRACTION",
+    "area": "son-tra",
+    "tags": ["ve-dem", "check-in", "mien-phi"],
+    "address": "Đường Trần Hưng Đạo, Sơn Trà (bờ đông sông Hàn)",
+    "lat": 16.0631, "lng": 108.2300,
+    "description": "Cầu tàu đi bộ bên bờ đông sông Hàn với hàng đèn hình trái tim và ổ khoá tình yêu, cạnh tượng Cá Chép Hoá Rồng phun nước; đẹp nhất khi lên đèn.",
+    "avgVisitMinutes": 30, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Cầu tàu đèn trái tim", "Tượng Cá Chép Hoá Rồng", "Nhìn sang Cầu Rồng"],
+    "tips": ["Đi buổi tối, sau đó qua Chợ đêm Sơn Trà ngay gần đó"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "00:00", "close": "23:59" }
+  },
+  {
+    "slug": "cho-dem-son-tra",
+    "name": "Chợ đêm Sơn Trà",
+    "category": "SHOPPING",
+    "area": "son-tra",
+    "tags": ["ve-dem", "am-thuc", "mua-sam"],
+    "address": "Đường Mai Hắc Đế – Lý Nam Đế, Sơn Trà",
+    "lat": 16.0607, "lng": 108.2315,
+    "description": "Chợ đêm gần chân Cầu Rồng với các quầy hải sản nướng, ăn vặt, đồ lưu niệm và quần áo; đông vui từ chập tối.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Hải sản nướng và ăn vặt", "Mua quà lưu niệm"],
+    "tips": ["Hỏi giá trước khi gọi món hải sản", "Đi sau khi xem Cầu Rồng lên đèn"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "18:00", "close": "23:00" }
+  },
+  {
+    "slug": "ban-dao-son-tra",
+    "name": "Bán đảo Sơn Trà – Đỉnh Bàn Cờ",
+    "category": "ATTRACTION",
+    "area": "son-tra",
+    "tags": ["thien-nhien", "check-in", "mien-phi", "mao-hiem"],
+    "address": "Bán đảo Sơn Trà, Sơn Trà",
+    "lat": 16.1189, "lng": 108.2720,
+    "description": "Khu rừng nguyên sinh sát thành phố, nơi sinh sống của voọc chà vá chân nâu; đường đèo lên đỉnh Bàn Cờ nhìn toàn cảnh Đà Nẵng và vịnh biển.",
+    "avgVisitMinutes": 150, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Ngắm toàn cảnh thành phố từ đỉnh Bàn Cờ", "Có thể gặp voọc chà vá chân nâu", "Cung đường ven biển quanh bán đảo"],
+    "tips": ["Đường dốc và nhiều cua, chỉ nên đi xe máy số hoặc ô tô, tay lái vững", "Không đi khi mưa lớn", "Mang theo nước, trên núi ít hàng quán"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "bao-tang-dong-dinh",
+    "name": "Bảo tàng Đồng Đình",
+    "category": "ATTRACTION",
+    "area": "son-tra",
+    "tags": ["van-hoa", "thien-nhien"],
+    "address": "Đường Hoàng Sa, bán đảo Sơn Trà",
+    "lat": 16.1012, "lng": 108.2755,
+    "description": "Bảo tàng tư nhân trong rừng Sơn Trà, trưng bày đồ gốm, đồ thờ và nông cụ cổ trong những ngôi nhà mái lá giữa vườn cây.",
+    "avgVisitMinutes": 60, "priceLevel": 2,
+    "indoor": false,
+    "highlights": ["Không gian nhà mái lá giữa rừng", "Đồ gốm và vật dụng cổ"],
+    "tips": ["Ghép với chùa Linh Ứng Sơn Trà cùng một buổi", "Trẻ em dưới 12 tuổi miễn vé"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan (người Việt 35.000 đ, khách quốc tế 50.000 đ)", "minVnd": 35000, "maxVnd": 50000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "07:00", "close": "17:00" }
+  },
+  {
+    "slug": "nha-trung-bay-hoang-sa",
+    "name": "Nhà trưng bày Hoàng Sa",
+    "category": "ATTRACTION",
+    "area": "son-tra",
+    "tags": ["lich-su", "mien-phi"],
+    "address": "Ngã ba Hoàng Sa – Phan Bá Phiến, Sơn Trà",
+    "lat": 16.0935, "lng": 108.2512,
+    "description": "Nhà trưng bày tư liệu, bản đồ và hiện vật về quần đảo Hoàng Sa, gần chân bán đảo Sơn Trà.",
+    "avgVisitMinutes": 45, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Bản đồ, tư liệu cổ về Hoàng Sa"],
+    "tips": ["Ghé trên đường lên bán đảo Sơn Trà"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "lang-nuoc-mam-nam-o",
+    "name": "Làng chài và làng nước mắm Nam Ô",
+    "category": "ATTRACTION",
+    "area": "lien-chieu-hai-van",
+    "tags": ["van-hoa", "bien", "mien-phi"],
+    "address": "Phường Hải Vân (khu Nam Ô), Liên Chiểu",
+    "lat": 16.1128, "lng": 108.1301,
+    "description": "Làng chài trăm năm tuổi dưới chân đèo Hải Vân, nổi tiếng với nghề làm nước mắm cá cơm; gần đó là rạn đá Nam Ô ven biển.",
+    "avgVisitMinutes": 75, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Xem làm nước mắm truyền thống", "Rạn đá Nam Ô lúc sáng sớm", "Gỏi cá Nam Ô"],
+    "tips": ["Đi sáng sớm để xem thuyền về và chụp rạn đá", "Có thể ghép với đèo Hải Vân"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "suoi-luong",
+    "name": "Khu du lịch sinh thái Suối Lương",
+    "category": "ACTIVITY",
+    "area": "lien-chieu-hai-van",
+    "tags": ["thien-nhien", "gia-dinh"],
+    "address": "Chân đèo Hải Vân, phường Hải Vân",
+    "lat": 16.1559, "lng": 108.1098,
+    "description": "Khu suối đá giữa rừng dưới chân đèo Hải Vân với nhiều hồ nước mát, chòi nghỉ; hợp đi dã ngoại và tắm suối.",
+    "avgVisitMinutes": 180, "priceLevel": 2,
+    "indoor": false,
+    "highlights": ["Tắm suối, ngâm chân hồ đá", "Dã ngoại giữa rừng"],
+    "tips": ["Mang đồ bơi và dép chống trượt", "Không xuống suối khi trời mưa lớn"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan", "minVnd": 80000, "maxVnd": 80000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "17:00" }
+  },
+  {
+    "slug": "mikazuki-365-water-park",
+    "name": "Công viên nước Mikazuki 365",
+    "category": "ACTIVITY",
+    "area": "lien-chieu-hai-van",
+    "tags": ["gia-dinh", "bien"],
+    "address": "Đường Xuân Thiều, phường Hải Vân",
+    "lat": 16.0926, "lng": 108.1437,
+    "description": "Công viên nước trong nhà phong cách Nhật Bản gần biển Xuân Thiều với máng trượt và hồ tạo sóng; chơi được cả khi trời mưa.",
+    "avgVisitMinutes": 180, "priceLevel": 3,
+    "indoor": true,
+    "highlights": ["Máng trượt và hồ tạo sóng trong nhà"],
+    "tips": ["Cuối tuần giá cao hơn ngày thường", "Hợp đi cùng trẻ em vào ngày mưa"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé người lớn (ngày thường 350.000 đ, cuối tuần 400.000 đ)", "minVnd": 350000, "maxVnd": 400000, "surveyedAt": "2026-12-17" },
+      { "type": "TICKET_CHILD", "label": "Vé trẻ em, người cao tuổi (ngày thường 200.000 đ, cuối tuần 225.000 đ)", "minVnd": 200000, "maxVnd": 225000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "09:00", "close": "19:00" }
+  },
+  {
+    "slug": "tuong-phat-phuoc-ly",
+    "name": "Khu văn hoá tâm linh Đà Sơn – Tượng Phật Phước Lý",
+    "category": "ATTRACTION",
+    "area": "lien-chieu-hai-van",
+    "tags": ["tam-linh", "mien-phi"],
+    "address": "Phường Hoà Khánh Nam, Liên Chiểu",
+    "lat": 16.0406, "lng": 108.1489,
+    "description": "Quần thể chùa trên đồi phía tây thành phố với tượng Phật lớn nhìn xuống khu dân cư; khuôn viên rộng, yên tĩnh.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Tượng Phật lớn trên đồi", "Khuôn viên chùa yên tĩnh"],
+    "tips": ["Mặc trang phục kín đáo", "Đi buổi sáng hoặc chiều muộn"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "com-anh-tuyet",
+    "name": "Quán cơm Anh Tuyết",
+    "category": "FOOD",
+    "area": "ngu-hanh-son",
+    "tags": ["am-thuc"],
+    "address": "Đường Huyền Trân Công Chúa, Ngũ Hành Sơn",
+    "lat": 16.0030, "lng": 108.2652,
+    "description": "Quán ăn món Việt trên đường Huyền Trân Công Chúa, dưới chân Ngũ Hành Sơn; tiện ghé ăn trưa sau khi leo núi.",
+    "avgVisitMinutes": 45, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Món Việt"],
+    "tips": ["Tiện ghé sau khi tham quan Ngũ Hành Sơn"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "bai-bien-non-nuoc",
+    "name": "Bãi biển Non Nước",
+    "category": "ATTRACTION",
+    "area": "ngu-hanh-son",
+    "tags": ["bien", "thien-nhien", "mien-phi"],
+    "address": "Đường Trường Sa, Ngũ Hành Sơn",
+    "lat": 16.0055, "lng": 108.2690,
+    "description": "Bãi biển cát trắng thoai thoải gần Ngũ Hành Sơn, vắng hơn Mỹ Khê, nước trong và sóng nhẹ vào mùa khô.",
+    "avgVisitMinutes": 120, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Tắm biển, dạo cát buổi sáng", "Ngắm bình minh"],
+    "tips": ["Tắm buổi sáng sớm hoặc chiều muộn", "Chỉ tắm ở khu có cứu hộ"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "lang-da-non-nuoc",
+    "name": "Làng đá mỹ nghệ Non Nước",
+    "category": "SHOPPING",
+    "area": "ngu-hanh-son",
+    "tags": ["van-hoa", "mua-sam", "mien-phi"],
+    "address": "Đường Huyền Trân Công Chúa, Ngũ Hành Sơn",
+    "lat": 16.0010, "lng": 108.2666,
+    "description": "Làng nghề chạm khắc đá dưới chân Ngũ Hành Sơn, có xưởng chế tác và cửa hàng tượng đá, đồ lưu niệm.",
+    "avgVisitMinutes": 45, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Xem thợ chạm khắc đá", "Mua đồ đá mỹ nghệ"],
+    "tips": ["Ghé ngay sau khi tham quan Ngũ Hành Sơn", "Mặc cả khi mua đồ lưu niệm"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "cho-dem-hoi-an",
+    "name": "Chợ đêm Hội An",
+    "category": "SHOPPING",
+    "area": "hoi-an",
+    "tags": ["ve-dem", "am-thuc", "mua-sam"],
+    "address": "Đường Nguyễn Hoàng, An Hội, Hội An",
+    "lat": 15.8758, "lng": 108.3259,
+    "description": "Chợ đêm bên kia cầu An Hội với đèn lồng, đồ lưu niệm và ăn vặt; nằm cạnh bờ sông Hoài, nơi thả đèn hoa đăng.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Phố đèn lồng buổi tối", "Ăn vặt Hội An", "Thả đèn hoa đăng sông Hoài"],
+    "tips": ["Đi sau khi dạo phố cổ lúc chiều", "Mặc cả khi mua đèn lồng"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "18:00", "close": "22:00" }
+  },
+  {
+    "slug": "lang-gom-thanh-ha",
+    "name": "Làng gốm Thanh Hà",
+    "category": "ATTRACTION",
+    "area": "hoi-an",
+    "tags": ["van-hoa", "gia-dinh"],
+    "address": "Phường Hội An Tây, Hội An",
+    "lat": 15.8771, "lng": 108.2990,
+    "description": "Làng gốm ven sông Thu Bồn hơn 500 năm tuổi, có lò gốm thủ công và Công viên đất nung; khách có thể tự nặn gốm.",
+    "avgVisitMinutes": 90, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Tự tay nặn gốm", "Công viên đất nung mô hình công trình nổi tiếng"],
+    "tips": ["Hợp đi cùng trẻ nhỏ", "Đi buổi sáng hoặc chiều để tránh nắng"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan làng nghề", "minVnd": 35000, "maxVnd": 35000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "17:30" }
+  },
+  {
+    "slug": "lang-rau-tra-que",
+    "name": "Làng rau Trà Quế",
+    "category": "ACTIVITY",
+    "area": "hoi-an",
+    "tags": ["van-hoa", "thien-nhien", "gia-dinh"],
+    "address": "Phường Hội An Tây, Hội An",
+    "lat": 15.9027, "lng": 108.3360,
+    "description": "Làng trồng rau thơm truyền thống giữa đầm Trà Quế, bón bằng rong; khách có thể làm nông dân một buổi và đạp xe qua đồng rau.",
+    "avgVisitMinutes": 120, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Trải nghiệm làm nông dân", "Đạp xe qua đồng rau"],
+    "tips": ["Đi sáng sớm hoặc chiều muộn cho mát", "Có thể đạp xe tiếp ra biển An Bàng"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan làng nghề", "minVnd": 35000, "maxVnd": 35000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "18:00" }
+  },
+  {
+    "slug": "lang-moc-kim-bong",
+    "name": "Làng mộc Kim Bồng",
+    "category": "ATTRACTION",
+    "area": "hoi-an",
+    "tags": ["van-hoa"],
+    "address": "Xã đảo Cẩm Kim, Hội An",
+    "lat": 15.8645, "lng": 108.3253,
+    "description": "Làng nghề mộc truyền thống bên kia sông Hoài, nơi thợ Kim Bồng từng dựng nhiều nhà cổ Hội An; có xưởng đóng ghe và chạm gỗ.",
+    "avgVisitMinutes": 75, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Xem thợ chạm gỗ, đóng ghe", "Đi đò ngang qua sông"],
+    "tips": ["Đi đò hoặc qua cầu Cẩm Kim từ phố cổ"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan làng nghề", "minVnd": 35000, "maxVnd": 35000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "17:30" }
+  },
+  {
+    "slug": "rung-dua-cam-thanh",
+    "name": "Rừng dừa Bảy Mẫu Cẩm Thanh",
+    "category": "ACTIVITY",
+    "area": "hoi-an",
+    "tags": ["thien-nhien", "check-in", "gia-dinh"],
+    "address": "Phường Hội An Đông, Hội An",
+    "lat": 15.8761, "lng": 108.3738,
+    "description": "Rừng dừa nước ven sông Thu Bồn, nổi tiếng với trò đi thuyền thúng len giữa các lạch dừa và xem múa thúng.",
+    "avgVisitMinutes": 90, "priceLevel": 2,
+    "indoor": false,
+    "highlights": ["Đi thuyền thúng trong rừng dừa", "Xem múa thúng", "Câu cua"],
+    "tips": ["Vé vào cổng chưa gồm thuyền thúng, hỏi giá thuyền trước khi lên", "Mang mũ, kem chống nắng"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé tham quan", "minVnd": 30000, "maxVnd": 30000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:00", "close": "18:00" }
+  },
+  {
+    "slug": "bien-an-bang",
+    "name": "Biển An Bàng",
+    "category": "ATTRACTION",
+    "area": "hoi-an",
+    "tags": ["bien", "mien-phi"],
+    "address": "Đường Nguyễn Phan Vinh, Hội An Tây, Hội An",
+    "lat": 15.9140, "lng": 108.3405,
+    "description": "Bãi biển gần phố cổ Hội An với nhiều quán ven biển, cát mịn và không khí thư thả hơn biển trung tâm Đà Nẵng.",
+    "avgVisitMinutes": 120, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Tắm biển, nằm ghế dù", "Quán ăn ven biển"],
+    "tips": ["Nhiều quán ven biển cho dùng ghế dù khi gọi đồ", "Gửi xe ở bãi giữ xe trước khi xuống biển"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "bien-cua-dai",
+    "name": "Biển Cửa Đại",
+    "category": "ATTRACTION",
+    "area": "hoi-an",
+    "tags": ["bien", "mien-phi"],
+    "address": "Đường Lạc Long Quân, Hội An Đông, Hội An",
+    "lat": 15.8981, "lng": 108.3662,
+    "description": "Bãi biển gần cửa sông Thu Bồn, cách phố cổ khoảng 5 km; cũng là nơi có bến ca nô đi Cù Lao Chàm.",
+    "avgVisitMinutes": 90, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Tắm biển, ngắm bình minh"],
+    "tips": ["Một số đoạn bờ bị sạt lở, tắm ở khu có cứu hộ"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "lang-triem-tay",
+    "name": "Làng du lịch cộng đồng Triêm Tây",
+    "category": "ACTIVITY",
+    "area": "hoi-an",
+    "tags": ["van-hoa", "thien-nhien", "mien-phi"],
+    "address": "Phường Điện Bàn Đông (gần Hội An)",
+    "lat": 15.8721, "lng": 108.3056,
+    "description": "Làng quê ven sông Thu Bồn làm du lịch cộng đồng: đạp xe đường làng, ăn cơm nhà dân và tìm hiểu nếp sống làng quê.",
+    "avgVisitMinutes": 120, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Đạp xe đường làng ven sông", "Ăn cơm nhà dân"],
+    "tips": ["Hợp ghép với làng gốm Thanh Hà"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "ky-uc-hoi-an",
+    "name": "Đảo Ký Ức Hội An",
+    "category": "ACTIVITY",
+    "area": "hoi-an",
+    "tags": ["van-hoa", "ve-dem", "gia-dinh"],
+    "address": "Phường Hội An, Hội An",
+    "lat": 15.8751, "lng": 108.3398,
+    "description": "Công viên chủ đề trên cồn sông Hoài, buổi tối có show thực cảnh Ký Ức Hội An tái hiện lịch sử thương cảng Hội An với hàng trăm diễn viên.",
+    "avgVisitMinutes": 180, "priceLevel": 3,
+    "indoor": false,
+    "highlights": ["Show thực cảnh Ký Ức Hội An", "Phố cổ mô phỏng trong công viên"],
+    "tips": ["Show diễn buổi tối; nghỉ thứ Ba", "Đặt vé show trước vào cuối tuần"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé vào công viên", "minVnd": 100000, "maxVnd": 100000, "surveyedAt": "2026-12-17" },
+      { "type": "SERVICE", "label": "Vé xem show (hạng ECO đến VIP)", "minVnd": 600000, "maxVnd": 1200000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 3, 4, 5, 6, 7], "open": "16:00", "close": "21:00" }
+  },
+  {
+    "slug": "vinwonders-nam-hoi-an",
+    "name": "VinWonders Nam Hội An",
+    "category": "ACTIVITY",
+    "area": "hoi-an",
+    "tags": ["gia-dinh", "mao-hiem"],
+    "address": "Đường Võ Chí Công, xã Thăng An",
+    "lat": 15.7888, "lng": 108.4108,
+    "description": "Công viên chủ đề lớn ven biển phía nam Hội An gồm River Safari, công viên nước, làng văn hoá và nhiều trò chơi, show diễn.",
+    "avgVisitMinutes": 420, "priceLevel": 3,
+    "indoor": false,
+    "highlights": ["River Safari", "Công viên nước", "Show diễn văn hoá"],
+    "tips": ["Đi cả ngày, nên đến lúc mở cửa", "Mang đồ bơi nếu chơi công viên nước"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé người lớn", "minVnd": 650000, "maxVnd": 650000, "surveyedAt": "2026-12-17" },
+      { "type": "TICKET_CHILD", "label": "Vé trẻ em, người cao tuổi", "minVnd": 450000, "maxVnd": 450000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "09:00", "close": "19:00" }
+  },
+  {
+    "slug": "nui-than-tai",
+    "name": "Công viên suối khoáng nóng Núi Thần Tài",
+    "category": "ACTIVITY",
+    "area": "ba-na-hoa-vang",
+    "tags": ["thien-nhien", "gia-dinh"],
+    "address": "Xã Hoà Phú (nay là xã Bà Nà)",
+    "lat": 15.9681, "lng": 108.0196,
+    "description": "Khu suối khoáng nóng trong rừng với hồ tắm khoáng, tắm bùn, onsen và công viên nước; hợp nghỉ ngơi cả ngày.",
+    "avgVisitMinutes": 300, "priceLevel": 3,
+    "indoor": false,
+    "highlights": ["Tắm khoáng nóng, tắm bùn", "Onsen kiểu Nhật", "Công viên nước"],
+    "tips": ["Mang đồ bơi và quần áo thay", "Tắm bùn, onsen có thể tính thêm tiền"],
+    "prices": [
+      { "type": "TICKET_ADULT", "label": "Vé người lớn", "minVnd": 490000, "maxVnd": 490000, "surveyedAt": "2026-12-17" },
+      { "type": "TICKET_CHILD", "label": "Vé trẻ em", "minVnd": 245000, "maxVnd": 245000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "08:30", "close": "17:30" }
+  },
+  {
+    "slug": "mi-quang-1a",
+    "name": "Mì Quảng 1A",
+    "category": "FOOD",
+    "area": "hai-chau",
+    "tags": ["am-thuc"],
+    "address": "1A Hải Phòng, Hải Châu",
+    "lat": 16.0724, "lng": 108.2191,
+    "description": "Quán mì Quảng lâu năm ở trung tâm, có mì gà, mì tôm thịt, mì đặc biệt; được Michelin Guide giới thiệu.",
+    "avgVisitMinutes": 40, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Mì Quảng đặc biệt", "Mì Quảng gà"],
+    "tips": ["Đông vào giờ trưa, đến sớm hơn 11h"],
+    "prices": [
+      { "type": "MEAL_PER_PERSON", "label": "Một tô mì Quảng", "minVnd": 25000, "maxVnd": 40000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "06:00", "close": "21:00" }
+  },
+  {
+    "slug": "bun-cha-ca-109",
+    "name": "Bún chả cá 109 Nguyễn Chí Thanh",
+    "category": "FOOD",
+    "area": "hai-chau",
+    "tags": ["am-thuc"],
+    "address": "109 Nguyễn Chí Thanh, Hải Châu",
+    "lat": 16.0746, "lng": 108.2206,
+    "description": "Quán bún chả cá Đà Nẵng quen thuộc với nước dùng ngọt từ cá, chả cá chiên, chả hấp và bí đỏ.",
+    "avgVisitMinutes": 40, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Bún chả cá thập cẩm"],
+    "tips": ["Đi buổi sáng là ngon nhất"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "bun-mam-van",
+    "name": "Bún mắm Vân",
+    "category": "FOOD",
+    "area": "hai-chau",
+    "tags": ["am-thuc"],
+    "address": "Kiệt 23 Trần Kế Xương, Hải Châu",
+    "lat": 16.0667, "lng": 108.2169,
+    "description": "Quán bún mắm nêm trong kiệt, nổi tiếng với bún thịt heo quay, chả và mắm nêm pha đậm vị Đà Nẵng.",
+    "avgVisitMinutes": 40, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Bún mắm nêm thịt heo quay"],
+    "tips": ["Quán nằm trong kiệt nhỏ, nên gửi xe đầu kiệt"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "06:00", "close": "23:00" }
+  },
+  {
+    "slug": "madame-lan",
+    "name": "Nhà hàng Madame Lân",
+    "category": "FOOD",
+    "area": "hai-chau",
+    "tags": ["am-thuc", "gia-dinh"],
+    "address": "4 Bạch Đằng, Hải Châu",
+    "lat": 16.0814, "lng": 108.2230,
+    "description": "Nhà hàng lớn ven sông Hàn phục vụ món ăn ba miền và đặc sản miền Trung trong không gian kiến trúc Hội An; hợp đi nhóm, gia đình.",
+    "avgVisitMinutes": 75, "priceLevel": 2,
+    "indoor": true,
+    "highlights": ["Đặc sản miền Trung", "Không gian rộng hợp đi nhóm"],
+    "tips": ["Đặt bàn trước vào cuối tuần"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "banh-trang-thit-heo-mau",
+    "name": "Bánh tráng thịt heo Quán Mậu",
+    "category": "FOOD",
+    "area": "hai-chau",
+    "tags": ["am-thuc"],
+    "address": "35 Đỗ Thúc Tịnh, Cẩm Lệ",
+    "lat": 16.0249, "lng": 108.2101,
+    "description": "Quán chuyên bánh tráng cuốn thịt heo hai đầu da với rau sống, chấm mắm nêm; một trong những quán lâu đời của món này.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Bánh tráng cuốn thịt heo", "Mắm nêm"],
+    "tips": ["Gọi thêm bánh tráng nướng ăn kèm"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "hai-san-nam-danh",
+    "name": "Hải sản Năm Đảnh",
+    "category": "FOOD",
+    "area": "son-tra",
+    "tags": ["am-thuc", "bien"],
+    "address": "Kiệt 139/H59 Trần Quang Khải, Sơn Trà",
+    "lat": 16.1044, "lng": 108.2536,
+    "description": "Quán hải sản bình dân trong khu dân cư Sơn Trà, đông khách địa phương; món ốc và hải sản tươi chế biến đơn giản.",
+    "avgVisitMinutes": 75, "priceLevel": 2,
+    "indoor": false,
+    "highlights": ["Ốc các loại", "Hải sản hấp, nướng"],
+    "tips": ["Quán nằm sâu trong kiệt, nên đi xe máy", "Hỏi giá theo cân trước khi gọi"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "hai-san-my-hanh",
+    "name": "Hải sản Mỹ Hạnh",
+    "category": "FOOD",
+    "area": "son-tra",
+    "tags": ["am-thuc", "bien"],
+    "address": "Gần đường Võ Nguyên Giáp, Sơn Trà",
+    "lat": 16.0653, "lng": 108.2460,
+    "description": "Quán hải sản gần biển Mỹ Khê, phía Sơn Trà; chọn hải sản theo cân và cách chế biến.",
+    "avgVisitMinutes": 75, "priceLevel": 3,
+    "indoor": false,
+    "highlights": ["Hải sản theo cân", "Ăn tối gần biển"],
+    "tips": ["Hỏi giá theo cân trước khi gọi"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "banh-mi-phuong",
+    "name": "Bánh mì Phượng",
+    "category": "FOOD",
+    "area": "hoi-an",
+    "tags": ["am-thuc"],
+    "address": "2B Phan Châu Trinh, Hội An",
+    "lat": 15.8785, "lng": 108.3320,
+    "description": "Tiệm bánh mì nổi tiếng nhất Hội An với nhiều loại nhân, vỏ bánh giòn và nước sốt riêng.",
+    "avgVisitMinutes": 20, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Bánh mì thập cẩm"],
+    "tips": ["Thường phải xếp hàng, đi ngoài giờ cao điểm"],
+    "prices": [],
+    "hours": { "days": [1, 2, 3, 4, 5, 6, 7], "open": "06:30", "close": "21:00" }
+  },
+  {
+    "slug": "morning-glory-hoi-an",
+    "name": "Nhà hàng Morning Glory",
+    "category": "FOOD",
+    "area": "hoi-an",
+    "tags": ["am-thuc"],
+    "address": "106 Nguyễn Thái Học, Hội An",
+    "lat": 15.8766, "lng": 108.3277,
+    "description": "Nhà hàng món Việt và đặc sản Hội An trong nhà cổ: cao lầu, hoành thánh, bánh bao bánh vạc, gỏi xoài.",
+    "avgVisitMinutes": 75, "priceLevel": 2,
+    "indoor": true,
+    "highlights": ["Cao lầu", "Bánh bao bánh vạc", "Hoành thánh chiên"],
+    "tips": ["Đặt bàn trước vào buổi tối"],
+    "prices": [
+      { "type": "MEAL_PER_PERSON", "label": "Một bữa (tham khảo)", "minVnd": 100000, "maxVnd": 300000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "cao-lau-ba-le",
+    "name": "Cao lầu Bà Lễ",
+    "category": "FOOD",
+    "area": "hoi-an",
+    "tags": ["am-thuc"],
+    "address": "49/3 Trần Hưng Đạo, Hội An",
+    "lat": 15.8795, "lng": 108.3294,
+    "description": "Quán cao lầu gia truyền trong hẻm, sợi cao lầu dai, thịt xíu và tóp mỡ giòn — món đặc trưng chỉ có ở Hội An.",
+    "avgVisitMinutes": 30, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Cao lầu Hội An"],
+    "tips": ["Quán nhỏ trong hẻm, ăn sáng hoặc trưa"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "banh-mi-madam-khanh",
+    "name": "Bánh mì Madam Khánh",
+    "category": "FOOD",
+    "area": "hoi-an",
+    "tags": ["am-thuc"],
+    "address": "115 Trần Cao Vân, Hội An",
+    "lat": 15.8806, "lng": 108.3279,
+    "description": "Tiệm bánh mì nhỏ được du khách gọi là “nữ hoàng bánh mì Hội An”, nổi tiếng với bánh mì thập cẩm và sốt nhà làm.",
+    "avgVisitMinutes": 20, "priceLevel": 1,
+    "indoor": false,
+    "highlights": ["Bánh mì thập cẩm"],
+    "tips": ["Ghé ăn sáng trước khi vào phố cổ"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "faifo-coffee",
+    "name": "Faifo Coffee",
+    "category": "CAFE",
+    "area": "hoi-an",
+    "tags": ["check-in"],
+    "address": "130 Trần Phú, Hội An",
+    "lat": 15.8772, "lng": 108.3281,
+    "description": "Quán cà phê trong nhà cổ với sân thượng nhìn xuống mái ngói phố cổ Hội An; chỗ chụp ảnh được nhiều người tìm đến.",
+    "avgVisitMinutes": 45, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Sân thượng nhìn mái ngói phố cổ"],
+    "tips": ["Đến sớm để có chỗ trên sân thượng"],
+    "prices": [],
+    "hours": null
+  },
+  {
+    "slug": "furama-resort-danang",
+    "name": "Furama Resort Đà Nẵng",
+    "category": "HOTEL",
+    "area": "ngu-hanh-son",
+    "tags": [],
+    "address": "105 Võ Nguyên Giáp, Ngũ Hành Sơn",
+    "lat": 16.0397, "lng": 108.2514,
+    "description": "Khu nghỉ dưỡng 5 sao ven biển Mỹ Khê với bãi biển riêng, hồ bơi và vườn nhiệt đới.",
+    "avgVisitMinutes": 60, "priceLevel": 4,
+    "indoor": true,
+    "highlights": ["Bãi biển riêng", "Hồ bơi hướng biển"],
+    "tips": ["Giá thay đổi nhiều theo mùa, đặt sớm"],
+    "prices": [
+      { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo, đổi theo mùa)", "minVnd": 3500000, "maxVnd": 7000000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "muong-thanh-luxury-da-nang",
+    "name": "Mường Thanh Luxury Đà Nẵng",
+    "category": "HOTEL",
+    "area": "ngu-hanh-son",
+    "tags": [],
+    "address": "270 Võ Nguyên Giáp, Ngũ Hành Sơn",
+    "lat": 16.0537, "lng": 108.2473,
+    "description": "Khách sạn cao tầng đối diện biển Mỹ Khê, nhiều phòng nhìn ra biển.",
+    "avgVisitMinutes": 60, "priceLevel": 3,
+    "indoor": true,
+    "highlights": ["Đối diện biển Mỹ Khê"],
+    "tips": ["Chọn phòng hướng biển"],
+    "prices": [
+      { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo, đổi theo mùa)", "minVnd": 1200000, "maxVnd": 2500000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "sanouva-danang",
+    "name": "Khách sạn Sanouva Đà Nẵng",
+    "category": "HOTEL",
+    "area": "hai-chau",
+    "tags": [],
+    "address": "68 Phan Châu Trinh, Hải Châu",
+    "lat": 16.0670, "lng": 108.2201,
+    "description": "Khách sạn nhỏ ở trung tâm Hải Châu, đi bộ tới Chợ Hàn, sông Hàn và Cầu Rồng.",
+    "avgVisitMinutes": 60, "priceLevel": 2,
+    "indoor": true,
+    "highlights": ["Gần Chợ Hàn và sông Hàn"],
+    "tips": ["Thuận tiện nếu đi nhiều điểm trong trung tâm"],
+    "prices": [
+      { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo, đổi theo mùa)", "minVnd": 700000, "maxVnd": 1200000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "dan-oasis-hotel",
+    "name": "Khách sạn Dan Oasis",
+    "category": "HOTEL",
+    "area": "son-tra",
+    "tags": [],
+    "address": "Đường Hoàng Sa, Sơn Trà",
+    "lat": 16.0955, "lng": 108.2520,
+    "description": "Khách sạn 3 sao giá mềm gần chân bán đảo Sơn Trà và biển.",
+    "avgVisitMinutes": 60, "priceLevel": 1,
+    "indoor": true,
+    "highlights": ["Giá mềm, gần biển"],
+    "tips": ["Hợp chuyến ngân sách thấp"],
+    "prices": [
+      { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo, đổi theo mùa)", "minVnd": 400000, "maxVnd": 700000, "surveyedAt": "2026-12-17" }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "little-hoi-an-boutique",
+    "name": "Little Hội An Boutique Hotel & Spa",
+    "category": "HOTEL",
+    "area": "hoi-an",
+    "tags": [],
+    "address": "2 Thoại Ngọc Hầu, Hội An",
+    "lat": 15.8760, "lng": 108.3228,
+    "description": "Khách sạn boutique gần phố cổ Hội An, đi bộ vài phút ra Chùa Cầu và sông Hoài.",
+    "avgVisitMinutes": 60, "priceLevel": 3,
+    "indoor": true,
+    "highlights": ["Đi bộ ra phố cổ"],
+    "tips": ["Hợp ở lại Hội An để xem phố đêm"],
+    "prices": [
+      { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo, đổi theo mùa)", "minVnd": 1000000, "maxVnd": 2000000, "surveyedAt": "2026-12-17" }
     ],
     "hours": null
   }
