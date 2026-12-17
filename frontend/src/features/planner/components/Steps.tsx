@@ -9,7 +9,7 @@ import {
   addDays, MAX_DAYS, MAX_EXCLUDE, MAX_FUTURE_DAYS, MAX_INTERESTS, MAX_MUST_INCLUDE, MAX_PEOPLE, NOTES_MAX, ORIGIN_MAX, tripDays,
   type AiDraft, type FieldErrors,
 } from '@/features/planner/draft'
-import type { LodgingMode, Pace, Prearranged, SpendLevel, Transport } from '@/shared/api/types'
+import type { LodgingMode, Pace, Prearranged, SpendLevel } from '@/shared/api/types'
 import { formatVnd } from '@/shared/format'
 import { vi } from '@/shared/i18n/vi'
 
@@ -202,12 +202,18 @@ export function StepInterests({ draft, update, errors }: StepProps) {
 export function StepTravel({ draft, update, errors }: StepProps) {
   const s = t.step4
   const hotels = useHotels(draft.lodgingMode === 'PLACE')
-  const transports = (['WALK_GRAB', 'MOTORBIKE', 'CAR'] as Transport[]).map((value) => ({ value, title: s.transports[value] }))
+  // "Không cần / đã có phương tiện" = ô "Đi lại" ở bước 2 (prearranged TRANSPORT); giữ phương tiện đã chọn để ước giờ đi
+  const transportArranged = draft.prearranged.includes('TRANSPORT')
+  const transports = (['WALK_GRAB', 'MOTORBIKE', 'CAR', 'ARRANGED'] as const).map((value) => ({ value, title: s.transports[value] }))
+  const withoutTransport = draft.prearranged.filter((x) => x !== 'TRANSPORT')
   const lodgings = (['AUTO', 'PLACE', 'NONE'] as LodgingMode[]).map((value) => ({ value, title: s.lodgings[value] }))
   return (
     <div className="space-y-6">
-      <OptionCards name="transport" legend={s.transport} value={draft.transport} options={transports}
-        onChange={(transport) => update({ transport })} />
+      <OptionCards name="transport" legend={s.transport} value={transportArranged ? 'ARRANGED' : draft.transport}
+        options={transports} columns={4}
+        onChange={(v) => update(v === 'ARRANGED'
+          ? { prearranged: [...withoutTransport, 'TRANSPORT'] }
+          : { transport: v, prearranged: withoutTransport })} />
       <div className="space-y-3">
         <OptionCards name="lodging" legend={s.lodging} value={draft.lodgingMode} options={lodgings}
           onChange={(lodgingMode) => update({ lodgingMode })} />

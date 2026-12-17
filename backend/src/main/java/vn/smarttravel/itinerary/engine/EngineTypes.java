@@ -25,7 +25,8 @@ public final class EngineTypes {
     public enum LodgingMode { AUTO, PLACE, NONE }
 
     /**
-     * Khoản người dùng đã lo sẵn: không tính tiền (vẫn giữ khung giờ bữa ăn và thời gian di chuyển). LODGING = đã có chỗ
+     * Khoản người dùng đã lo sẵn: không tính tiền. MEALS → generate không xếp bữa ăn (không chừa giờ ăn); TRANSPORT →
+     * vẫn tính thời gian di chuyển. LODGING = đã có chỗ
      * ở: không xếp khách sạn, không cảnh báo — khác lodging NONE mà thiếu LODGING (không tìm được khách sạn vừa ngân sách).
      */
     public enum Prearranged { MEALS, TRANSPORT, LODGING }

@@ -426,7 +426,9 @@ export const vi = {
       step4: {
         title: 'Di chuyển & ghi chú',
         transport: 'Phương tiện',
-        transports: { WALK_GRAB: 'Đi bộ + Grab', MOTORBIKE: 'Xe máy thuê', CAR: 'Ô tô Grab' },
+        transports: {
+          WALK_GRAB: 'Đi bộ + Grab', MOTORBIKE: 'Xe máy thuê', CAR: 'Ô tô Grab', ARRANGED: 'Không cần / đã có phương tiện',
+        },
         lodging: 'Khách sạn',
         lodgings: { AUTO: 'Tự chọn giúp tôi', PLACE: 'Chọn cụ thể', NONE: 'Không cần / đã có chỗ ở' },
         hotel: 'Khách sạn muốn ở',
@@ -470,6 +472,7 @@ export const vi = {
     arranged: 'Đã lo sẵn',
     mealInPlace: 'Ăn trong khu tham quan',
     transports: { WALK_GRAB: 'đi bộ/Grab', MOTORBIKE: 'xe máy', CAR: 'ô tô' },
+    transportArranged: 'di chuyển',
     travel: (m: number, how: string) => `${m} phút ${how}`,
     emptyDay: 'Chưa có hoạt động nào cho ngày này.',
     breakdown: 'Cơ cấu chi phí',

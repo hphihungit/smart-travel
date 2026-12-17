@@ -333,7 +333,8 @@ function DayPanel({ plan, day, dayPos, editor, drag }: {
           ) : (
             <ol className="mt-3 space-y-3">
               {g.items.map(({ item, index }) => (
-                <ItemCard key={index} item={item} prev={index > 0 ? day.items[index - 1] : null} transport={plan.request.transport}
+                <ItemCard key={index} item={item} prev={index > 0 ? day.items[index - 1] : null}
+                  how={arrangedCosts(plan).has('transport') ? t.transportArranged : t.transports[plan.request.transport] ?? ''}
                   mealsArranged={arrangedCosts(plan).has('meals')}
                   edit={editor && isEditable(item) ? {
                     editor, plan, day: dayPos, index, drag,
@@ -370,10 +371,10 @@ function duration(m: number): string {
   return rest === 0 ? `${h} giờ` : `${h} giờ ${rest} phút`
 }
 
-function ItemCard({ item, prev, transport, mealsArranged, edit }: {
+function ItemCard({ item, prev, how, mealsArranged, edit }: {
   item: ItineraryItem
   prev: ItineraryItem | null
-  transport: TripPlan['request']['transport']
+  how: string
   mealsArranged: boolean
   edit?: {
     editor: ItineraryEditor
@@ -392,7 +393,7 @@ function ItemCard({ item, prev, transport, mealsArranged, edit }: {
   const meta = [
     `${item.start}–${item.end}`,
     item.durationMinutes > 0 ? duration(item.durationMinutes) : null,
-    item.travelMinutes > 0 ? t.travel(item.travelMinutes, t.transports[transport] ?? '') : null,
+    item.travelMinutes > 0 ? t.travel(item.travelMinutes, how) : null,
   ].filter(Boolean).join(' · ')
   return (
     <li className={`flex gap-4 rounded-3xl border bg-background p-3 shadow-btn ${edit && !edit.editor.busy ? 'cursor-grab' : ''}`}

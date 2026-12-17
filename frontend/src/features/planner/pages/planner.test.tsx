@@ -351,6 +351,8 @@ describe('/planner/ai (form 4 bước)', () => {
     await screen.findByRole('heading', { name: 'Di chuyển & ghi chú' })
     // "Chỗ ở" đã lo = lựa chọn "Không cần / đã có chỗ ở" ở bước 4
     expect(screen.getByRole('radio', { name: 'Không cần / đã có chỗ ở' })).toBeChecked()
+    // "Đi lại" đã lo = lựa chọn "Không cần / đã có phương tiện"
+    expect(screen.getByRole('radio', { name: 'Không cần / đã có phương tiện' })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Tạo lịch trình' }))
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/itineraries/generate'))).toBe(true))
     const sent = JSON.parse(String(calls.find((c) => c.url.endsWith('/itineraries/generate'))?.init?.body))
@@ -362,6 +364,23 @@ describe('/planner/ai (form 4 bước)', () => {
     expect(screen.getAllByText('Đã lo sẵn')).toHaveLength(5)
     expect(screen.queryByText(/chưa gồm lưu trú/)).toBeNull()
     expect(screen.queryByText('Chưa đặt ngân sách')).toBeNull()
+    // Đi lại đã lo: chặng ghi "di chuyển", không ghi tên xe
+    expect(screen.getAllByText(/15 phút di chuyển/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/phút xe máy/)).toBeNull()
+  })
+
+  it('bước 4 "Không cần / đã có phương tiện" ⇔ ô "Đi lại" ở bước 2, giữ phương tiện để ước giờ đi', async () => {
+    saveDraft({ ...emptyDraft(), startDate: START, endDate: END, step: 4, interests: ['bien'], budgetVnd: 1_000_000,
+      transport: 'CAR' })
+    setup('/planner/ai')
+    fireEvent.click(await screen.findByRole('radio', { name: 'Không cần / đã có phương tiện' }))
+    expect(stored()).toMatchObject({ transport: 'CAR', prearranged: ['TRANSPORT'] })
+    fireEvent.click(screen.getByRole('radio', { name: 'Xe máy thuê' }))
+    expect(stored()).toMatchObject({ transport: 'MOTORBIKE', prearranged: [] })
+    fireEvent.click(screen.getByRole('radio', { name: 'Không cần / đã có phương tiện' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+    expect(await screen.findByRole('checkbox', { name: 'Đi lại' })).toBeChecked()
   })
 
   it('bỏ tick "Chỗ ở" → trả lại cách chọn lưu trú cũ', async () => {
