@@ -8,6 +8,11 @@ python -I scripts/rag-eval.py --base http://localhost:8085 --email <email> --pas
 
 Chấm tự động trên câu trả lời đã bỏ dấu và bỏ dấu ngăn nghìn: `must` (mọi mẫu), `any` (ít nhất một mẫu), `not` (không mẫu nào), `planner` (`done.suggestPlanner`). Đáp án lấy từ seed — seed do AI nhập, chưa khảo sát thực tế; đổi seed thì sửa đáp án. Câu F1 là câu dẫn cho câu nối tiếp F2, không chấm.
 
+## Lần 3 — 2026-12-17 (seed 62 địa điểm)
+
+- **Kết quả: 30/30 đúng** (29 câu chấm + F1 câu dẫn; đáp án P1, P2, H1, H4, F2 đã đổi theo giá/giờ 2026). Mỗi câu 0,6–10,1 s. 1 cảnh báo `PRICE_MISMATCH` ở P8 do nhãn giá Cù Lao Chàm ghi "70.000 đ + 20.000 đ" trong chữ → đã đổi nhãn, hỏi lại P8: đúng, 0 cảnh báo.
+- Môi trường: BE `spring-boot:run` cổng 8080 trên DB dev đã nạp seed 62 điểm (70 chunk embed lại bằng `gemini-embedding-001`), code chat của main `5705795` — CHƯA gồm `ChatText.namedIn` của nhánh seed. Tài khoản `eval-seed60@example.com`, gói xem thử PLUS. Gói PREMIUM trả `AI_ERROR` ngay (lỗi có sẵn trên main, xem BACKLOG).
+
 ## Lần 2 — 2026-12-17 (Gemini API, ADR 0006)
 
 - **Kết quả: 29/30 = 97% đúng**, 0 cảnh báo `PRICE_MISMATCH`. Mỗi câu 0,9–4,3 s (Ollama CPU lần 1: 6–171 s).
