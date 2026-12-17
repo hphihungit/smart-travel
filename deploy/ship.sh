@@ -2,6 +2,7 @@
 # Build image trên máy dev (Git Bash / Linux), chuyển lên VPS và chạy lại stack.
 #   bash deploy/ship.sh            # build + chuyển + chạy
 #   SKIP_BUILD=1 bash deploy/ship.sh
+#   GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com bash deploy/ship.sh   # bật đăng nhập Google
 # Cần: Docker chạy trên máy dev; `ssh xvps` vào được VPS (Host trong ~/.ssh/config, đổi bằng VPS_HOST);
 # trên VPS: Docker + compose, file /opt/smart-travel/tunnel-token (token Cloudflare tunnel, người dùng tự đặt).
 # Lần đầu script tạo /opt/smart-travel/stack.vars (mật khẩu DB, JWT, admin ngẫu nhiên; quyền 600; không rời VPS).
@@ -13,23 +14,18 @@ VPS_HOST="${VPS_HOST:-xvps}"
 DIR=/opt/smart-travel
 PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-https://danangtravel.id.vn}"
 OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://100.109.155.115:11434}"
+# Client ID nhúng vào bundle FE lúc build VÀ ghi vào stack.vars cho backend (hai bên phải trùng).
+# Không đặt: backend giữ giá trị đang có trong stack.vars; FE build ra nút Google bị khoá.
+GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}"
 
 say() { printf '\n== %s\n' "$*"; }
-
-# Dùng cùng Web client ID khi build Vite và xác minh token trên VPS.
-if [[ -z "${GOOGLE_CLIENT_ID:-}" && -f .env ]]; then
-  GOOGLE_CLIENT_ID="$(sed -n 's/^GOOGLE_CLIENT_ID=//p' .env | tail -1 | tr -d '\r')"
-fi
-if [[ ! ${GOOGLE_CLIENT_ID:-} =~ ^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$ ]]; then
-  echo "Thiếu hoặc sai GOOGLE_CLIENT_ID trong .env hoặc môi trường build" >&2
-  exit 1
-fi
-export GOOGLE_CLIENT_ID
 
 if [ -z "${SKIP_BUILD:-}" ]; then
   say "Build image backend + frontend trên máy này"
   # compose gốc bắt buộc JWT_SECRET khi đọc file; lúc build không dùng tới nên đặt giá trị giữ chỗ
-  JWT_SECRET="${JWT_SECRET:-build-only-placeholder-not-used-at-runtime}" \
+  [ -n "$GOOGLE_CLIENT_ID" ] || echo "  (chưa đặt GOOGLE_CLIENT_ID → nút đăng nhập Google sẽ bị khoá)"
+  # Truyền rõ để compose không lấy GOOGLE_CLIENT_ID trong file biến môi trường của máy dev
+  JWT_SECRET="${JWT_SECRET:-build-only-placeholder-not-used-at-runtime}" GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
     docker compose --profile full build backend frontend
   docker tag smart-travel-backend:latest smart-travel-backend:prod
   docker tag smart-travel-frontend:latest smart-travel-frontend:prod
@@ -40,8 +36,8 @@ docker save smart-travel-backend:prod smart-travel-frontend:prod | gzip -1 | ssh
 
 say "Chép compose + chuẩn bị biến môi trường"
 ssh "$VPS_HOST" "mkdir -p $DIR"
-scp -q deploy/compose.prod.yml "${VPS_HOST}:$DIR/compose.yml"
-ssh "$VPS_HOST" GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" PUBLIC_ORIGIN="$PUBLIC_ORIGIN" OLLAMA_BASE_URL="$OLLAMA_BASE_URL" DIR="$DIR" 'bash -s' <<'REMOTE'
+scp -q deploy/compose.prod.yml "$VPS_HOST:$DIR/compose.yml"
+ssh "$VPS_HOST" PUBLIC_ORIGIN="$PUBLIC_ORIGIN" OLLAMA_BASE_URL="$OLLAMA_BASE_URL" GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" DIR="$DIR" 'bash -s' <<'REMOTE'
 set -euo pipefail
 cd "$DIR"
 [ -s tunnel-token ] || { echo "LỖI: thiếu $DIR/tunnel-token"; exit 1; }
@@ -57,10 +53,13 @@ if [ ! -s stack.vars ]; then
       echo "SPRING_PROFILES=seed"; } > stack.vars )
   echo "Đã tạo stack.vars (mật khẩu ngẫu nhiên, chỉ root đọc được)"
 fi
-if grep -q '^GOOGLE_CLIENT_ID=' stack.vars; then
-  sed -i "s/^GOOGLE_CLIENT_ID=.*/GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID/" stack.vars
-else
-  printf '\nGOOGLE_CLIENT_ID=%s\n' "$GOOGLE_CLIENT_ID" >> stack.vars
+if [ -n "$GOOGLE_CLIENT_ID" ]; then
+  case "$GOOGLE_CLIENT_ID" in *[!A-Za-z0-9.-]*) echo "LỖI: GOOGLE_CLIENT_ID có ký tự lạ"; exit 1;; esac
+  if grep -q '^GOOGLE_CLIENT_ID=' stack.vars; then
+    sed -i "s/^GOOGLE_CLIENT_ID=.*/GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID/" stack.vars
+  else
+    echo "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" >> stack.vars
+  fi
 fi
 docker compose --env-file stack.vars -f compose.yml up -d --remove-orphans
 echo "Chờ backend sẵn sàng…"

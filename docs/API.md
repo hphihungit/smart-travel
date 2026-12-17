@@ -44,6 +44,7 @@ Mã cảnh báo: `OVER_BUDGET`, `MUST_INCLUDE_DROPPED`, `PLACE_CLOSED`, `OUTSIDE
 |---|---|---|
 | POST /auth/register | 🔓 | `{email,password,displayName}` → 201 `{accessToken, user}` + set cookie |
 | POST /auth/login | 🔓 | `{email,password}` → `{accessToken, user}` + set cookie |
+| POST /auth/google | 🔓 | `{credential}` (Google ID token từ Google Identity Services) → `{accessToken, user}` + set cookie. Backend kiểm chữ ký JWKS Google, `iss`, `aud` = `GOOGLE_CLIENT_ID` (nhiều aud thì `azp` phải trùng), `email_verified`. Email đã có tài khoản → đăng nhập tài khoản đó; chưa có → tạo USER. Lỗi: 401 `INVALID_GOOGLE_CREDENTIAL`, 403 `ACCOUNT_LOCKED`, 503 `GOOGLE_LOGIN_NOT_CONFIGURED` (chưa đặt Client ID); chung giới hạn với `/auth/login` |
 | POST /auth/refresh | 🔓 cookie | → `{accessToken, user}` (xoay vòng refresh token) |
 | POST /auth/logout | 🔓 cookie | → 204 |
 | GET /me | 👤 | → UserDto ✏️ (thêm `createdAt`) |
