@@ -246,4 +246,20 @@ public final class ChatText {
         }
         return new ArrayList<>(out);
     }
+
+    /** Trích dẫn `[P12]`, `[P12, G3]`, `[P1; P2]` — cùng quy tắc với frontend (`features/chat/text.ts` CITE). */
+    private static final Pattern CITE = Pattern.compile("\\[\\s*([PG]\\d+(?:\\s*[,;]\\s*[PG]\\d+)*)\\s*]");
+    private static final Pattern PLACE_REF = Pattern.compile("P(\\d{1,18})");
+
+    /** id địa điểm được trích dẫn trong câu trả lời, theo thứ tự xuất hiện lần đầu, không trùng. */
+    public static List<Long> citedPlaceIds(String answer) {
+        Set<Long> out = new LinkedHashSet<>();
+        if (answer == null) return List.of();
+        var m = CITE.matcher(answer);
+        while (m.find()) {
+            var ref = PLACE_REF.matcher(m.group(1));
+            while (ref.find()) out.add(Long.parseLong(ref.group(1)));
+        }
+        return List.copyOf(out);
+    }
 }

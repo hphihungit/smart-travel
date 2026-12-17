@@ -35,8 +35,33 @@ spring:
     clients:
       connect-timeout: 3s
       read-timeout: 300s
-  # Ollama chỉ nghe ở localhost, không mở ra Internet. Thiếu model thì không tự pull (`ollama pull` bằng tay).
+  # Provider AI (ADR 0006): mặc định Gemini API (chat + embedding), key ở biến API_KEY_AI; thiếu key thì web vẫn
+  # chạy, chỉ chat tắt. Profile `ollama` (application-ollama.yml) quay về model local. Chọn provider bằng
+  # spring.ai.model.chat / spring.ai.model.embedding (Ollama) / spring.ai.model.embedding.text (Gemini, khoá phẳng
+  # ở cuối file vì YAML không lồng được dưới giá trị vô hướng `embedding`).
   ai:
+    model:
+      chat: google-genai
+      embedding: none
+    google:
+      genai:
+        # Key: app.ai.gemini.api-key (GeminiAiConfig tự dựng client, kể cả khi thiếu key).
+        chat:
+          # gemini-2.5-flash không còn mở cho key mới (404, 2026-12-17); Google gợi ý 3.5-flash-lite.
+          model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
+          temperature: 0.3
+          max-output-tokens: ${AI_CHAT_MAX_TOKENS:800}
+          # Gemini 3.x: mức "thinking" (MINIMAL/LOW/MEDIUM/HIGH). Thấp = token đầu nhanh hơn; câu trả lời chủ yếu
+          # diễn đạt lại dữ kiện có sẵn, không cần suy luận nhiều bước.
+          thinking-level: ${GEMINI_THINKING_LEVEL:LOW}
+        embedding:
+          text:
+            model: ${GEMINI_EMBED_MODEL:gemini-embedding-001}
+            # Khớp cột vector(1024) (RagIndexer.DIMENSIONS).
+            dimensions: 1024
+            # Index chunk = tài liệu; câu hỏi embed với RETRIEVAL_QUERY (GeminiAiConfig.queryEmbeddingOptions).
+            task-type: RETRIEVAL_DOCUMENT
+    # Chỉ dùng với profile `ollama`. Ollama chỉ nghe ở localhost, không mở ra Internet. Thiếu model thì không tự pull.
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       init:
@@ -117,17 +142,22 @@ app:
   ai:
     # Khởi động: đồng bộ rag_chunk + embed chunk thiếu vector (chạy nền, không chặn app).
     index-on-startup: ${AI_INDEX_ON_STARTUP:true}
+    # Ghi vào rag_chunk.embedding_model; khác giá trị đã lưu → embed lại (V15). Profile ollama/ai-fake đặt lại.
+    gemini:
+      # Key Gemini API (Google AI Studio). Trống → chat tắt, web vẫn chạy.
+      api-key: ${API_KEY_AI:}
+    embedding-model-id: google-genai:${spring.ai.google.genai.embedding.text.model}@1024
     embed-batch-size: 16
-    # /ai/status: cache kết quả, hạn mỗi lần hỏi Ollama.
+    # /ai/status (profile ollama): cache kết quả, hạn mỗi lần hỏi Ollama.
     status-ttl: 30s
     status-timeout: 2s
-    # Chat (docs/PARAMS.md mục Chat). Giới hạn ký tự giữ prompt gọn: CPU đọc prompt ~10 token/s.
+    # Chat (docs/PARAMS.md mục Chat). Giá trị mặc định cho Gemini; profile ollama nới hạn cho CPU.
     chat:
-      timeout: ${AI_CHAT_TIMEOUT:240s}
-      max-concurrent: 2
+      timeout: ${AI_CHAT_TIMEOUT:60s}
+      max-concurrent: ${AI_CHAT_MAX_CONCURRENT:4}
       queue-wait: 10s
       # Hạn riêng cho embed câu hỏi (hết → chỉ dùng FTS); heartbeat SSE để phát hiện client đã ngắt.
-      embed-timeout: 15s
+      embed-timeout: 5s
       heartbeat: 5s
       history-turns: 6
       context-chunks: 6
@@ -137,3 +167,6 @@ app:
       chunk-chars: 500
       history-answer-chars: 400
       entity-threshold: 0.5
+
+# Gemini embedding (spring.ai.model.embedding.text) — xem chú thích spring.ai ở trên.
+spring.ai.model.embedding.text: google-genai

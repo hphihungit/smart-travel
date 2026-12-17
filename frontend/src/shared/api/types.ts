@@ -131,6 +131,8 @@ export type SpendLevel = 'SAVING' | 'STANDARD' | 'PREMIUM'
 export type Pace = 'RELAXED' | 'NORMAL' | 'PACKED'
 export type Transport = 'MOTORBIKE' | 'CAR' | 'WALK_GRAB'
 export type LodgingMode = 'AUTO' | 'PLACE' | 'NONE'
+/** Khoản đã lo sẵn, không tính vào ngân sách (lưu trú đã lo = lodging NONE). */
+export type Prearranged = 'MEALS' | 'TRANSPORT' | 'LODGING'
 
 export interface TripRequest {
   mode: 'AI' | 'MANUAL'
@@ -148,6 +150,7 @@ export interface TripRequest {
   mustInclude: number[]
   exclude: number[]
   notes?: string
+  prearranged?: Prearranged[]
 }
 
 export interface ItineraryItem {

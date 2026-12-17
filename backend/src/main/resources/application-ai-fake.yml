@@ -1,7 +1,13 @@
-# Profile ai-fake: không gọi Ollama. ChatModel trả kịch bản cố định, EmbeddingModel băm text ra vector
-# (vn.smarttravel.ai.fake.FakeAiConfig). Dùng cho test và chạy thử không có GPU.
+# Profile ai-fake: không gọi Gemini/Ollama. ChatModel trả kịch bản cố định, EmbeddingModel băm text ra vector
+# (vn.smarttravel.ai.fake.FakeAiConfig). Dùng cho test và chạy thử không có key.
 spring:
   ai:
     model:
       chat: none
       embedding: none
+
+spring.ai.model.embedding.text: none
+
+app:
+  ai:
+    embedding-model-id: fake@1024

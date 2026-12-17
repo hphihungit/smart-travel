@@ -154,6 +154,29 @@ class ChatControllerIT {
     }
 
     @Test
+    void cardsFollowThePlacesTheAnswerCitesNotTheTopRetrievedChunks() throws Exception {
+        // Lần 1: lấy danh sách nguồn của câu hỏi không nhắc tên địa điểm (không entity, không danh sách gợi ý).
+        String q = "đi đâu để thưởng thức ẩm thực địa phương";
+        List<Long> sourcePlaces = new java.util.ArrayList<>();
+        for (JsonNode src : chat(null, q).getFirst().data().get("sources")) {
+            if (src.hasNonNull("placeId")) sourcePlaces.add(src.get("placeId").asLong());
+        }
+        assertThat(sourcePlaces).as("cần ≥ 4 địa điểm trong nguồn để thẻ cũ (3 đầu) khác thẻ theo trích dẫn")
+            .hasSizeGreaterThanOrEqualTo(4);
+        long a = sourcePlaces.getLast();
+        long b = sourcePlaces.get(sourcePlaces.size() - 2);
+        // Lần 2: câu trả lời chỉ nói về 2 địa điểm cuối nguồn (b nhắc sau a) + 1 id không có trong nguồn.
+        reply = "Bạn thử quán này [P" + a + "]. Hoặc quán kia [P" + b + ", G1]. Lạ [P999999]. Lại quán đầu [P" + a + "].";
+
+        JsonNode done = chat(null, q).getLast().data();
+
+        assertThat(done.get("places")).extracting(n -> n.get("id").asLong()).containsExactly(a, b);
+        UUID session = sessionOf(chat(null, q));
+        assertThat(((String) messages(session).get(1).get("meta")).replace(" ", ""))
+            .as("GET …/messages dựng lại đúng các thẻ này").contains("\"places\":[" + a + "," + b + "]");
+    }
+
+    @Test
     void priceNotInFactsIsFlaggedAndStored() throws Exception {
         reply = "Vé Bà Nà Hills 900.000 đ, trẻ em 750.000 đ, combo 123.456 đ.";
 

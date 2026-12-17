@@ -14,6 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 import vn.smarttravel.itinerary.engine.EngineTypes.Category;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Pace;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
 import vn.smarttravel.itinerary.engine.EngineTypes.Transport;
 import vn.smarttravel.itinerary.engine.EngineTypes.Zone;
@@ -79,6 +80,7 @@ final class EngineFixture {
         Long lodgingPlaceId;
         List<Long> must = List.of();
         List<Long> exclude = List.of();
+        Set<Prearranged> prearranged = Set.of();
 
         Builder start(LocalDate d) { startDate = d; return this; }
         Builder days(int d) { days = d; return this; }
@@ -92,10 +94,11 @@ final class EngineFixture {
         Builder lodging(LodgingMode m, Long id) { lodging = m; lodgingPlaceId = id; return this; }
         Builder must(Long... ids) { must = List.of(ids); return this; }
         Builder exclude(Long... ids) { exclude = List.of(ids); return this; }
+        Builder prearranged(Prearranged... p) { prearranged = Set.of(p); return this; }
 
         TripInput build() {
             return new TripInput(startDate, days, adults, children, budget, spend, interests, pace, transport,
-                    lodging, lodgingPlaceId, must, exclude);
+                    lodging, lodgingPlaceId, must, exclude, prearranged);
         }
     }
 }

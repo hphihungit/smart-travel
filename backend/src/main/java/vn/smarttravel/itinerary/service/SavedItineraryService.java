@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import vn.smarttravel.common.error.ApiException;
+import vn.smarttravel.itinerary.dto.RecomputeRequest;
 import vn.smarttravel.itinerary.dto.SavedItineraryDtos;
 import vn.smarttravel.itinerary.dto.SavedItineraryDtos.ItineraryDto;
 import vn.smarttravel.itinerary.dto.SavedItineraryDtos.ItinerarySummary;
@@ -16,10 +17,14 @@ import vn.smarttravel.itinerary.dto.SavedItineraryDtos.ShareResponse;
 import vn.smarttravel.itinerary.dto.SavedItineraryDtos.UpdateRequest;
 import vn.smarttravel.itinerary.dto.TripPlanDto;
 import vn.smarttravel.itinerary.dto.TripRequest;
+import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.repo.SavedItineraryRepository;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -80,13 +85,37 @@ public class SavedItineraryService {
     @Transactional
     public ItineraryDto update(long userId, long id, UpdateRequest body) {
         String title = cleanTitle(body.title());
-        if (owned(userId, id).version() != body.version()) throw versionConflict();
-        TripPlanDto plan = itineraries.recompute(body.plan());
+        SavedItineraryRepository.Row stored = owned(userId, id);
+        if (stored.version() != body.version()) throw versionConflict();
+        TripPlanDto plan = itineraries.recompute(keepArrangedLodging(readPlan(stored).request(), body.plan()));
         TripRequest req = plan.request();
         int n = repo.update(id, userId, body.version(), title, req.mode().name(), req.startDate(), req.days(),
             budgetOf(req), json.writeValueAsString(plan));
         if (n == 0) throw missingOrConflict(userId, id);
         return get(userId, id);
+    }
+
+    /**
+     * Bản đã lưu ghi "đã lo chỗ ở" (LODGING, kể cả do V14 thêm) mà bản gửi lên là NONE thiếu LODGING → giữ LODGING. Bản
+     * nháp mở trước khi có LODGING (sessionStorage / tab FE cũ) không làm lộ trình bỗng hiện "chưa gồm lưu trú"; trình sửa
+     * không đổi được cách lưu trú nên không mất lựa chọn nào của người dùng.
+     */
+    static RecomputeRequest keepArrangedLodging(TripRequest saved, RecomputeRequest body) {
+        TripRequest r = body.request();
+        boolean savedArranged = saved.prearranged() != null && saved.prearranged().contains(Prearranged.LODGING);
+        boolean sentArranged = r.prearranged() != null && r.prearranged().contains(Prearranged.LODGING);
+        if (!savedArranged || sentArranged || r.lodging().mode() != LodgingMode.NONE) {
+            return body;
+        }
+        // Bỏ trùng (client tự dựng có thể gửi [MEALS, MEALS, TRANSPORT]): thêm LODGING không vượt @Size(max = 3), lần
+        // PUT sau gửi lại nguyên plan.request vẫn hợp lệ
+        EnumSet<Prearranged> set = EnumSet.of(Prearranged.LODGING);
+        if (r.prearranged() != null) set.addAll(r.prearranged());
+        List<Prearranged> prearranged = new ArrayList<>(set);
+        TripRequest withLodging = new TripRequest(r.mode(), r.startDate(), r.days(), r.adults(), r.children(),
+            r.origin(), r.budgetVnd(), r.spendLevel(), r.interests(), r.pace(), r.transport(), r.lodging(),
+            r.mustInclude(), r.exclude(), r.notes(), prearranged);
+        return new RecomputeRequest(withLodging, body.days());
     }
 
     /** PATCH: đổi tên. */
@@ -153,7 +182,7 @@ public class SavedItineraryService {
         TripRequest r = plan.request();
         TripRequest publicRequest = r == null ? null : new TripRequest(r.mode(), r.startDate(), r.days(), r.adults(),
             r.children(), null, r.budgetVnd(), r.spendLevel(), r.interests(), r.pace(), r.transport(), r.lodging(),
-            r.mustInclude(), r.exclude(), null);
+            r.mustInclude(), r.exclude(), null, r.prearranged());
         return new TripPlanDto(publicRequest, plan.hotel(), plan.days(), plan.totals(), plan.budgetVnd(),
             plan.warnings(), plan.unscheduled());
     }

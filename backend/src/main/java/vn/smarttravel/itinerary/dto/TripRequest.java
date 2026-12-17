@@ -10,6 +10,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 import vn.smarttravel.common.web.StrictIntDeserializer;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Pace;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
 import vn.smarttravel.itinerary.engine.EngineTypes.Transport;
 
@@ -18,7 +19,7 @@ import java.util.List;
 
 /**
  * TripRequest theo docs/API.md. Ở đây chỉ kiểm hình dạng (thiếu trường, khoảng số, độ dài, phần tử null);
- * ràng buộc nghiệp vụ (ngân sách tối thiểu, 1–5 sở thích, điểm bắt buộc hợp lệ…) do engine kiểm ở bước 1.
+ * ràng buộc nghiệp vụ (ngân sách ≥ 0, 1–5 sở thích, điểm bắt buộc hợp lệ…) do engine kiểm ở bước 1.
  */
 public record TripRequest(
     @NotNull(message = "Chọn cách lập") Mode mode,
@@ -44,7 +45,10 @@ public record TripRequest(
     List<@NotNull(message = "Địa điểm không hợp lệ") Long> mustInclude,
     @Size(max = 50, message = "Tối đa 50 địa điểm loại trừ")
     List<@NotNull(message = "Địa điểm không hợp lệ") Long> exclude,
-    @Size(max = 500, message = "Ghi chú tối đa 500 ký tự") String notes) {
+    @Size(max = 500, message = "Ghi chú tối đa 500 ký tự") String notes,
+    /** Khoản đã lo sẵn, không tính vào ngân sách (MEALS, TRANSPORT, LODGING). */
+    @Size(max = 3, message = "Khoản đã lo sẵn không hợp lệ")
+    List<@NotNull(message = "Khoản đã lo sẵn không hợp lệ") Prearranged> prearranged) {
 
     /** Trần ngân sách (khớp FE): chặn số vượt Number.MAX_SAFE_INTEGER và tràn khi cộng dồn. */
     public static final long MAX_BUDGET_VND = 100_000_000_000L;

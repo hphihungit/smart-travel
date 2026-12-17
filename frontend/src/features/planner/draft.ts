@@ -1,4 +1,4 @@
-import type { LodgingMode, Pace, SpendLevel, Transport, TripRequest } from '@/shared/api/types'
+import type { LodgingMode, Pace, Prearranged, SpendLevel, Transport, TripRequest } from '@/shared/api/types'
 
 /**
  * Nháp form "Nhờ AI lập" (PRD US4.1): hàm thuần để kiểm từng bước, lưu/đọc localStorage và đổi sang TripRequest.
@@ -7,7 +7,6 @@ import type { LodgingMode, Pace, SpendLevel, Transport, TripRequest } from '@/sh
 export const DRAFT_KEY = 'st.planner.ai.v1'
 export const MAX_DAYS = 5
 export const MAX_PEOPLE = 10
-export const MIN_BUDGET_VND = 500_000
 /** Trần ngân sách, khớp BE (`TripRequest.MAX_BUDGET_VND`); chặn số vượt Number.MAX_SAFE_INTEGER. */
 export const MAX_BUDGET_VND = 100_000_000_000
 export const MAX_INTERESTS = 5
@@ -34,8 +33,11 @@ export interface AiDraft {
   adults: number
   children: number
   origin: string
+  /** 0đ hợp lệ: engine chỉ xếp điểm miễn phí */
   budgetVnd: number | null
   spendLevel: SpendLevel
+  /** Ăn uống / đi lại đã lo sẵn (chỗ ở đã lo = `lodgingMode` NONE, gửi đi thành `LODGING`) */
+  prearranged: Exclude<Prearranged, 'LODGING'>[]
   interests: string[]
   pace: Pace
   transport: Transport
@@ -51,14 +53,14 @@ export interface AiDraft {
 /** Tên trường theo TripRequest (khớp `errors[].field` của BE). */
 export type Field =
   | 'startDate' | 'endDate' | 'days' | 'adults' | 'children' | 'origin'
-  | 'budgetVnd' | 'spendLevel' | 'interests' | 'pace'
+  | 'budgetVnd' | 'spendLevel' | 'prearranged' | 'interests' | 'pace'
   | 'transport' | 'lodging.mode' | 'lodging.placeId' | 'mustInclude' | 'exclude' | 'notes'
 export type FieldErrors = Partial<Record<Field, string>>
 
 export function emptyDraft(): AiDraft {
   return {
     step: 1, startDate: '', endDate: '', adults: 2, children: 0, origin: '',
-    budgetVnd: null, spendLevel: 'STANDARD', interests: [], pace: 'NORMAL',
+    budgetVnd: null, spendLevel: 'STANDARD', prearranged: [], interests: [], pace: 'NORMAL',
     transport: 'MOTORBIKE', lodgingMode: 'AUTO', lodgingPlace: null, mustInclude: [], exclude: [], notes: '',
   }
 }
@@ -119,8 +121,8 @@ export function stepErrors(d: AiDraft, step: Step, today: string): FieldErrors {
     if (d.origin.length > ORIGIN_MAX) e.origin = `Tối đa ${ORIGIN_MAX} ký tự`
   } else if (step === 2) {
     if (d.budgetVnd === null) e.budgetVnd = 'Nhập ngân sách'
-    else if (!isInt(d.budgetVnd, MIN_BUDGET_VND, MAX_BUDGET_VND)) {
-      e.budgetVnd = d.budgetVnd < MIN_BUDGET_VND ? 'Ngân sách tối thiểu 500.000 đ' : 'Ngân sách quá lớn'
+    else if (!isInt(d.budgetVnd, 0, MAX_BUDGET_VND)) {
+      e.budgetVnd = d.budgetVnd < 0 ? 'Ngân sách không hợp lệ' : 'Ngân sách quá lớn'
     }
   } else if (step === 3) {
     if (d.interests.length < 1 || d.interests.length > MAX_INTERESTS) e.interests = `Chọn từ 1 đến ${MAX_INTERESTS} sở thích`
@@ -144,7 +146,7 @@ export function firstInvalidStep(d: AiDraft, today: string): Step | null {
 /** Bước chứa trường mà BE báo lỗi (`errors[].field`). */
 export function stepOfField(field: string): Step {
   if (['startDate', 'endDate', 'days', 'adults', 'children', 'origin'].includes(field)) return 1
-  if (['budgetVnd', 'spendLevel'].includes(field)) return 2
+  if (['budgetVnd', 'spendLevel'].includes(field) || field.startsWith('prearranged')) return 2
   if (['interests', 'pace'].includes(field)) return 3
   return 4
 }
@@ -152,6 +154,8 @@ export function stepOfField(field: string): Step {
 export function toTripRequest(d: AiDraft): TripRequest {
   const origin = d.origin.trim()
   const notes = d.notes.trim()
+  // "Không cần / đã có chỗ ở" = đã lo chỗ ở → BE không cảnh báo "chưa gồm lưu trú" (khác AUTO không tìm được khách sạn)
+  const arranged: Prearranged[] = d.lodgingMode === 'NONE' ? [...d.prearranged, 'LODGING'] : d.prearranged
   return {
     mode: 'AI',
     startDate: d.startDate,
@@ -170,6 +174,7 @@ export function toTripRequest(d: AiDraft): TripRequest {
     mustInclude: d.mustInclude.map((p) => p.id),
     exclude: d.exclude.map((p) => p.id),
     ...(notes ? { notes } : {}),
+    ...(arranged.length ? { prearranged: arranged } : {}),
   }
 }
 
@@ -179,6 +184,7 @@ const SPEND: readonly SpendLevel[] = ['SAVING', 'STANDARD', 'PREMIUM']
 const PACE: readonly Pace[] = ['RELAXED', 'NORMAL', 'PACKED']
 const TRANSPORT: readonly Transport[] = ['MOTORBIKE', 'CAR', 'WALK_GRAB']
 const LODGING: readonly LodgingMode[] = ['AUTO', 'PLACE', 'NONE']
+const PREARRANGED: readonly Exclude<Prearranged, 'LODGING'>[] = ['MEALS', 'TRANSPORT']
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '')
 const oneOf = <T,>(v: unknown, all: readonly T[], fallback: T): T => (all.includes(v as T) ? (v as T) : fallback)
@@ -210,6 +216,7 @@ export function parseDraft(raw: unknown): AiDraft | null {
     origin: str(o.origin, ORIGIN_MAX),
     budgetVnd: isInt(budget, 0, MAX_BUDGET_VND) ? (budget as number) : null,
     spendLevel: oneOf(o.spendLevel, SPEND, base.spendLevel),
+    prearranged: Array.isArray(o.prearranged) ? PREARRANGED.filter((p) => (o.prearranged as unknown[]).includes(p)) : [],
     interests: Array.isArray(o.interests)
       ? [...new Set(o.interests.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length <= 60))]
         .slice(0, MAX_INTERESTS)
@@ -262,7 +269,7 @@ export function clearDraft(): void {
 export function hasProgress(d: AiDraft): boolean {
   const e = emptyDraft()
   return d.step > 1 || d.startDate !== '' || d.endDate !== '' || d.origin.trim() !== '' || d.budgetVnd !== null
-    || d.interests.length > 0 || d.mustInclude.length > 0 || d.notes.trim() !== ''
+    || d.interests.length > 0 || d.mustInclude.length > 0 || d.notes.trim() !== '' || d.prearranged.length > 0
     || d.adults !== e.adults || d.children !== e.children
 }
 

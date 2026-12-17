@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import pinIcon from '@/assets/figma/icons/map-pin-16.svg'
 import { useTags } from '@/features/places/api'
 import { isVisitCategory } from '@/features/planner/api'
@@ -10,7 +10,7 @@ import {
   addDays, MAX_DAYS, MAX_EXCLUDE, MAX_FUTURE_DAYS, MAX_INTERESTS, MAX_MUST_INCLUDE, MAX_PEOPLE, NOTES_MAX, ORIGIN_MAX, tripDays,
   type AiDraft, type FieldErrors,
 } from '@/features/planner/draft'
-import type { LodgingMode, Pace, SpendLevel, Transport } from '@/shared/api/types'
+import type { LodgingMode, Pace, Prearranged, SpendLevel } from '@/shared/api/types'
 import { formatVnd } from '@/shared/format'
 import { vi } from '@/shared/i18n/vi'
 
@@ -97,22 +97,36 @@ export function StepWhen({ draft, update, errors, today }: StepProps & { today: 
 
 const BUDGET_PRESETS = [2_000_000, 3_500_000, 5_000_000, 8_000_000, 15_000_000]
 
-export function StepBudget({ draft, update, errors, minBudgetVnd }: StepProps & { minBudgetVnd: number | null }) {
+/** Ô "đã lo sẵn": ăn uống / đi lại theo `prearranged`, chỗ ở theo `lodgingMode` NONE (cùng lựa chọn "Không cần" ở bước 4). */
+const ARRANGED_KEYS: readonly Prearranged[] = ['MEALS', 'TRANSPORT', 'LODGING']
+
+export function StepBudget({ draft, update, errors }: StepProps) {
   const s = t.step2
   const levels = (Object.keys(s.levels) as SpendLevel[]).map((value) => ({
     value, title: s.levels[value][0], desc: s.levels[value][1],
   }))
-  // Gợi ý mức tối thiểu (422) giữ khi sửa ngân sách, chỉ ẩn khi ngân sách đã đủ
-  const showMin = minBudgetVnd !== null && !errors.budgetVnd && (draft.budgetVnd ?? 0) < minBudgetVnd
+  // Bỏ tick "Chỗ ở" → trả lại cách chọn lưu trú trước khi tick (không có thì khách sạn đã chọn / tự chọn)
+  const lodgingBefore = useRef<LodgingMode | null>(null)
+  const isArranged = (k: Prearranged) => (k === 'LODGING' ? draft.lodgingMode === 'NONE' : draft.prearranged.includes(k))
+  const toggleArranged = (k: Prearranged, on: boolean) => {
+    if (k === 'LODGING') {
+      if (on) lodgingBefore.current = draft.lodgingMode
+      const back = lodgingBefore.current && lodgingBefore.current !== 'NONE'
+        ? lodgingBefore.current : draft.lodgingPlace ? 'PLACE' : 'AUTO'
+      update({ lodgingMode: on ? 'NONE' : back })
+    } else {
+      update({ prearranged: draft.prearranged.filter((x) => x !== k).concat(on ? [k] : []) })
+    }
+  }
   return (
     <div className="space-y-5">
       <div>
-        <label className={`${boxClass} block ${errors.budgetVnd || showMin ? 'border-destructive' : ''}`}>
+        <label className={`${boxClass} block ${errors.budgetVnd ? 'border-destructive' : ''}`}>
           <span className="text-sm font-medium text-muted-foreground">{s.budget}</span>
           <input id="f-budgetVnd" type="text" inputMode="numeric" autoComplete="off" maxLength={14}
             value={draft.budgetVnd === null ? '' : String(draft.budgetVnd)} placeholder={s.budgetPlaceholder}
             className={`${inputClass} text-xl font-semibold`}
-            {...invalid('f-budgetVnd', errors.budgetVnd ?? (showMin ? 'min' : undefined))}
+            {...invalid('f-budgetVnd', errors.budgetVnd)}
             onChange={(e) => {
               const digits = e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
               update({ budgetVnd: digits ? Number(digits) : null })
@@ -122,26 +136,32 @@ export function StepBudget({ draft, update, errors, minBudgetVnd }: StepProps & 
           <p className="mt-1.5 text-sm text-muted-foreground">{s.budgetHint(formatVnd(draft.budgetVnd))}</p>
         )}
         <FieldError id="f-budgetVnd-error" message={errors.budgetVnd} />
-        {showMin && (
-          <div id="f-budgetVnd-error" role="alert"
-            className="mt-2 flex flex-wrap items-center gap-3 rounded-field bg-sunset/10 px-4 py-3 text-sm">
-            <span className="flex-1">{s.minBudget(formatVnd(minBudgetVnd))}</span>
-            <button type="button" onClick={() => {
-              update({ budgetVnd: minBudgetVnd })
-              // Khung gợi ý (chứa nút này) ẩn khi ngân sách đủ → đưa focus về ô ngân sách, không rơi về body
-              document.getElementById('f-budgetVnd')?.focus()
-            }}
-              className="rounded-full bg-sunset px-4 py-1.5 font-semibold text-sunset-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              {s.useMin(formatVnd(minBudgetVnd))}
-            </button>
-          </div>
-        )}
       </div>
       <div role="group" aria-label={s.presets} className="flex flex-wrap gap-2">
         {BUDGET_PRESETS.map((v) => (
           <Chip key={v} pressed={draft.budgetVnd === v} onClick={() => update({ budgetVnd: v })}>{formatVnd(v)}</Chip>
         ))}
       </div>
+      <fieldset id="f-prearranged" tabIndex={-1} aria-describedby={errors.prearranged ? 'f-prearranged-error' : undefined}
+        className="focus:outline-none">
+        <legend className="font-medium">{s.prearranged}</legend>
+        <p id="f-prearranged-hint" className="mt-1 mb-3 text-sm text-muted-foreground">{s.prearrangedHint}</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {ARRANGED_KEYS.map((k) => (
+            <label key={k} className="relative cursor-pointer">
+              <input type="checkbox" checked={isArranged(k)} onChange={(e) => toggleArranged(k, e.target.checked)}
+                aria-describedby="f-prearranged-hint" className="peer sr-only" />
+              <span className="flex h-full items-center gap-2 rounded-field border px-4 py-3 font-semibold transition hover:border-primary/60 peer-checked:border-primary peer-checked:bg-muted peer-checked:ring-1 peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+                <span aria-hidden className="grid size-4 shrink-0 place-items-center rounded border text-xs leading-none">
+                  {isArranged(k) ? '✓' : ''}
+                </span>
+                {s.prearrangedItems[k]}
+              </span>
+            </label>
+          ))}
+        </div>
+        <FieldError id="f-prearranged-error" message={errors.prearranged} />
+      </fieldset>
       <OptionCards name="spendLevel" legend={s.spend} value={draft.spendLevel} options={levels}
         onChange={(spendLevel) => update({ spendLevel })} />
     </div>
@@ -183,12 +203,18 @@ export function StepInterests({ draft, update, errors }: StepProps) {
 export function StepTravel({ draft, update, errors }: StepProps) {
   const s = t.step4
   const nights = (tripDays(draft.startDate, draft.endDate) ?? 1) - 1
-  const transports = (['WALK_GRAB', 'MOTORBIKE', 'CAR'] as Transport[]).map((value) => ({ value, title: s.transports[value] }))
+  // "Không cần / đã có phương tiện" = ô "Đi lại" ở bước 2 (prearranged TRANSPORT); giữ phương tiện đã chọn để ước giờ đi
+  const transportArranged = draft.prearranged.includes('TRANSPORT')
+  const transports = (['WALK_GRAB', 'MOTORBIKE', 'CAR', 'ARRANGED'] as const).map((value) => ({ value, title: s.transports[value] }))
+  const withoutTransport = draft.prearranged.filter((x) => x !== 'TRANSPORT')
   const lodgings = (['AUTO', 'PLACE', 'NONE'] as LodgingMode[]).map((value) => ({ value, title: s.lodgings[value] }))
   return (
     <div className="space-y-6">
-      <OptionCards name="transport" legend={s.transport} value={draft.transport} options={transports}
-        onChange={(transport) => update({ transport })} />
+      <OptionCards name="transport" legend={s.transport} value={transportArranged ? 'ARRANGED' : draft.transport}
+        options={transports} columns={4}
+        onChange={(v) => update(v === 'ARRANGED'
+          ? { prearranged: [...withoutTransport, 'TRANSPORT'] }
+          : { transport: v, prearranged: withoutTransport })} />
       {nights > 0 ? <div className="space-y-3">
         <OptionCards name="lodging" legend={s.lodging} value={draft.lodgingMode} options={lodgings}
           onChange={(lodgingMode) => update({ lodgingMode, lodgingPlace: null })} />

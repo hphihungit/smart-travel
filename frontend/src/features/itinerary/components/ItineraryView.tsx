@@ -8,7 +8,7 @@ import {
   costSegments, dateRange, dayCost, formatDate, groupBySlot, routePoints, SLOTS, type CostKey,
 } from '@/features/itinerary/itinerary'
 import { PlaceImage } from '@/features/places/components/PlaceImage'
-import { budgetUsage, itemCostText, placeNames, warningText } from '@/features/planner/plan'
+import { arrangedCosts, budgetUsage, itemCostText, placeNames, warningText } from '@/features/planner/plan'
 import type { ItineraryItem, TripPlan } from '@/shared/api/types'
 import { formatVnd } from '@/shared/format'
 import { vi } from '@/shared/i18n/vi'
@@ -106,7 +106,7 @@ export function ItineraryView({ plan, title, badge, actions, alert, headingRef, 
 
         <div className="mt-5 print:hidden">
           <div className="flex flex-wrap justify-between gap-2 text-xs">
-            <span className="opacity-80">{plan.budgetVnd ? t.budget(formatVnd(plan.budgetVnd)) : t.noBudget}</span>
+            <span className="opacity-80">{plan.budgetVnd !== null ? t.budget(formatVnd(plan.budgetVnd)) : t.noBudget}</span>
             {usage && plan.budgetVnd !== null && (
               <span className={`font-bold ${usage.over ? 'text-sunset' : 'text-turquoise'}`}>
                 {usage.over
@@ -144,17 +144,19 @@ export function ItineraryView({ plan, title, badge, actions, alert, headingRef, 
         </div>
 
         <aside className="space-y-6">
-          <CostBreakdown totals={plan.totals} />
+          <CostBreakdown totals={plan.totals} arranged={arrangedCosts(plan)} />
           <DayCosts plan={plan} />
           <section className="rounded-card border bg-background p-6 shadow-btn">
             <h2 className="font-bold">{t.hotel}</h2>
-            <p className="mt-2 text-sm">{plan.hotel ? plan.hotel.name : t.noHotel}</p>
+            <p className="mt-2 text-sm">
+              {plan.hotel ? plan.hotel.name : arrangedCosts(plan).has('lodging') ? t.arranged : t.noHotel}
+            </p>
           </section>
           {plan.warnings.length > 0 && (
             <section className="rounded-card border border-sunset/50 bg-sunset/5 p-6">
               <h2 className="font-bold">{t.warnings}</h2>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                {plan.warnings.map((w, i) => <li key={i}>{warningText(w, names, plan.hotel !== null)}</li>)}
+                {plan.warnings.map((w, i) => <li key={i}>{warningText(w, names)}</li>)}
               </ul>
             </section>
           )}
@@ -172,11 +174,13 @@ export function ItineraryView({ plan, title, badge, actions, alert, headingRef, 
  * chọn) cùng tổng chi phí.
  */
 function PrintDays({ plan }: { plan: TripPlan }) {
+  const arranged = arrangedCosts(plan)
+  const mealsArranged = arranged.has('meals')
   return (
     <div className="hidden print:block">
       <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
         {COST_KEYS.filter((k) => k !== 'other' || plan.totals.other > 0).map((k) => (
-          <div key={k} className="flex justify-between gap-4"><dt>{t.costs[k]}</dt><dd>{formatVnd(plan.totals[k])}</dd></div>
+          <div key={k} className="flex justify-between gap-4"><dt>{t.costs[k]}</dt><dd>{costValue(k, plan.totals, arranged)}</dd></div>
         ))}
         {plan.hotel && <div className="col-span-2">{t.hotel}: {plan.hotel.name}</div>}
       </dl>
@@ -191,11 +195,11 @@ function PrintDays({ plan }: { plan: TripPlan }) {
                   <tr key={i} className="border-b align-top">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{it.start}–{it.end}</td>
                     <td className="py-1.5 pr-3">
-                      <span className="font-semibold">{itemName(it, i > 0 ? d.items[i - 1] : null)}</span>
+                      <span className="font-semibold">{itemName(it, i > 0 ? d.items[i - 1] : null, mealsArranged)}</span>
                       {it.place && <span> · {it.place.area.name}</span>}
                       {it.note && <span className="block">{it.note}</span>}
                     </td>
-                    <td className="py-1.5 text-right whitespace-nowrap">{itemCostText(it)}</td>
+                    <td className="py-1.5 text-right whitespace-nowrap">{itemCostText(it, mealsArranged)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -209,13 +213,19 @@ function PrintDays({ plan }: { plan: TripPlan }) {
 
 const COST_KEYS = ['tickets', 'meals', 'transport', 'lodging', 'other'] as const
 
+/** Khoản đã lo sẵn mà 0đ → "Đã lo sẵn" (không phải miễn phí). */
+function costValue(k: (typeof COST_KEYS)[number], totals: TripPlan['totals'], arranged: Set<string>): string {
+  return arranged.has(k) && totals[k] === 0 ? t.arranged : formatVnd(totals[k])
+}
+
 function isInPlaceMeal(item: ItineraryItem, prev: ItineraryItem | null): boolean {
   return item.type === 'MEAL' && item.place !== null && prev?.place?.id === item.place.id && prev.type === 'VISIT'
 }
 
-function itemName(item: ItineraryItem, prev: ItineraryItem | null): string {
+function itemName(item: ItineraryItem, prev: ItineraryItem | null, mealsArranged = false): string {
   if (isInPlaceMeal(item, prev)) return t.mealInPlace
-  return item.place?.name ?? item.title ?? (item.type === 'MEAL' ? t.mealNoPlace : t.types[item.type])
+  const meal = mealsArranged ? t.mealArranged : t.mealNoPlace
+  return item.place?.name ?? item.title ?? (item.type === 'MEAL' ? meal : t.types[item.type])
 }
 
 /** Thả được khi đang kéo một mục của trang này. */
@@ -331,7 +341,9 @@ function DayPanel({ plan, day, dayPos, editor, drag }: {
           ) : (
             <ol className="mt-3 space-y-3">
               {g.items.map(({ item, index }) => (
-                <ItemCard key={index} item={item} prev={index > 0 ? day.items[index - 1] : null} transport={plan.request.transport}
+                <ItemCard key={index} item={item} prev={index > 0 ? day.items[index - 1] : null}
+                  how={arrangedCosts(plan).has('transport') ? t.transportArranged : t.transports[plan.request.transport] ?? ''}
+                  mealsArranged={arrangedCosts(plan).has('meals')}
                   edit={editor && isEditable(item) ? {
                     editor, plan, day: dayPos, index, drag,
                     onDropBefore: (e: DragEvent) => dropOn(e, g.slot, index),
@@ -367,10 +379,11 @@ function duration(m: number): string {
   return rest === 0 ? `${h} giờ` : `${h} giờ ${rest} phút`
 }
 
-function ItemCard({ item, prev, transport, edit }: {
+function ItemCard({ item, prev, how, mealsArranged, edit }: {
   item: ItineraryItem
   prev: ItineraryItem | null
-  transport: TripPlan['request']['transport']
+  how: string
+  mealsArranged: boolean
   edit?: {
     editor: ItineraryEditor
     plan: TripPlan
@@ -381,14 +394,14 @@ function ItemCard({ item, prev, transport, edit }: {
   }
 }) {
   const inPlace = isInPlaceMeal(item, prev)
-  const name = itemName(item, prev)
+  const name = itemName(item, prev, mealsArranged)
   const sub = item.place
     ? [inPlace ? item.place.name : vi.categories[item.place.category], item.place.area.name].join(' · ')
     : [t.types[item.type], item.address].filter(Boolean).join(' · ')
   const meta = [
     `${item.start}–${item.end}`,
     item.durationMinutes > 0 ? duration(item.durationMinutes) : null,
-    item.travelMinutes > 0 ? t.travel(item.travelMinutes, t.transports[transport] ?? '') : null,
+    item.travelMinutes > 0 ? t.travel(item.travelMinutes, how) : null,
   ].filter(Boolean).join(' · ')
   return (
     <li className={`flex gap-4 rounded-3xl border bg-background p-3 shadow-btn ${edit && !edit.editor.busy ? 'cursor-grab' : ''}`}
@@ -415,7 +428,7 @@ function ItemCard({ item, prev, transport, edit }: {
         <h4 className="mt-0.5 font-semibold break-words">{name}</h4>
         <p className="mt-1 truncate text-sm text-muted-foreground">{sub}</p>
         {item.note && <p className="mt-1 text-sm break-words">{item.note}</p>}
-        <p className="mt-2 text-sm font-bold text-primary">{itemCostText(item)}</p>
+        <p className="mt-2 text-sm font-bold text-primary">{itemCostText(item, mealsArranged)}</p>
         {edit && (
           <ItemControls plan={edit.plan} day={edit.day} index={edit.index} name={name} editor={edit.editor} />
         )}
@@ -424,7 +437,7 @@ function ItemCard({ item, prev, transport, edit }: {
   )
 }
 
-function CostBreakdown({ totals }: { totals: TripPlan['totals'] }) {
+function CostBreakdown({ totals, arranged }: { totals: TripPlan['totals']; arranged: Set<string> }) {
   const segs = costSegments(totals)
   const r = 80
   const c = 2 * Math.PI * r
@@ -455,7 +468,7 @@ function CostBreakdown({ totals }: { totals: TripPlan['totals'] }) {
                 <span aria-hidden className="size-3 rounded-full" style={{ background: COST_COLORS[k] }} />
                 {t.costs[k]}
               </dt>
-              <dd className="font-semibold">{formatVnd(totals[k])}</dd>
+              <dd className="font-semibold">{costValue(k, totals, arranged)}</dd>
             </div>
           ))}
         <div className="flex justify-between gap-4 border-t pt-2">

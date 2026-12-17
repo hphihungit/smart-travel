@@ -19,18 +19,4 @@ public final class EngineExceptions {
             return field;
         }
     }
-
-    /** Ngân sách không đủ chi phí cố định → 422 {@code BUDGET_TOO_LOW {minBudgetVnd}}. */
-    public static final class BudgetTooLowException extends RuntimeException {
-        private final long minBudgetVnd;
-
-        public BudgetTooLowException(long minBudgetVnd) {
-            super("Ngân sách tối thiểu khoảng " + minBudgetVnd + " đ");
-            this.minBudgetVnd = minBudgetVnd;
-        }
-
-        public long minBudgetVnd() {
-            return minBudgetVnd;
-        }
-    }
 }

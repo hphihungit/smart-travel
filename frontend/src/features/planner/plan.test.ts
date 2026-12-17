@@ -19,17 +19,19 @@ describe('warningText', () => {
       .toBe('"Địa điểm #99" nằm ngoài giờ mở cửa (ngày 1).')
     expect(warningText({ code: 'DAY_UNDERFILLED', params: { dayIndex: 3 } }, names)).toBe('Ngày 3 còn trống nhiều thời gian.')
     expect(warningText({ code: 'DAY_OVERFILLED', params: { dayIndex: 1 } }, names)).toBe('Ngày 1 kết thúc quá muộn.')
-    expect(warningText({ code: 'NO_HOTEL_IN_BUDGET', params: { capVnd: 1_200_000 } }, names))
-      .toBe('Không có khách sạn nào vừa mức lưu trú 1.200.000đ; đã chọn khách sạn rẻ nhất.')
     expect(warningText({ code: 'TIME_OVERLAP', params: { dayIndex: 2, itemIndex: 1 } }, names))
       .toBe('Ngày 2: giờ các hoạt động bị chồng nhau.')
     expect(warningText({ code: 'OVER_BUDGET', params: { grandVnd: 6_000_000, budgetVnd: 5_000_000 } }, names))
       .toBe('Tổng chi phí 6.000.000đ vượt ngân sách 5.000.000đ.')
   })
 
-  it('NO_HOTEL_IN_BUDGET khi lộ trình không có khách sạn nào', () => {
-    expect(warningText({ code: 'NO_HOTEL_IN_BUDGET', params: { capVnd: 6_000_000 } }, names, false))
-      .toBe('Không tìm được khách sạn phù hợp; lộ trình chưa gồm lưu trú.')
+  it('NO_HOTEL_IN_BUDGET: câu theo lý do (ngân sách / hết tiền / không rõ, vd chưa có khách sạn hoặc lộ trình đã lưu)', () => {
+    expect(warningText({ code: 'NO_HOTEL_IN_BUDGET', params: { capVnd: 6_000_000 } }, names))
+      .toBe('Không có khách sạn nào vừa mức lưu trú 6.000.000đ; lộ trình chưa gồm lưu trú, bạn tự chọn chỗ ở.')
+    expect(warningText({ code: 'NO_HOTEL_IN_BUDGET', params: { capVnd: 0 } }, names))
+      .toBe('Ngân sách không còn đủ cho khách sạn; lộ trình chưa gồm lưu trú, bạn tự chọn chỗ ở.')
+    expect(warningText({ code: 'NO_HOTEL_IN_BUDGET', params: {} }, names))
+      .toBe('Lộ trình chưa gồm lưu trú, bạn tự chọn chỗ ở.')
   })
 
   it('mã lạ / tham số sai kiểu không làm vỡ giao diện', () => {
@@ -48,6 +50,9 @@ describe('budgetUsage', () => {
     expect(budgetUsage(plan())).toEqual({ percent: 80, over: false })
     expect(budgetUsage(plan({ totals: { ...plan().totals, grand: 7_000_000 } }))).toEqual({ percent: 100, over: true })
     expect(budgetUsage(plan({ budgetVnd: null }))).toBeNull()
+    // Ngân sách 0đ là ngân sách thật, không phải "chưa đặt"
+    expect(budgetUsage(plan({ budgetVnd: 0, totals: { ...plan().totals, grand: 0 } }))).toEqual({ percent: 0, over: false })
+    expect(budgetUsage(plan({ budgetVnd: 0 }))).toEqual({ percent: 100, over: true })
   })
 })
 
@@ -68,5 +73,13 @@ describe('itemCostText', () => {
     // Người dùng sửa chi phí thành 0 (recompute, D11) dù địa điểm có giá / không có giá
     expect(itemCostText(it0({ userCostVnd: 0, place: card(40_000) }))).toBe('Miễn phí')
     expect(itemCostText(it0({ userCostVnd: 0, place: card(null) }))).toBe('Miễn phí')
+  })
+
+  it('đã lo ăn uống: bữa ghi "Đã lo sẵn", trừ khi người dùng tự nhập chi phí', () => {
+    expect(itemCostText(it0({ type: 'MEAL' }), true)).toBe('Đã lo sẵn')
+    expect(itemCostText(it0({ type: 'MEAL', place: card(80_000) }), true)).toBe('Đã lo sẵn')
+    expect(itemCostText(it0({ type: 'MEAL', userCostVnd: 120_000 }), true)).toBe('120.000đ')
+    expect(itemCostText(it0({ type: 'MEAL' }))).toBe('Chưa có giá')
+    expect(itemCostText(it0({ type: 'VISIT', place: card(null) }), true)).toBe('Chưa có giá')
   })
 })

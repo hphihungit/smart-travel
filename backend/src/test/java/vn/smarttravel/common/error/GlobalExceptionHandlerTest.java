@@ -34,14 +34,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void budgetTooLowIs422WithMinimum() {
-        ProblemDetail pd = handler.budgetTooLow(
-            new vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException(3_456_000));
-        assertThat(pd.getStatus()).isEqualTo(422);
-        assertThat(pd.getProperties()).containsEntry("code", "BUDGET_TOO_LOW").containsEntry("minBudgetVnd", 3_456_000L);
-    }
-
-    @Test
     void tripValidationIs400WithField() {
         ProblemDetail pd = handler.tripInvalid(
             new vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException("interests", "Chọn từ 1 đến 5 sở thích"));

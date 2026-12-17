@@ -52,7 +52,7 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
 - Bean Validation cho mọi request; React tự escape nội dung, markdown của bot render qua `rehype-sanitize`; mọi SQL native đều dùng tham số.
 - Rate limit bằng Bucket4j + Caffeine (in-memory, đủ cho 1 instance).
 - Tài khoản admin được tạo lúc khởi động từ `ADMIN_EMAIL`/`ADMIN_PASSWORD` nếu chưa tồn tại.
-- Ollama chỉ lắng nghe trên máy chạy demo, không mở cổng 11434 ra mạng ngoài.
+- Chat mặc định dùng Gemini API (ADR 0006, key `API_KEY_AI` chỉ ở backend). Profile `ollama`: Ollama chỉ lắng nghe trên máy chạy demo, không mở cổng 11434 ra mạng ngoài.
 
 ---
 
@@ -60,14 +60,14 @@ Quy ước trong mỗi module: `XController → XService → XRepository`, dùng
 
 ### 7.1 Engine lộ trình (`itinerary/engine`, không phụ thuộc Spring, nhận `PlaceSnapshot` và `Params` qua tham số)
 1. **Validate** → tính số phòng và số đêm (= days − 1; nếu days = 1 thì không cần khách sạn).
-2. **Khách sạn**: dùng hotel được chỉ định (PLACE); hoặc AUTO thì chọn trong các HOTEL thuộc zone TRUNG_TAM/NAM có `phòng × đêm × ROOM_PER_NIGHT.max ≤ trần`, trần = min(40% ngân sách, ngân sách × 0.9 − bữa ăn − thuê xe − 200.000 × ngày) (để `minBudgetVnd` luôn đủ: khách sạn vừa trần thì không thể `BUDGET_TOO_LOW`), lấy hotel có `bayesRating / log(giá)` cao nhất. Không có hotel nào vừa thì cảnh báo `NO_HOTEL_IN_BUDGET` và chọn hotel rẻ nhất.
-3. **Chi phí cố định** = khách sạn + bữa ăn (2 bữa × ngày × người × trung vị `MEAL_PER_PERSON.max` của FOOD đúng hạng `spendLevel`, xem PARAMS) + thuê xe nếu có. `budgetVisit = budget × 0.9 − cố định`. Nếu < 0 thì trả 422 `BUDGET_TOO_LOW` với `minBudgetVnd = max((cố định + 200.000 × ngày) / 0.9, khách sạn / 0.4)` (vế `/0.4` chỉ khi AUTO có khách sạn — là khách sạn rẻ nhất), làm tròn lên nghìn đồng; ở mức này khách sạn rẻ nhất vừa trần nên không có `NO_HOTEL_IN_BUDGET` và tham quan còn ≥ 200.000/ngày.
+2. **Khách sạn**: dùng hotel được chỉ định (PLACE); hoặc AUTO thì chọn trong các HOTEL thuộc zone TRUNG_TAM/NAM có `phòng × đêm × ROOM_PER_NIGHT.max ≤ trần`, trần = min(40% ngân sách, ngân sách × 0.9 − bữa ăn − thuê xe − 200.000 × ngày) lấy hotel có `bayesRating / log(giá)` cao nhất. Không có hotel nào vừa thì cảnh báo `NO_HOTEL_IN_BUDGET` và không xếp khách sạn (lộ trình chưa gồm lưu trú).
+3. **Chi phí cố định** = khách sạn + bữa ăn (2 bữa × ngày × người × trung vị `MEAL_PER_PERSON.max` của FOOD đúng hạng `spendLevel`, xem PARAMS) + thuê xe nếu có. Khoản trong `prearranged` (MEALS, TRANSPORT, LODGING) tính 0đ / không xếp. `budgetVisit = max(0, budget × 0.9 − cố định)`; = 0 thì chỉ xếp điểm 0đ (không trả lỗi, tổng vượt ngân sách → `OVER_BUDGET`). Zone và ứng viên chỉ gồm điểm trả được bằng phần tiền một ngày (điểm chỉ có giá dịch vụ xét theo giá đó).
 4. **Ứng viên**: ATTRACTION/ACTIVITY/SHOPPING/CAFE ở trạng thái PUBLISHED, trừ các điểm bị loại trừ. **Điểm** `S = 0.45·Pref + 0.25·Bayes + 0.15·Pop + 0.15·Fit − λ·CostNorm`, trong đó:
    - `Pref` = (số tag trùng với sở thích) / (số sở thích).
    - `Fit` = 1 nếu thời lượng tham quan ≤ 40% số giờ tham quan trong ngày, ngược lại 0.5.
    - `CostNorm` = chi phí / (budgetVisit / ngày).
 5. **Gán zone cho ngày**: `zoneScore` = tổng S của 4 ứng viên tốt nhất trong zone (zone có địa điểm bắt buộc được +∞). Sắp xếp zone giảm dần, gán cho ngày 1..n. Nếu số ngày nhiều hơn số zone thì ngày dư lấy zone còn ≥ 4 ứng viên chưa dùng (mỗi ngày đã gán coi như dùng 4) có điểm thật cao nhất (không tính +∞ của điểm bắt buộc); không zone nào còn đủ thì lấy zone còn nhiều ứng viên nhất (lần lặp chỉ dùng các điểm chưa chọn). Ngày có ngày-trong-tuần trùng ngày đóng cửa của phần lớn điểm trong zone thì hoán đổi với ngày khác.
-6. **Chọn điểm trong ngày**: điểm bắt buộc vào trước, sau đó greedy theo `S/(1+CostNorm)`, có áp phạt trùng loại. Dừng khi tổng (tham quan + đệm + ước tính di chuyển) vượt số giờ của nhịp độ hoặc vượt ngân sách của ngày. Ngân sách chia đều; phần dư chuyển sang ngày sau.
+6. **Chọn điểm trong ngày**: điểm bắt buộc vào trước, sau đó greedy theo `S/(1+CostNorm)`, có áp phạt trùng loại; tối đa ceil(ứng viên còn lại / số ngày còn lại) điểm (≥ 1) để chia đều, zone của ngày thiếu thì mượn zone khác không cần cho ngày sau; sau bước 7 cắt cho vừa giờ nhịp độ; lượt lấp cuối chèn điểm bị giới hạn chặn vào ngày còn giờ (chi tiết ở PARAMS "Chia điểm đều"). Dừng khi tổng (tham quan + đệm + ước tính di chuyển) vượt số giờ của nhịp độ hoặc vượt ngân sách của ngày. Ngân sách chia đều; phần dư chuyển sang ngày sau.
 7. **Sắp thứ tự**: nearest-neighbor xuất phát từ khách sạn (hoặc tâm zone), sau đó 2-opt; chu trình quay về khách sạn.
 8. **Mô phỏng giờ**: bắt đầu 08:00 + di chuyển; đến trước giờ mở cửa thì chờ; nếu giờ kết thúc vượt giờ đóng cửa thì ghi vi phạm. Khi thời gian hiện tại chạm khung giờ ăn thì chèn MEAL bằng FOOD gần nhất có tag phù hợp, không lặp lại quán đã chọn trong chuyến.
 9. **Sửa lỗi** (≤ 10 vòng): có vi phạm thì thử swap 2 điểm kề nhau; không được thì bỏ điểm có S thấp nhất (điểm bắt buộc mà bị bỏ thì gắn cảnh báo `MUST_INCLUDE_DROPPED`). Nếu còn > 90 phút trống thì chèn ứng viên tốt nhất vào vị trí rẻ nhất (cheapest insertion).

@@ -9,6 +9,10 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingOptions;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
@@ -137,6 +141,8 @@ public class ChatService {
     private final PlaceRepository places;
     private final ChatModel chatModel;
     private final EmbeddingModel embedding;
+    /** Options riêng khi embed câu hỏi (Gemini: RETRIEVAL_QUERY); null = mặc định của model. */
+    private final EmbeddingOptions queryEmbeddingOptions;
     private final WeatherService weather;
     private final TransactionTemplate tx;
     private final JsonMapper json;
@@ -158,6 +164,8 @@ public class ChatService {
     public ChatService(ChatRepository repo, RagRepository rag, PlaceRepository places, ChatModel chatModel,
                        EmbeddingModel embedding, WeatherService weather, TransactionTemplate tx, JsonMapper json,
                        Clock clock,
+                       @Qualifier(vn.smarttravel.ai.service.GeminiAiConfig.QUERY_EMBEDDING_OPTIONS)
+                       ObjectProvider<EmbeddingOptions> queryEmbeddingOptions,
                        @Value("${app.ai.chat.max-concurrent:2}") int maxConcurrent,
                        @Value("${app.ai.chat.queue-wait:10s}") Duration queueWait,
                        @Value("${app.ai.chat.timeout:240s}") Duration timeout,
@@ -175,6 +183,7 @@ public class ChatService {
         this.places = places;
         this.chatModel = chatModel;
         this.embedding = embedding;
+        this.queryEmbeddingOptions = queryEmbeddingOptions.getIfAvailable();
         this.weather = weather;
         this.tx = tx;
         this.json = json;
@@ -373,8 +382,11 @@ public class ChatService {
         List<Warning> warnings = PriceAudit.mismatches(answer, repo.priceRanges(placeIds)).stream()
             .map(t -> new Warning("PRICE_MISMATCH", t)).toList();
         boolean suggestPlanner = intents.contains(Intent.ITINERARY);
-        // Thẻ: địa điểm được hỏi / gợi ý; chỉ khi không có mới lấy địa điểm của chunk truy hồi.
-        List<Long> cardIds = factIds.isEmpty()
+        // Thẻ: địa điểm câu trả lời trích dẫn ([P12]), theo thứ tự nhắc — chỉ id có trong nguồn. Không trích dẫn địa
+        // điểm nào → địa điểm được hỏi / gợi ý; không có nữa mới lấy địa điểm của chunk truy hồi. (Trước 2026-12-17
+        // luôn lấy 3 chunk xếp đầu: câu trả lời nói về 2 quán ăn mà thẻ lại là Bà Nà, Cầu Rồng, Ngũ Hành Sơn.)
+        List<Long> cited = ChatText.citedPlaceIds(answer).stream().filter(cards::containsKey).toList();
+        List<Long> cardIds = !cited.isEmpty() ? cited : factIds.isEmpty()
             ? sourceList.stream().map(Source::placeId).filter(java.util.Objects::nonNull).toList() : factIds;
         List<PlaceCard> placeCards = cardIds.stream().distinct().filter(cards::containsKey).map(cards::get)
             .limit(PLACES_IN_DONE).toList();
@@ -441,12 +453,22 @@ public class ChatService {
                 log.warn("Chat quá hạn {} (đã nhận {} ký tự)", timeout, answer.length());
                 sink.send("error", new ChatDtos.Error("AI_TIMEOUT"));
             } else {
-                log.warn("Gọi LLM lỗi: {}", cause.toString());
+                log.warn("Gọi LLM lỗi: {}", causeChain(cause));
                 sink.send("error", new ChatDtos.Error("AI_ERROR"));
             }
             return null;
         }
         return answer.toString();
+    }
+
+    /** Lỗi bọc nhiều lớp (Spring AI: "Failed to generate content") → in cả chuỗi nguyên nhân, tối đa 5 lớp. */
+    static String causeChain(Throwable e) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; e != null && i < 5; e = e.getCause(), i++) {
+            if (i > 0) sb.append(" ← ");
+            sb.append(e);
+        }
+        return sb.toString();
     }
 
     private static final Object PING = new Object();
@@ -479,8 +501,8 @@ public class ChatService {
         // Zero selects text-only retrieval without queuing a second model on low-VRAM devices.
         if (embedTimeout.isZero()) return List.of();
         try {
-            // Hạn riêng cho embed (Ollama đang sinh câu khác thì embed có thể chờ lâu): hết hạn → chỉ dùng FTS.
-            Future<float[]> f = embedWorkers.submit(() -> embedding.embed(question));
+            // Hạn riêng cho embed (Ollama đang sinh câu khác / mạng chậm): hết hạn → chỉ dùng FTS.
+            Future<float[]> f = embedWorkers.submit(() -> embedQuestion(question));
             try {
                 return repo.vectorSearch(f.get(embedTimeout.toMillis(), TimeUnit.MILLISECONDS), RETRIEVE_EACH);
             } finally {
@@ -504,6 +526,11 @@ public class ChatService {
             if (out.size() >= contextChunks) break;
         }
         return out;
+    }
+
+    private float[] embedQuestion(String question) {
+        if (queryEmbeddingOptions == null) return embedding.embed(question);
+        return embedding.call(new EmbeddingRequest(List.of(question), queryEmbeddingOptions)).getResult().getOutput();
     }
 
     /** Chunk theo đúng thứ tự {@code ids} (bỏ id không còn). */

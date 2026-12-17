@@ -16,6 +16,7 @@ public record Preparation(
         HotelChoice hotel,
         FixedCosts fixed,
         long budgetVisitVnd,
+        long variableBudgetVnd,
         double lambda,
         List<ScoredCandidate> candidates,
         List<Zone> dayZones,

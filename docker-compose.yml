@@ -35,7 +35,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
-      # Ollama chạy trên máy thật, chỉ nghe 127.0.0.1; Docker Desktop chuyển host.docker.internal về đó.
+      # Chat mặc định: Gemini API (ADR 0006). Profile `ollama` (FULL_SPRING_PROFILES=seed,ollama) thì dùng Ollama
+      # chạy trên máy thật, chỉ nghe 127.0.0.1; Docker Desktop chuyển host.docker.internal về đó.
+      API_KEY_AI: ${API_KEY_AI:-}
       # Không dùng OLLAMA_BASE_URL của .env (localhost bên trong container không có Ollama).
       OLLAMA_BASE_URL: ${FULL_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       # `seed` idempotent theo slug: DB trống thì nạp dữ liệu, DB đã có thì không đè

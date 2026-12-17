@@ -8,6 +8,7 @@ import static vn.smarttravel.itinerary.engine.EngineFixture.request;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -17,13 +18,13 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import vn.smarttravel.itinerary.engine.EngineExceptions.BudgetTooLowException;
 import vn.smarttravel.itinerary.engine.EngineExceptions.TripValidationException;
 import vn.smarttravel.itinerary.engine.EngineParams.RouteParams;
 import vn.smarttravel.itinerary.engine.EngineTypes.Category;
 import vn.smarttravel.itinerary.engine.EngineTypes.ItemType;
 import vn.smarttravel.itinerary.engine.EngineTypes.LodgingMode;
 import vn.smarttravel.itinerary.engine.EngineTypes.Pace;
+import vn.smarttravel.itinerary.engine.EngineTypes.Prearranged;
 import vn.smarttravel.itinerary.engine.EngineTypes.PriceType;
 import vn.smarttravel.itinerary.engine.EngineTypes.Slot;
 import vn.smarttravel.itinerary.engine.EngineTypes.SpendLevel;
@@ -45,6 +46,8 @@ class ItineraryEngineGenerateTest {
 
     private final ItineraryEngine engine = new ItineraryEngine(PARAMS);
     private final List<PlaceSnapshot> places = EngineFixture.places();
+    /** Điểm tham quan 0đ thật của fixture (không vé, không giá đồ uống, không giá dịch vụ). */
+    private static final Set<Long> FREE_IDS = Set.of(1L, 3L, 5L, 7L, 12L);
 
     private Plan generate(EngineFixture.Builder b) {
         return engine.generate(b.build(), places);
@@ -91,10 +94,17 @@ class ItineraryEngineGenerateTest {
         }
 
         @Test
-        void budgetTooLowStillThrowsBeforePlanning() {
-            assertThatThrownBy(() -> generate(request().budget(2_000_000)))
-                    .isInstanceOfSatisfying(BudgetTooLowException.class,
-                            e -> assertThat(e.minBudgetVnd()).isEqualTo(3_456_000));
+        void budgetBelowFixedCostsBuysNoTicketsFromTheTransportReserve() {
+            // Trước đây 422. Chi được (≤ 900.000) không đủ bữa ăn + thuê xe → không còn đồng nào cho vé, kể cả phần
+            // dự phòng di chuyển; chỉ xếp điểm 0đ, không khách sạn, tổng vượt → OVER_BUDGET
+            for (long budget : new long[] {0, 500_000, 1_000_000}) {
+                Plan p = generate(request().budget(budget));
+                assertThat(p.hotel()).isNull();
+                assertThat(p.totals().ticketsVnd()).as("%d", budget).isZero();
+                assertThat(items(p, ItemType.VISIT)).as("%d", budget).isNotEmpty();
+                assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).isEqualTo(p.totals().grandVnd() > budget);
+                assertThat(hasWarning(p, WarningCode.NO_HOTEL_IN_BUDGET)).isTrue();
+            }
         }
 
         @Test
@@ -164,12 +174,15 @@ class ItineraryEngineGenerateTest {
         void remoteZoneKeepsItsVisitAndEatsOnSiteWhenNoRestaurantIsReachableInTime() {
             // Thánh địa (MY_SON) cách khách sạn ~1,5 giờ: tham quan 09:3x–12:3x, quán gần nhất tới nơi sau 13:30
             // → bữa trưa không gắn quán (ăn tại chỗ) thay vì bỏ điểm tham quan.
-            Plan p = generate(request().days(2).must(15L));
+            // Chỉ giữ Thánh địa làm điểm tham quan (không mượn điểm zone khác trước nó)
+            List<PlaceSnapshot> onlySanctuary = places.stream().filter(p -> p.id() == 15
+                    || p.category() == Category.FOOD || p.category() == Category.HOTEL).toList();
+            Plan p = engine.generate(request().days(2).must(15L).build(), onlySanctuary);
             Plan.Day d = p.days().getFirst();
 
             assertThat(d.zone()).isEqualTo(Zone.MY_SON);
-            assertThat(visitIds(d)).containsExactly(15L);
-            Item lunch = d.items().get(1);
+            assertThat(visitIds(d)).contains(15L);
+            Item lunch = d.items().stream().filter(i -> i.type() == ItemType.MEAL).findFirst().orElseThrow();
             assertThat(lunch.type()).isEqualTo(ItemType.MEAL);
             assertThat(lunch.place()).isNull();
             assertThat(lunch.travelMinutes()).isZero();
@@ -186,7 +199,173 @@ class ItineraryEngineGenerateTest {
             assertThat(p.days()).extracting(Plan.Day::zone).containsOnly(Zone.TRUNG_TAM);
             List<Long> visits = items(p, ItemType.VISIT).stream().map(i -> i.place().id()).toList();
             assertThat(visits).doesNotHaveDuplicates();
-            assertThat(hasWarning(p, WarningCode.DAY_UNDERFILLED)).as("hết điểm thì ngày sau trống").isTrue();
+            // 7 điểm cho 4 ngày: chia đều (trước: ngày đầu lấy gần hết, ngày cuối trống)
+            assertThat(hasWarning(p, WarningCode.DAY_UNDERFILLED)).isFalse();
+            assertThat(p.days()).allSatisfy(d -> assertThat(visitIds(d)).hasSizeBetween(1, 2));
+        }
+
+        @Test
+        void fullDayPlaceLongerThanThePaceIsTheDaysOnlyVisit() {
+            // Khu núi 480' dài hơn nhịp vừa (7h): trước đây ngày của zone đó 0 điểm
+            List<PlaceSnapshot> mountainOnly = places.stream().filter(p -> p.id() == 13
+                    || p.category() == Category.FOOD || p.category() == Category.HOTEL).toList();
+            for (Pace pace : List.of(Pace.RELAXED, Pace.NORMAL)) {
+                Plan p = engine.generate(request().days(1).pace(pace).budget(20_000_000).build(), mountainOnly);
+                assertThat(visitIds(p.days().getFirst())).as("%s", pace).containsExactly(13L);
+                assertThat(hasWarning(p, WarningCode.DAY_UNDERFILLED)).as("%s", pace).isFalse();
+            }
+        }
+
+        @Test
+        void borrowedAndLeftoverPlacesDoNotPushTightTripsOverBudget() {
+            // Chuyến eo hẹp: điểm mượn zone khác (ô tô 64') từng bỏ qua tiền chặng → 165.000 thành 638.000 + OVER_BUDGET
+            Plan p = generate(request().start(MONDAY.plusDays(6)).days(1).pace(Pace.PACKED).transport(Transport.CAR)
+                    .budget(300_000).prearranged(Prearranged.MEALS));
+            assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).isFalse();
+            assertThat(p.totals().grandVnd()).isLessThanOrEqualTo(300_000);
+            // Lượt lấp cuối cùng zone: vé điểm bắt buộc đã vượt hạn mức ngày → không thêm điểm 0đ (tiền chặng từng
+            // đẩy 120.000 lên 315.000 + OVER_BUDGET)
+            Plan withMust = generate(request().start(MONDAY.plusDays(6)).days(1).pace(Pace.PACKED)
+                    .transport(Transport.CAR).budget(300_000).prearranged(Prearranged.MEALS).must(15L, 2L));
+            assertThat(hasWarning(withMust, WarningCode.OVER_BUDGET)).isFalse();
+        }
+
+        @Test
+        void laterMustIncludeTicketsAreReservedBeforeSpreading() {
+            // Ngày đầu dày hơn từng tiêu mất tiền vé khu núi (1,8 triệu) của ngày 4 → 6.100.000 > 6.000.000
+            Plan p = generate(request().start(MONDAY.plusDays(4)).days(4).transport(Transport.MOTORBIKE)
+                    .budget(6_000_000).prearranged(Prearranged.TRANSPORT).must(13L));
+            assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).isFalse();
+            assertThat(p.totals().grandVnd()).isLessThanOrEqualTo(6_000_000);
+            // Đảo (1,4 triệu) ở ngày cuối của chuyến 5 ngày: không giữ trước → 5.321.000 > 5.000.000
+            Plan island = generate(request().start(MONDAY.plusDays(3)).days(5).transport(Transport.MOTORBIKE)
+                    .budget(5_000_000).must(16L));
+            assertThat(hasWarning(island, WarningCode.OVER_BUDGET)).isFalse();
+            // Giữ cả tiền chặng ô tô tới điểm bắt buộc: chỉ giữ tiền vé → 6.148.000 > 6.000.000
+            Plan byCar = generate(request().start(MONDAY.plusDays(3)).days(5).pace(Pace.RELAXED).transport(Transport.CAR)
+                    .budget(6_000_000).prearranged(Prearranged.MEALS).must(16L, 9L, 4L));
+            assertThat(hasWarning(byCar, WarningCode.OVER_BUDGET)).isFalse();
+            // Không có khách sạn (AUTO không vừa): chặng tính từ tâm zone trung tâm (trước: 4.620.000 > 4.500.000)
+            Plan noHotel = generate(request().start(MONDAY.plusDays(3)).days(5).transport(Transport.CAR)
+                    .budget(4_500_000).must(16L, 9L, 4L));
+            assertThat(noHotel.hotel()).isNull();
+            assertThat(hasWarning(noHotel, WarningCode.OVER_BUDGET)).isFalse();
+        }
+
+        @Test
+        void reservingForLaterMustIncludesDoesNotEmptyEarlierDays() {
+            // Tiền giữ cho khu núi (1,8 triệu) > ngân sách biến đổi → phần chia âm từng chặn cả điểm 0đ (đi lại đã lo)
+            // → ngày 2 trống (3,0,3,1; main 1,4,3,1)
+            Plan p = generate(request().start(MONDAY.plusDays(4)).days(4).transport(Transport.MOTORBIKE)
+                    .budget(6_000_000).prearranged(Prearranged.TRANSPORT).must(13L));
+            assertThat(p.days()).allSatisfy(d -> assertThat(visitIds(d)).as("ngày %d", d.dayIndex()).isNotEmpty());
+        }
+
+        @Test
+        void farZoneDayKeepsItsSingleLongVisit() {
+            // Thánh địa (MY_SON, ~1,5 giờ mỗi chiều) với nhịp thư thả: một điểm là đủ ngày, không đổi sang zone trung
+            // tâm chỉ để đủ 2 điểm (trước: mất Thánh địa)
+            for (int days = 4; days <= 5; days++) {
+                Plan p = generate(request().start(MONDAY.plusDays(1)).days(days).pace(Pace.RELAXED)
+                        .transport(Transport.MOTORBIKE).budget(20_000_000));
+                assertThat(items(p, ItemType.VISIT)).as("%d ngày", days).anyMatch(i -> i.place().id() == 15);
+            }
+        }
+
+        @Test
+        void daysWithSeveralVisitsStayWithinThePace() {
+            // Sắp lại thứ tự (bước 7) có thể dài hơn ước tính lúc chọn khi mượn điểm xa → bỏ bớt cho vừa giờ nhịp độ
+            for (Pace pace : Pace.values()) {
+                EngineParams.PaceParams pp = EngineParams.defaults().pace().get(pace);
+                for (Transport t : Transport.values()) {
+                    for (int dow = 0; dow < 7; dow++) {
+                        for (int days = 1; days <= 5; days++) {
+                            Plan p = generate(request().start(MONDAY.plusDays(dow)).days(days).pace(pace).transport(t)
+                                    .budget(16_000_000).prearranged(Prearranged.MEALS, Prearranged.TRANSPORT,
+                                            Prearranged.LODGING));
+                            for (Plan.Day d : p.days()) {
+                                List<Item> visits = d.items().stream().filter(i -> i.type() == ItemType.VISIT).toList();
+                                if (visits.size() > 1) {
+                                    int busy = visits.stream().mapToInt(i -> i.durationMinutes() + i.travelMinutes()
+                                            + pp.bufferMinutes()).sum();
+                                    assertThat(busy).as("%s %s %d %d ngày, ngày %d", pace, t, dow, days, d.dayIndex())
+                                            .isLessThanOrEqualTo(pp.visitHours() * 60);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test
+        void spreadingNeverEmptiesALaterDay() {
+            // 7 điểm 0đ cho 5 ngày: sàn 2 điểm/ngày từng ra 2,2,2,0,1 (cách cũ 3,1,1,1,1 — ngày nào cũng có điểm)
+            Plan p = generate(request().start(MONDAY).days(5).pace(Pace.RELAXED).budget(300_000)
+                    .prearranged(Prearranged.MEALS, Prearranged.TRANSPORT));
+            assertThat(p.days()).allSatisfy(d -> assertThat(visitIds(d)).as("ngày %d", d.dayIndex()).isNotEmpty());
+            assertThat(hasWarning(p, WarningCode.DAY_UNDERFILLED)).isFalse();
+        }
+
+        @Test
+        void placesHeldBackBySpreadingAreFilledIntoDaysWithRoom() {
+            // Giới hạn chia đều tính cả ngày Thánh địa (không nhận thêm điểm) → ngày 1 bị chặn, điểm rơi khỏi lộ trình
+            // (4,1 → 3,1); lượt lấp cuối chèn lại vào ngày còn giờ
+            Plan p = generate(request().start(MONDAY).days(2).budget(0).must(15L, 2L));
+            assertThat(items(p, ItemType.VISIT)).hasSizeGreaterThanOrEqualTo(5);
+        }
+
+        @Test
+        void dayIsNamedAfterAZoneItActuallyVisits() {
+            // Ngày toàn điểm mượn không mang tên zone không đến (vd ngày "Cù Lao Chàm" chỉ có điểm trung tâm)
+            for (Pace pace : Pace.values()) {
+                for (Transport t : Transport.values()) {
+                    for (long budget : List.of(0L, 300_000L, 3_000_000L, 20_000_000L)) {
+                        for (int days = 1; days <= 5; days++) {
+                            Plan p = generate(request().start(MONDAY).days(days).pace(pace).transport(t).budget(budget));
+                            for (Plan.Day d : p.days()) {
+                                if (!visitIds(d).isEmpty()) {
+                                    assertThat(d.items()).as("%s %s %d %d ngày, ngày %d", pace, t, budget, days,
+                                                    d.dayIndex())
+                                            .anySatisfy(i -> assertThat(i.type() == ItemType.VISIT
+                                                    && i.place().zone() == d.zone()).isTrue());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private static final Set<Zone> FAR_ZONES = EnumSet.of(Zone.BA_NA, Zone.MY_SON, Zone.CU_LAO_CHAM);
+
+        @Test
+        void visitsAreSpreadOverDaysWithAtLeastTwoADay() {
+            // Mỗi ngày ≥ 2 điểm, trừ ngày có điểm cả ngày (≥ 240') hoặc khi đã hết điểm chưa đi
+            Set<Long> spreadable = new HashSet<>(places.stream()
+                    .filter(p -> p.category() != Category.FOOD && p.category() != Category.HOTEL
+                            && p.avgVisitMinutes() < RP.mealInsideMinVisitMinutes())
+                    .map(PlaceSnapshot::id).toList());
+            for (Pace pace : Pace.values()) {
+                for (Transport t : Transport.values()) {
+                    for (int days = 1; days <= 5; days++) {
+                        Plan p = generate(request().days(days).budget(20_000_000).pace(pace).transport(t));
+                        String ca = "%s %s %d ngày".formatted(pace, t, days);
+                        Set<Long> visited = new HashSet<>(items(p, ItemType.VISIT).stream()
+                                .map(i -> i.place().id()).toList());
+                        boolean exhausted = visited.containsAll(spreadable);
+                        for (Plan.Day d : p.days()) {
+                            // Điểm cả ngày, hoặc một điểm ở vùng xa (đường đi + tham quan gần hết giờ nhịp độ)
+                            boolean fullDay = visitIds(d).stream().anyMatch(id -> !spreadable.contains(id))
+                                    || visitIds(d).size() == 1 && FAR_ZONES.contains(d.zone());
+                            if (!fullDay && !exhausted) {
+                                assertThat(visitIds(d)).as(ca + " ngày " + d.dayIndex()).hasSizeGreaterThanOrEqualTo(2);
+                            }
+                            assertThat(visitIds(d)).as(ca + " ngày " + d.dayIndex()).isNotEmpty();
+                        }
+                    }
+                }
+            }
         }
 
         @Test
@@ -398,33 +577,156 @@ class ItineraryEngineGenerateTest {
         }
 
         @Test
-        void minimumBudgetIsEnoughForTheWholeTripWithAnyTransport() {
-            // Gửi lại đúng minBudgetVnd: tổng thật (gồm tiền chặng, bữa ăn thật) không vượt ngân sách
-            int checked = 0;
-            for (Transport t : Transport.values()) {
-                for (SpendLevel s : SpendLevel.values()) {
-                    for (int days = 1; days <= 3; days++) {
-                        for (int adults = 1; adults <= 10; adults += 3) {
-                            for (int children : new int[] {0, 3}) {
-                                EngineFixture.Builder b = request().transport(t).spend(s).days(days).adults(adults)
-                                        .children(children).budget(500_000);
-                                long min;
-                                try {
-                                    engine.prepare(b.build(), places);
-                                    continue;
-                                } catch (BudgetTooLowException e) {
-                                    min = e.minBudgetVnd();
-                                }
-                                Plan p = generate(b.budget(min));
-                                assertThat(p.totals().grandVnd()).as("%s %s %d ngày %d NL %d TE, min=%d",
-                                        t, s, days, adults, children, min).isLessThanOrEqualTo(min);
-                                checked++;
+        void lowBudgetsAlwaysPlanAndOverBudgetIsFlaggedExactly() {
+            // Không còn mức tối thiểu: ngân sách nào cũng lập được; vượt thì có OVER_BUDGET, không vượt thì không.
+            int over = 0;
+            for (long budget : new long[] {0, 500_000, 2_000_000}) {
+                for (Transport t : Transport.values()) {
+                    for (SpendLevel s : SpendLevel.values()) {
+                        for (int days = 1; days <= 3; days++) {
+                            for (int adults = 1; adults <= 10; adults += 3) {
+                                Plan p = generate(request().transport(t).spend(s).days(days).adults(adults)
+                                        .children(1).budget(budget));
+                                String ca = "%d %s %s %d ngày %d NL".formatted(budget, t, s, days, adults);
+                                boolean isOver = p.totals().grandVnd() > budget;
+                                assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).as(ca).isEqualTo(isOver);
+                                assertThat(p.budgetVnd()).as(ca).isEqualTo(budget);
+                                over += isOver ? 1 : 0;
                             }
                         }
                     }
                 }
             }
-            assertThat(checked).isGreaterThan(100);
+            assertThat(over).as("quét phải có ca vượt").isGreaterThan(50);
+        }
+
+        @Test
+        void zeroBudgetWithEverythingArrangedPlansFreeVisitsOnly() {
+            for (Transport t : Transport.values()) {
+                for (int days = 1; days <= 5; days++) {
+                    Plan p = generate(request().transport(t).days(days).budget(0).lodging(LodgingMode.NONE, null)
+                            .prearranged(Prearranged.MEALS, Prearranged.TRANSPORT));
+                    String ca = "%s %d ngày".formatted(t, days);
+                    assertThat(p.totals().grandVnd()).as(ca).isZero();
+                    assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).as(ca).isFalse();
+                    assertThat(items(p, ItemType.VISIT)).as(ca).isNotEmpty();
+                    // Chỉ điểm 0đ; không có ngày trống khi còn điểm 0đ chưa dùng (trước: ngày Mỹ Sơn/Bà Nà chỉ có bữa ăn)
+                    Set<Long> visited = new HashSet<>(items(p, ItemType.VISIT).stream().map(i -> i.place().id()).toList());
+                    assertThat(FREE_IDS).as(ca).containsAll(visited);
+                    if (p.days().stream().anyMatch(d -> d.items().stream().noneMatch(i -> i.type() == ItemType.VISIT))) {
+                        assertThat(visited).as("ngày trống khi còn điểm 0đ chưa dùng: " + ca).isEqualTo(FREE_IDS);
+                    }
+                    // Bữa ăn đã lo sẵn: không có mục bữa ăn
+                    assertThat(items(p, ItemType.MEAL)).as(ca).isEmpty();
+                    // Chặng đi lại vẫn tính phút (ngày ≥ 2 điểm; không khách sạn thì ngày 1 điểm không có chặng)
+                    if (p.days().stream().anyMatch(d -> visitIds(d).size() >= 2)) {
+                        assertThat(p.days()).as(ca).anySatisfy(d -> assertThat(d.items())
+                                .anySatisfy(i -> assertThat(i.travelMinutes()).isPositive()));
+                    }
+                }
+            }
+        }
+
+        @Test
+        void zeroBudgetSkipsPlacesThatOnlyHaveServicePrices() {
+            // Điểm chỉ có giá dịch vụ (vd tour Cù Lao Chàm) có visitCost = 0 nhưng không đi được khi không có tiền
+            List<PlaceSnapshot> withTour = new ArrayList<>(places);
+            withTour.add(new PlaceSnapshot(98, "tour-dao", "Tour đảo", Category.ACTIVITY, Zone.TRUNG_TAM,
+                    16.07, 108.23, 120, 1, 5.0, 500, false, Set.of("lich-su", "thien-nhien"),
+                    List.of(new Price(PriceType.SERVICE, 500_000, 800_000)), List.of()));
+            for (int days = 1; days <= 3; days++) {
+                Plan p = engine.generate(request().days(days).budget(0).lodging(LodgingMode.NONE, null)
+                        .prearranged(Prearranged.MEALS, Prearranged.TRANSPORT).build(), withTour);
+                assertThat(items(p, ItemType.VISIT)).as("%d ngày", days).isNotEmpty()
+                        .noneMatch(i -> i.place().id() == 98);
+            }
+            // Có ngân sách thì vẫn là ứng viên bình thường
+            assertThat(engine.generate(request().budget(20_000_000).build(), withTour).days().stream()
+                    .flatMap(d -> d.items().stream()).anyMatch(i -> i.place() != null && i.place().id() == 98)).isTrue();
+        }
+
+        @Test
+        void smallBudgetsStillVisitSomethingEveryDay() {
+            // Ngân sách nhỏ khác 0: zone và điểm lọc theo phần tiền một ngày — trước: chia ngày cho zone chỉ có điểm
+            // trả phí/tour (ngày trống) và xếp tour dịch vụ dù không đủ tiền
+            List<PlaceSnapshot> withTour = new ArrayList<>(places);
+            withTour.add(new PlaceSnapshot(98, "tour-dao", "Tour đảo", Category.ACTIVITY, Zone.TRUNG_TAM,
+                    16.07, 108.23, 120, 1, 5.0, 500, false, Set.of("lich-su", "thien-nhien"),
+                    List.of(new Price(PriceType.SERVICE, 500_000, 800_000)), List.of()));
+            for (long budget : new long[] {1_000, 10_000, 50_000, 55_556}) {
+                for (Transport t : Transport.values()) {
+                    for (int days = 1; days <= 3; days++) {
+                        Plan p = engine.generate(request().transport(t).days(days).budget(budget)
+                                .lodging(LodgingMode.NONE, null)
+                                .prearranged(Prearranged.MEALS, Prearranged.TRANSPORT, Prearranged.LODGING).build(), withTour);
+                        String ca = "%d %s %d ngày".formatted(budget, t, days);
+                        assertNoEmptyDayWhileFreePlacesLeft(p, ca);
+                        assertThat(items(p, ItemType.VISIT)).as(ca).noneMatch(i -> i.place().id() == 98);
+                        assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).as(ca).isFalse();
+                    }
+                }
+            }
+        }
+
+        /** Ngày đầu luôn có điểm; ngày không có điểm chỉ khi đã dùng hết điểm 0đ của fixture. */
+        private static void assertNoEmptyDayWhileFreePlacesLeft(Plan p, String ca) {
+            assertThat(p.days().getFirst().items()).as(ca).anyMatch(i -> i.type() == ItemType.VISIT);
+            Set<Long> visited = new HashSet<>(items(p, ItemType.VISIT).stream().map(i -> i.place().id()).toList());
+            if (p.days().stream().anyMatch(d -> d.items().stream().noneMatch(i -> i.type() == ItemType.VISIT))) {
+                assertThat(visited).as("ngày trống khi còn điểm 0đ chưa dùng: " + ca).containsAll(FREE_IDS);
+            }
+        }
+
+        @Test
+        void tightTripsVisitEveryDayButEnoughBudgetStaysWithinIt() {
+            // Chuyến eo hẹp (ngân sách biến đổi < 200.000đ/ngày): ngân sách ngày chỉ giới hạn vé, ngày nào cũng có điểm
+            // (review 4: trước đây điểm bắt buộc đắt làm ngày sau trống). Ngân sách bình thường mà điểm bắt buộc tiêu
+            // hết tiền thì vẫn giữ trong ngân sách — review 5: chế độ eo hẹp theo TỪNG NGÀY làm 10 triệu, Grab 4 người,
+            // bắt buộc Cù Lao Chàm từ 9,8 triệu (trong ngân sách) thành 12,1 triệu.
+            record Case(long must, Transport transport, int adults, long enough) {}
+            // Review 6: kẹp ngân sách ngày âm về 0 ở chuyến bình thường làm Grab 3 ngày, 2 NL, bắt buộc 13, 3 triệu từ
+            // 2.954.000đ (trong ngân sách) thành 3.066.000đ
+            Plan grab = generate(request().days(3).adults(2).transport(Transport.WALK_GRAB).budget(3_000_000)
+                    .lodging(LodgingMode.NONE, null).must(13L));
+            assertThat(grab.totals().grandVnd()).isLessThanOrEqualTo(3_000_000);
+            for (Case c : List.of(new Case(13, Transport.MOTORBIKE, 2, 3_500_000),
+                    new Case(16, Transport.WALK_GRAB, 4, 6_000_000), new Case(13, Transport.CAR, 4, 6_500_000))) {
+                for (boolean lodging : new boolean[] {false, true}) {
+                    for (long budget = 0; budget <= 16_000_000; budget += 250_000) {
+                        EngineFixture.Builder b = request().days(3).adults(c.adults()).transport(c.transport())
+                                .budget(budget).lodging(LodgingMode.NONE, null).must(c.must());
+                        if (lodging) {
+                            b.prearranged(Prearranged.LODGING);
+                        }
+                        Plan p = generate(b);
+                        String ca = "%s, LODGING=%s, %d đ".formatted(c, lodging, budget);
+                        Preparation prep = engine.prepare(b.build(), places);
+                        boolean tight = prep.budgetVisitVnd() == 0
+                                || prep.variableBudgetVnd() / 3 < PARAMS.minVisitBudgetPerDayVnd();
+                        if (tight) {
+                            assertThat(p.days()).as(ca).allSatisfy(d -> assertThat(d.items())
+                                    .anyMatch(i -> i.type() == ItemType.VISIT));
+                        }
+                        if (budget >= c.enough()) {
+                            assertThat(p.totals().grandVnd()).as(ca).isLessThanOrEqualTo(budget);
+                        }
+                        assertThat(hasWarning(p, WarningCode.OVER_BUDGET)).as(ca).isEqualTo(p.totals().grandVnd() > budget);
+                    }
+                }
+            }
+        }
+
+        @Test
+        void zeroBudgetWithNothingArrangedStillVisitsEveryDay() {
+            // Không còn tiền tham quan → trần ngày bỏ (tiền chặng/bữa đã vượt), chỉ xếp điểm 0đ, ngày nào cũng có điểm
+            for (Transport t : List.of(Transport.WALK_GRAB, Transport.CAR)) {
+                for (int days = 1; days <= 3; days++) {
+                    Plan p = generate(request().transport(t).days(days).budget(0));
+                    String ca = "%s %d ngày".formatted(t, days);
+                    assertNoEmptyDayWhileFreePlacesLeft(p, ca);
+                    assertThat(p.totals().ticketsVnd()).as(ca).isZero();
+                }
+            }
         }
 
         @Test
@@ -459,7 +761,10 @@ class ItineraryEngineGenerateTest {
             // Thánh địa (MY_SON) nghỉ Thứ Hai; chuyến 1 ngày Thứ Hai → zone MY_SON nhưng điểm đóng cửa
             Plan p = generate(request().start(MONDAY).days(1).must(15L));
 
-            assertThat(p.days().getFirst().zone()).isEqualTo(Zone.MY_SON);
+            // Ngày của zone MY_SON đi điểm mượn → tên ngày theo zone thật sự đến, không phải MY_SON
+            Plan.Day d = p.days().getFirst();
+            assertThat(visitIds(d)).isNotEmpty().doesNotContain(15L);
+            assertThat(d.zone()).isNotEqualTo(Zone.MY_SON);
             assertThat(p.unscheduled()).containsExactly(new Plan.Unscheduled(15, "CLOSED"));
             assertThat(p.warnings()).extracting(Preparation.Warning::code).contains(WarningCode.PLACE_CLOSED);
         }
@@ -538,6 +843,27 @@ class ItineraryEngineGenerateTest {
                     .map(i -> new ItemInput(i.type(), i.slot(), i.place() == null ? null : i.place().id(), null, false,
                             i.durationMinutes(), i.title(), i.userCostVnd(), i.costPerPerson()))
                     .toList())).toList();
+        }
+
+        @Test
+        void recomputeWarnsAgainWhenHotelIsMissingButNotWhenLodgingIsArranged() {
+            EngineFixture.Builder b = request().days(3).budget(3_000_000).lodging(LodgingMode.NONE, null);
+            Plan generated = generate(b);
+            assertThat(hasWarning(generated, WarningCode.NO_HOTEL_IN_BUDGET)).isTrue();
+            assertThat(hasWarning(engine.recompute(b.build(), null, asInput(generated), places, true),
+                    WarningCode.NO_HOTEL_IN_BUDGET)).isTrue();
+            assertThat(hasWarning(engine.recompute(b.build(), null, asInput(generated), places, false),
+                    WarningCode.NO_HOTEL_IN_BUDGET)).isFalse();
+            EngineFixture.Builder arranged = request().days(3).budget(3_000_000).lodging(LodgingMode.NONE, null)
+                    .prearranged(Prearranged.LODGING);
+            Plan noWarn = generate(arranged);
+            assertThat(hasWarning(noWarn, WarningCode.NO_HOTEL_IN_BUDGET)).isFalse();
+            assertThat(hasWarning(engine.recompute(arranged.build(), null, asInput(noWarn), places, true),
+                    WarningCode.NO_HOTEL_IN_BUDGET)).isFalse();
+            // 1 ngày không cần chỗ ở
+            Plan oneDay = generate(request().days(1).budget(3_000_000).lodging(LodgingMode.NONE, null));
+            assertThat(hasWarning(engine.recompute(request().days(1).budget(3_000_000).lodging(LodgingMode.NONE, null)
+                    .build(), null, asInput(oneDay), places, true), WarningCode.NO_HOTEL_IN_BUDGET)).isFalse();
         }
 
         @Test

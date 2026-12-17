@@ -18,7 +18,7 @@ public record Plan(
         HotelChoice hotel,
         List<Day> days,
         Totals totals,
-        long budgetVnd,
+        Long budgetVnd,
         List<Warning> warnings,
         List<Unscheduled> unscheduled) {
 
