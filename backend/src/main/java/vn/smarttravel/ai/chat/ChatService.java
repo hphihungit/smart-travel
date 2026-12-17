@@ -475,13 +475,14 @@ public class ChatService {
     /**
      * Bước 6: vector top 20 + FTS top 20 → RRF (k = 60) → top {@code contextChunks}; bỏ chunk PLACE của entity.
      */
-    private List<ChunkRow> retrieve(String question, String plain, Set<Long> focus) {
-        List<Long> byVector = List.of();
+    private List<Long> retrieveByVector(String question) {
+        // Zero selects text-only retrieval without queuing a second model on low-VRAM devices.
+        if (embedTimeout.isZero()) return List.of();
         try {
             // Hạn riêng cho embed (Ollama đang sinh câu khác thì embed có thể chờ lâu): hết hạn → chỉ dùng FTS.
             Future<float[]> f = embedWorkers.submit(() -> embedding.embed(question));
             try {
-                byVector = repo.vectorSearch(f.get(embedTimeout.toMillis(), TimeUnit.MILLISECONDS), RETRIEVE_EACH);
+                return repo.vectorSearch(f.get(embedTimeout.toMillis(), TimeUnit.MILLISECONDS), RETRIEVE_EACH);
             } finally {
                 f.cancel(true);
             }
@@ -490,6 +491,11 @@ public class ChatService {
         } catch (Exception e) {
             log.info("Embed câu hỏi lỗi / quá {}, chỉ dùng FTS: {}", embedTimeout, e.toString());
         }
+        return List.of();
+    }
+
+    private List<ChunkRow> retrieve(String question, String plain, Set<Long> focus) {
+        List<Long> byVector = retrieveByVector(question);
         List<Long> byText = repo.textSearch(ChatText.keywords(plain, 12), RETRIEVE_EACH);
         List<ChunkRow> out = new ArrayList<>();
         for (ChunkRow c : ordered(rrf(byVector, byText))) {

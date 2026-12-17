@@ -125,7 +125,7 @@ export function stepErrors(d: AiDraft, step: Step, today: string): FieldErrors {
   } else if (step === 3) {
     if (d.interests.length < 1 || d.interests.length > MAX_INTERESTS) e.interests = `Chọn từ 1 đến ${MAX_INTERESTS} sở thích`
   } else {
-    if (d.lodgingMode === 'PLACE' && !d.lodgingPlace) e['lodging.placeId'] = 'Chọn khách sạn'
+    if (tripDays(d.startDate, d.endDate) !== 1 && d.lodgingMode === 'PLACE' && !d.lodgingPlace) e['lodging.placeId'] = 'Chọn khách sạn'
     if (d.mustInclude.length > MAX_MUST_INCLUDE) e.mustInclude = `Tối đa ${MAX_MUST_INCLUDE} địa điểm bắt buộc`
     if (d.exclude.length > MAX_EXCLUDE) e.exclude = `Tối đa ${MAX_EXCLUDE} địa điểm loại trừ`
     else if (d.exclude.some((x) => d.mustInclude.some((m) => m.id === x.id))) {
@@ -164,7 +164,7 @@ export function toTripRequest(d: AiDraft): TripRequest {
     interests: d.interests,
     pace: d.pace,
     transport: d.transport,
-    lodging: d.lodgingMode === 'PLACE' && d.lodgingPlace
+    lodging: tripDays(d.startDate, d.endDate) === 1 ? { mode: 'NONE' } : d.lodgingMode === 'PLACE' && d.lodgingPlace
       ? { mode: 'PLACE', placeId: d.lodgingPlace.id }
       : { mode: d.lodgingMode === 'PLACE' ? 'AUTO' : d.lodgingMode },
     mustInclude: d.mustInclude.map((p) => p.id),

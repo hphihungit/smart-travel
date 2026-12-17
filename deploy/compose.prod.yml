@@ -33,6 +33,7 @@ services:
       CORS_ORIGINS: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN is required, e.g. https://danangtravel.id.vn}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (>= 32 bytes)}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       COOKIE_SECURE: "true"
       # cloudflared → nginx → backend: tin X-Forwarded-For/Proto để rate limit theo IP thật và cookie Secure

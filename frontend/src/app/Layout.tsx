@@ -19,7 +19,8 @@ const mainLinks = [
   { to: '/planner', label: vi.nav.planner },
   { to: '/trips', label: vi.nav.trips },
 ]
-const moreLinks = [
+const moreLinks: { to: string; label: string; end?: boolean }[] = [
+  { to: '/hotels', label: 'Khách sạn' },
   { to: '/weather', label: vi.nav.weather },
   { to: '/pricing', label: vi.nav.pricing },
 ]
@@ -90,7 +91,7 @@ export function Layout() {
               buttonClassName="flex items-center gap-1 rounded-2xl px-3 py-2 text-sm leading-5 font-medium text-foreground/80 transition hover:text-primary"
             >
               {moreLinks.map((l) => (
-                <Link key={l.to} to={l.to} className={dropdownItem}>{l.label}</Link>
+                <Link key={l.to} to={l.to} reloadDocument={l.to === '/hotels'} className={dropdownItem}>{l.label}</Link>
               ))}
             </Dropdown>
           </nav>
@@ -149,7 +150,7 @@ export function Layout() {
         {menuOpen && (
           <nav className="container-page flex flex-col border-t py-2 lg:hidden">
             {[...mainLinks, ...moreLinks].map((l) => (
-              <NavLink key={l.to} to={l.to} end={'end' in l ? l.end : undefined} className={link}>{l.label}</NavLink>
+              <NavLink key={l.to} to={l.to} reloadDocument={l.to === '/hotels'} end={'end' in l ? l.end : undefined} className={link}>{l.label}</NavLink>
             ))}
             {ready && !user && (
               <Link to="/login" state={authState} className="flex items-center gap-1.5 border-t px-3 py-2 text-sm leading-5 font-medium transition hover:text-primary sm:hidden">

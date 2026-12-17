@@ -6,6 +6,7 @@ import { AuthProvider } from '@/features/auth/AuthContext'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { AccountPage } from '@/features/auth/pages/AccountPage'
+import { HotelsPage } from '@/features/places/pages/HotelsPage'
 import { HomePage } from '@/features/places/pages/HomePage'
 import { placeQuery } from '@/features/places/api'
 import { PlaceDetailPage } from '@/features/places/pages/PlaceDetailPage'
@@ -82,6 +83,7 @@ export const routes = [
             element: <PlaceDetailPage />,
             loader: placeLoader,
           },
+          { path: '/hotels', element: <HotelsPage /> },
           { path: '/weather', element: <WeatherPage /> },
           { path: '/pricing', element: <PricingPage /> },
           { path: '/checkout/:plan', element: <CheckoutPage /> },

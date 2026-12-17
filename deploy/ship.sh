@@ -16,6 +16,16 @@ OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://100.109.155.115:11434}"
 
 say() { printf '\n== %s\n' "$*"; }
 
+# Dùng cùng Web client ID khi build Vite và xác minh token trên VPS.
+if [[ -z "${GOOGLE_CLIENT_ID:-}" && -f .env ]]; then
+  GOOGLE_CLIENT_ID="$(sed -n 's/^GOOGLE_CLIENT_ID=//p' .env | tail -1 | tr -d '\r')"
+fi
+if [[ ! ${GOOGLE_CLIENT_ID:-} =~ ^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$ ]]; then
+  echo "Thiếu hoặc sai GOOGLE_CLIENT_ID trong .env hoặc môi trường build" >&2
+  exit 1
+fi
+export GOOGLE_CLIENT_ID
+
 if [ -z "${SKIP_BUILD:-}" ]; then
   say "Build image backend + frontend trên máy này"
   # compose gốc bắt buộc JWT_SECRET khi đọc file; lúc build không dùng tới nên đặt giá trị giữ chỗ
@@ -30,8 +40,8 @@ docker save smart-travel-backend:prod smart-travel-frontend:prod | gzip -1 | ssh
 
 say "Chép compose + chuẩn bị biến môi trường"
 ssh "$VPS_HOST" "mkdir -p $DIR"
-scp -q deploy/compose.prod.yml "$VPS_HOST:$DIR/compose.yml"
-ssh "$VPS_HOST" PUBLIC_ORIGIN="$PUBLIC_ORIGIN" OLLAMA_BASE_URL="$OLLAMA_BASE_URL" DIR="$DIR" 'bash -s' <<'REMOTE'
+scp -q deploy/compose.prod.yml "${VPS_HOST}:$DIR/compose.yml"
+ssh "$VPS_HOST" GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" PUBLIC_ORIGIN="$PUBLIC_ORIGIN" OLLAMA_BASE_URL="$OLLAMA_BASE_URL" DIR="$DIR" 'bash -s' <<'REMOTE'
 set -euo pipefail
 cd "$DIR"
 [ -s tunnel-token ] || { echo "LỖI: thiếu $DIR/tunnel-token"; exit 1; }
@@ -46,6 +56,11 @@ if [ ! -s stack.vars ]; then
       echo "PUBLIC_ORIGIN=$PUBLIC_ORIGIN"; echo "OLLAMA_BASE_URL=$OLLAMA_BASE_URL"
       echo "SPRING_PROFILES=seed"; } > stack.vars )
   echo "Đã tạo stack.vars (mật khẩu ngẫu nhiên, chỉ root đọc được)"
+fi
+if grep -q '^GOOGLE_CLIENT_ID=' stack.vars; then
+  sed -i "s/^GOOGLE_CLIENT_ID=.*/GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID/" stack.vars
+else
+  printf '\nGOOGLE_CLIENT_ID=%s\n' "$GOOGLE_CLIENT_ID" >> stack.vars
 fi
 docker compose --env-file stack.vars -f compose.yml up -d --remove-orphans
 echo "Chờ backend sẵn sàng…"

@@ -53,7 +53,7 @@ export function PlaceCardView({ place, tagNames }: { place: PlaceCard; tagNames?
               ? <span className="block text-base leading-6 font-bold text-primary">{price}</span>
               : <span className="block text-sm leading-6 text-muted-foreground">{NO_PRICE}</span>}
           </p>
-          <span className="text-xs leading-4 text-muted-foreground">{formatVisit(place.avgVisitMinutes)}</span>
+          <span className="text-xs leading-4 text-muted-foreground">{place.category === 'HOTEL' ? '/ phòng / đêm' : formatVisit(place.avgVisitMinutes)}</span>
         </div>
       </div>
     </article>

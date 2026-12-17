@@ -60,10 +60,10 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.items", hasSize(5)))
             .andExpect(jsonPath("$.page").value(0))
             .andExpect(jsonPath("$.size").value(5))
-            .andExpect(jsonPath("$.total").value(15));
-        mvc.perform(get("/api/v1/places").param("size", "5").param("page", "3"))
+            .andExpect(jsonPath("$.total").value(18));
+        mvc.perform(get("/api/v1/places").param("size", "5").param("page", "4"))
             .andExpect(jsonPath("$.items", hasSize(0)))
-            .andExpect(jsonPath("$.total").value(15));
+            .andExpect(jsonPath("$.total").value(18));
     }
 
     @Test
@@ -97,7 +97,7 @@ class PlaceControllerIT {
             .andExpect(jsonPath("$.items[*].category", everyItem(is("FOOD"))));
         mvc.perform(get("/api/v1/places").param("area", "son-tra"))
             .andExpect(jsonPath("$.items[*].slug",
-                containsInAnyOrder("chua-linh-ung-son-tra", "bai-bien-my-khe")));
+                containsInAnyOrder("chua-linh-ung-son-tra", "bai-bien-my-khe", "continent-hotel-danang")));
     }
 
     @Test
@@ -149,7 +149,7 @@ class PlaceControllerIT {
     void sortsByPrice() throws Exception {
         mvc.perform(get("/api/v1/places").param("sort", "price_desc").param("size", "2"))
             .andExpect(jsonPath("$.items[0].slug").value("novotel-danang-han-river"))
-            .andExpect(jsonPath("$.items[1].slug").value("ba-na-hills"));
+            .andExpect(jsonPath("$.items[1].slug").value("sea-phoenix-da-nang"));
         mvc.perform(get("/api/v1/places").param("sort", "price").param("size", "50"))
             .andExpect(jsonPath("$.items[-1].slug").value("novotel-danang-han-river"));
     }
@@ -301,19 +301,21 @@ class PlaceControllerIT {
         // Cù Lao Chàm: ACTIVITY duy nhất, khu vực chỉ có nó → không có gợi ý (không bù bằng điểm không liên quan).
         mvc.perform(get("/api/v1/places/cu-lao-cham"))
             .andExpect(jsonPath("$.similar", hasSize(0)));
-        // Novotel: khách sạn duy nhất; 6 điểm cùng khu Hải Châu đều đã nằm trong nearby → similar rỗng.
+        // Khách sạn trong nearby không lặp lại ở similar.
         String body = body(get("/api/v1/places/novotel-danang-han-river"));
         List<String> nearby = JsonPath.read(body, "$.nearby[*].slug");
         List<String> nearbyAreas = JsonPath.read(body, "$.nearby[*].area.slug");
         List<String> similar = JsonPath.read(body, "$.similar[*].slug");
         org.assertj.core.api.Assertions.assertThat(nearbyAreas).containsOnly("hai-chau").hasSize(6);
-        org.assertj.core.api.Assertions.assertThat(similar).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(similar)
+            .contains("continent-hotel-danang", "sea-phoenix-da-nang")
+            .doesNotContain("bamboo-green-riverside");
         org.assertj.core.api.Assertions.assertThat(nearby).doesNotContain("novotel-danang-han-river");
         // Khi đẩy một điểm Hải Châu ra xa (ngoài 5 km) thì nó trở lại similar vì cùng khu vực.
         jdbc.sql("UPDATE place SET lat = 16.15, lng = 108.14 WHERE slug = 'cho-han'").update();
         mvc.perform(get("/api/v1/places/novotel-danang-han-river"))
             .andExpect(jsonPath("$.nearby[*].slug", not(hasItem("cho-han"))))
-            .andExpect(jsonPath("$.similar[*].slug", contains("cho-han")));
+            .andExpect(jsonPath("$.similar[*].slug", hasItem("cho-han")));
     }
 
     @Test
