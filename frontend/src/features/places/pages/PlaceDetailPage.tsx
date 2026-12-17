@@ -88,7 +88,7 @@ function PriceSidebar({ place, today }: { place: PlaceDetail; today: number }) {
   return (
     // Màn hẹp (1 cột): đưa thẻ giá lên ngay sau gallery thay vì cuối trang
     <aside className="order-first self-start rounded-card border bg-background p-6 shadow-pop lg:sticky lg:top-24 lg:order-none">
-      <p className="text-sm leading-5 text-muted-foreground">{t.estimate}</p>
+      <p className="text-sm leading-5 text-muted-foreground">{place.category === 'HOTEL' ? 'Giá tham khảo từ · 1 phòng / đêm' : t.estimate}</p>
       <p className="text-3xl leading-9 font-extrabold text-primary">{formatPriceFrom(place.priceFrom, place.tags) ?? NO_PRICE}</p>
       {place.prices.length > 0 && (
         <p className="mt-1 text-xs leading-4 text-muted-foreground">
@@ -96,6 +96,7 @@ function PriceSidebar({ place, today }: { place: PlaceDetail; today: number }) {
         </p>
       )}
       <div className="mt-5 border-y py-5">
+        {place.category === 'HOTEL' ? <p className="text-sm">Giá thay đổi theo ngày và hạng phòng. Liên hệ khách sạn để xác nhận giá và giờ nhận phòng.</p> : <>
         <InfoRow icon={clockIcon} label={t.hours} value={
           <>
             {summary ?? t.noHours}
@@ -107,14 +108,19 @@ function PriceSidebar({ place, today }: { place: PlaceDetail; today: number }) {
           </>
         } />
         <InfoRow icon={timerIcon} label={t.visitTime} value={formatVisit(place.avgVisitMinutes)} />
+        </>}
         {surveyed && <InfoRow icon={ticketIcon} label={t.priceSurvey} value={surveyedLabel(surveyed)} />}
       </div>
       {/* "Điểm muốn đi" cần đăng nhập + bảng wishlist (D18) */}
-      <button type="button" disabled title={t.addToTripSoon}
+      {place.category === 'HOTEL' ? <div className="mt-5 grid gap-3 text-center font-semibold">
+        <Link to="/planner/ai" state={{ hotel: { id: place.id, name: place.name, slug: place.slug } }}
+          className="rounded-full bg-primary px-3 py-3 text-white">Chọn cho lịch trình AI</Link>
+        <Link to={`/planner/manual?hotel=${place.slug}`} className="rounded-full border border-primary px-3 py-3 text-primary">Chọn khi tự lên lịch</Link>
+      </div> : <button type="button" disabled title={t.addToTripSoon}
         className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-sunset text-base font-semibold text-sunset-foreground shadow-btn disabled:cursor-not-allowed disabled:opacity-60">
         <img src={calendarPlus} alt="" aria-hidden className="h-5 w-5" />
         {t.addToTrip}
-      </button>
+      </button>}
       <Link to={`/chat?q=${encodeURIComponent(t.askAiQuestion(place.name))}`}
         className="mt-5 flex w-full justify-center rounded-full border border-primary py-3 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground">
         {t.askAi}

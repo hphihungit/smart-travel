@@ -37,6 +37,7 @@ export function Footer() {
           <ul className="mt-3 space-y-1.5">
             <li><Link to="/chat" className={item}>{vi.nav.chat}</Link></li>
             <li><Link to="/planner" className={item}>{vi.nav.planner}</Link></li>
+            <li><Link to="/hotels" className={item}>Khách sạn</Link></li>
             <li><Link to="/weather" className={item}>{vi.nav.weather}</Link></li>
             <li><Link to="/pricing" className={item}>{vi.nav.pricing}</Link></li>
             <li><Link to="/trips" className={item}>Chuyến đi của tôi</Link></li>

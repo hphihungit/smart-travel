@@ -123,6 +123,14 @@ export function ItineraryView({ plan, title, badge, actions, alert, headingRef, 
           )}
         </div>
 
+        {plan.hotel && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/10 p-4 print:hidden">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide">Khách sạn đã chọn</p>
+            <a className="text-lg font-bold underline underline-offset-4" href={`/places/${plan.hotel.slug}`}>{plan.hotel.name}</a>
+            <p className="text-sm">{plan.hotel.area.name} · {Math.ceil(plan.request.adults / 2)} phòng · {plan.days.length - 1} đêm</p>
+          </div>
+          <div><p className="text-xs">Chi phí lưu trú</p><strong>{formatVnd(plan.totals.lodging)}</strong></div>
+        </div>}
         <div className="print:hidden">{alert}</div>
         {actions && <div className="mt-6 flex flex-wrap gap-2 print:hidden">{actions}</div>}
       </section>

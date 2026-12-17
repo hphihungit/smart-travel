@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import calendarIcon from '@/assets/figma/icons/calendar.svg'
 import heartIcon from '@/assets/figma/icons/heart.svg'
 import sparklesWhite from '@/assets/figma/icons/sparkles-white.svg'
@@ -34,7 +34,15 @@ export function AiPlannerPage() {
   const [searchParams] = useSearchParams()
   const [today] = useState(() => isoDate(new Date()))
   // Tham số URL (từ trang chủ / tìm kiếm) tạo nháp mới; không có thì mở lại nháp đã lưu
-  const [prefill] = useState(() => prefillFromSearch(searchParams, today))
+  const { state } = useLocation()
+  const [prefill] = useState(() => {
+    if (!state?.hotel) return prefillFromSearch(searchParams, today)
+    const draft = loadDraft() ?? emptyDraft()
+    draft.step = 1
+    draft.lodgingMode = 'PLACE'
+    draft.lodgingPlace = state.hotel
+    return { draft, placeSlugs: [] }
+  })
   const [draft, setDraft] = useState<AiDraft>(() => prefill?.draft ?? loadDraft() ?? emptyDraft())
   const [errors, setErrors] = useState<FieldErrors>({})
   const [banner, setBanner] = useState<string | null>(null)

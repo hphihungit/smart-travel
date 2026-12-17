@@ -282,5 +282,98 @@
       { "type": "ROOM_PER_NIGHT", "label": "Phòng tiêu chuẩn (tham khảo)", "minVnd": 2000000, "maxVnd": 3500000, "surveyedAt": "2026-11-11" }
     ],
     "hours": null
+  },
+  {
+    "slug": "bamboo-green-riverside",
+    "name": "Bamboo Green Riverside",
+    "category": "HOTEL",
+    "area": "hai-chau",
+    "tags": [],
+    "address": "68 Bạch Đằng, Hải Châu, Đà Nẵng",
+    "lat": 16.0691,
+    "lng": 108.2244,
+    "description": "Nằm trên đường Bạch Đằng bên sông Hàn, thuận tiện đi bộ đến Chợ Hàn và khám phá trung tâm thành phố.",
+    "avgVisitMinutes": 60,
+    "priceLevel": 2,
+    "indoor": true,
+    "highlights": [
+      "Dạo bờ sông Hàn",
+      "Ghé Chợ Hàn"
+    ],
+    "tips": [
+      "Hỏi trước về hướng phòng nếu bạn muốn ngắm sông."
+    ],
+    "prices": [
+      {
+        "type": "ROOM_PER_NIGHT",
+        "label": "Phòng / đêm (tham khảo)",
+        "minVnd": 500000,
+        "maxVnd": 1200000,
+        "surveyedAt": "2026-12-17"
+      }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "continent-hotel-danang",
+    "name": "Continent Hotel Đà Nẵng",
+    "category": "HOTEL",
+    "area": "son-tra",
+    "tags": [],
+    "address": "Giao lộ Lê Văn Quý và Morrison, Sơn Trà, Đà Nẵng",
+    "lat": 16.071532,
+    "lng": 108.238158,
+    "description": "Nằm ở phía đông sông Hàn, giữa trung tâm thành phố và biển Mỹ Khê. Phù hợp với lịch trình kết hợp đi biển và ăn uống ở Sơn Trà.",
+    "avgVisitMinutes": 60,
+    "priceLevel": 2,
+    "indoor": true,
+    "highlights": [
+      "Gần trục đường ra biển",
+      "Thuận tiện khám phá Sơn Trà"
+    ],
+    "tips": [
+      "Tra cứu đường đến giao lộ Lê Văn Quý và Morrison khi gọi xe."
+    ],
+    "prices": [
+      {
+        "type": "ROOM_PER_NIGHT",
+        "label": "Phòng / đêm (tham khảo)",
+        "minVnd": 600000,
+        "maxVnd": 910000,
+        "surveyedAt": "2026-12-17"
+      }
+    ],
+    "hours": null
+  },
+  {
+    "slug": "sea-phoenix-da-nang",
+    "name": "Sea Phoenix Hotel Đà Nẵng",
+    "category": "HOTEL",
+    "area": "ngu-hanh-son",
+    "tags": [],
+    "address": "115 Hồ Xuân Hương, Ngũ Hành Sơn, Đà Nẵng",
+    "lat": 16.04097,
+    "lng": 108.24836,
+    "description": "Khách sạn ở khu Bắc Mỹ An, gần đường Võ Nguyên Giáp. Từ đây có thể kết hợp đi biển và tham quan danh thắng Ngũ Hành Sơn.",
+    "avgVisitMinutes": 60,
+    "priceLevel": 3,
+    "indoor": true,
+    "highlights": [
+      "Gần biển Bắc Mỹ An",
+      "Thuận đường đi Ngũ Hành Sơn"
+    ],
+    "tips": [
+      "Xác nhận hạng phòng và phụ thu trẻ em trước khi đặt."
+    ],
+    "prices": [
+      {
+        "type": "ROOM_PER_NIGHT",
+        "label": "Phòng / đêm (tham khảo)",
+        "minVnd": 1050000,
+        "maxVnd": 1950000,
+        "surveyedAt": "2026-12-17"
+      }
+    ],
+    "hours": null
   }
 ]

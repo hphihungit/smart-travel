@@ -60,7 +60,10 @@ export function FeaturedSection() {
   )
 }
 
+import hotelIcon from '@/assets/hotel.svg'
+
 const THEME_ICONS: Record<string, string> = {
+  hotel: hotelIcon,
   beach: themeBeach, culture: themeCulture, nature: themeNature, food: themeFood, fun: themeFun, night: themeNight,
 }
 
@@ -70,7 +73,8 @@ function MaskIcon({ src, className }: { src: string; className: string }) {
   return <span aria-hidden style={style} className={`inline-block bg-current [mask-repeat:no-repeat] [mask-size:contain] ${className}`} />
 }
 
-function themeQuery(tags: readonly string[], size: number) {
+function themeQuery({ key, tags }: (typeof t.themes.items)[number], size: number) {
+  if (key === 'hotel') return `category=HOTEL&sort=price&page=0&size=${size}`
   return `tags=${encodeURIComponent(tags.join(','))}&sort=rating&page=0&size=${size}`
 }
 
@@ -83,7 +87,7 @@ const ThemeTab = forwardRef<HTMLButtonElement, {
   onSelect: () => void
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void
 }>(function ThemeTab({ theme, active, id, panelId, onSelect, onKeyDown }, ref) {
-  const { data } = usePlaces(themeQuery(theme.tags, 3))
+  const { data } = usePlaces(themeQuery(theme, 3))
   return (
     <button ref={ref} id={id} type="button" role="tab" aria-selected={active} aria-controls={panelId}
       tabIndex={active ? 0 : -1} onClick={onSelect} onKeyDown={onKeyDown}
@@ -104,7 +108,7 @@ export function ThemesSection() {
   const items = t.themes.items
   const theme = items[active]
   // Cùng queryKey với ThemeTab nên không gọi API lần nữa
-  const { data } = usePlaces(themeQuery(theme.tags, 3))
+  const { data } = usePlaces(themeQuery(theme, 3))
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     const next = { ArrowRight: active + 1, ArrowLeft: active - 1, Home: 0, End: items.length - 1 }[e.key]
@@ -119,7 +123,7 @@ export function ThemesSection() {
     <section className="mt-24 bg-ocean-soft py-20">
       <div className="container-page">
         <Heading eyebrow={t.themes.eyebrow} title={t.themes.title} body={t.themes.body} />
-        <div role="tablist" aria-label={t.themes.title} className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div role="tablist" aria-label={t.themes.title} className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {items.map((th, i) => (
             <ThemeTab key={th.key} ref={(el) => { tabs.current[i] = el }} theme={th} active={i === active}
               id={`${baseId}-tab-${i}`} panelId={`${baseId}-panel`} onSelect={() => setActive(i)} onKeyDown={onKeyDown} />
@@ -129,7 +133,7 @@ export function ThemesSection() {
           className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {data ? data.items.map((p) => <PlaceCardView key={p.id} place={p} />) : <Skeletons n={3} className="h-[380px]" />}
         </div>
-        <Link to={`/search?tags=${encodeURIComponent(theme.tags.join(','))}`}
+        <Link to={theme.key === 'hotel' ? '/hotels' : `/search?tags=${encodeURIComponent(theme.tags.join(','))}`}
           className="mt-6 inline-flex text-sm font-semibold text-primary hover:underline">
           {t.themes.seeAll(theme.label)}
         </Link>

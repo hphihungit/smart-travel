@@ -1,7 +1,8 @@
 import { useRef, type ReactNode } from 'react'
 import pinIcon from '@/assets/figma/icons/map-pin-16.svg'
 import { useTags } from '@/features/places/api'
-import { isVisitCategory, useHotels } from '@/features/planner/api'
+import { isVisitCategory } from '@/features/planner/api'
+import { HotelPicker } from './HotelPicker'
 import {
   boxClass, Chip, Counter, FieldError, inputClass, OptionCards, PlacePicker,
 } from '@/features/planner/components/fields'
@@ -201,7 +202,7 @@ export function StepInterests({ draft, update, errors }: StepProps) {
 
 export function StepTravel({ draft, update, errors }: StepProps) {
   const s = t.step4
-  const hotels = useHotels(draft.lodgingMode === 'PLACE')
+  const nights = (tripDays(draft.startDate, draft.endDate) ?? 1) - 1
   // "Không cần / đã có phương tiện" = ô "Đi lại" ở bước 2 (prearranged TRANSPORT); giữ phương tiện đã chọn để ước giờ đi
   const transportArranged = draft.prearranged.includes('TRANSPORT')
   const transports = (['WALK_GRAB', 'MOTORBIKE', 'CAR', 'ARRANGED'] as const).map((value) => ({ value, title: s.transports[value] }))
@@ -214,30 +215,15 @@ export function StepTravel({ draft, update, errors }: StepProps) {
         onChange={(v) => update(v === 'ARRANGED'
           ? { prearranged: [...withoutTransport, 'TRANSPORT'] }
           : { transport: v, prearranged: withoutTransport })} />
-      <div className="space-y-3">
+      {nights > 0 ? <div className="space-y-3">
         <OptionCards name="lodging" legend={s.lodging} value={draft.lodgingMode} options={lodgings}
-          onChange={(lodgingMode) => update({ lodgingMode })} />
-        {draft.lodgingMode === 'PLACE' && (
-          <div>
-            <label htmlFor="f-lodging.placeId" className="sr-only">{s.hotel}</label>
-            <select id="f-lodging.placeId" value={draft.lodgingPlace?.id ?? ''}
-              className={`${boxClass} w-full ${errors['lodging.placeId'] ? 'border-destructive' : ''}`}
-              {...invalid('f-lodging.placeId', errors['lodging.placeId'])}
-              onChange={(e) => {
-                const h = hotels.data?.items.find((p) => p.id === Number(e.target.value))
-                update({ lodgingPlace: h ? { id: h.id, slug: h.slug, name: h.name } : null })
-              }}>
-              <option value="">{hotels.isPending ? s.hotelLoading : s.hotelPlaceholder}</option>
-              {/* Khách sạn trong nháp nhưng chưa tải xong danh sách: vẫn hiện để không mất lựa chọn */}
-              {draft.lodgingPlace && !hotels.data?.items.some((h) => h.id === draft.lodgingPlace?.id) && (
-                <option value={draft.lodgingPlace.id}>{draft.lodgingPlace.name}</option>
-              )}
-              {hotels.data?.items.map((h) => <option key={h.id} value={h.id}>{h.name} · {h.area.name}</option>)}
-            </select>
-            <FieldError id="f-lodging.placeId-error" message={errors['lodging.placeId']} />
-          </div>
-        )}
-      </div>
+          onChange={(lodgingMode) => update({ lodgingMode, lodgingPlace: null })} />
+        {draft.lodgingMode !== 'NONE' && <HotelPicker
+          auto={draft.lodgingMode === 'AUTO'} nights={nights} adults={draft.adults}
+          selected={draft.lodgingMode === 'PLACE' ? draft.lodgingPlace : null}
+          onSelect={lodgingPlace => update({ lodgingMode: 'PLACE', lodgingPlace })}
+          error={errors['lodging.placeId']} />}
+      </div> : <p className="text-sm">Chuyến đi trong ngày không cần khách sạn.</p>}
       <PlacePicker id="f-mustInclude" label={s.mustInclude} selected={draft.mustInclude}
         blocked={draft.exclude.map((p) => p.id)} max={MAX_MUST_INCLUDE} accept={(p) => isVisitCategory(p.category)}
         onChange={(mustInclude) => update({ mustInclude })} error={errors.mustInclude} />

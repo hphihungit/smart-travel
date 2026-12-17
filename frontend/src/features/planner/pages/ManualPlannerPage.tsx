@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { placeQuery } from '@/features/places/api'
+import { HotelPicker } from '../components/HotelPicker'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthContext'
-import { usePlaceSearch } from '@/features/planner/api'
 import { AiSuggestionPanel } from '@/features/planner/components/AiSuggestionPanel'
 import { PlaceImage } from '@/features/places/components/PlaceImage'
 import { useSaveItinerary } from '@/features/itinerary/api'
@@ -22,7 +23,7 @@ type ManualItem = {
   cost: number
   note: string
 }
-type CategoryFilter = 'ALL' | 'ATTRACTION' | 'FOOD' | 'CAFE' | 'SHOPPING' | 'ACTIVITY'
+type CategoryFilter = 'ALL' | 'ATTRACTION' | 'FOOD' | 'HOTEL' | 'CAFE' | 'SHOPPING' | 'ACTIVITY'
 
 const SLOT_INFO: { id: Slot; title: string; time: string }[] = [
   { id: 'MORNING', title: 'Buổi sáng', time: '08:00 – 12:00' },
@@ -33,6 +34,7 @@ const FILTERS: { id: CategoryFilter; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'ATTRACTION', label: 'Tham quan' },
   { id: 'FOOD', label: 'Ăn uống' },
+  { id: 'HOTEL', label: 'Khách sạn' },
   { id: 'CAFE', label: 'Cà phê' },
   { id: 'SHOPPING', label: 'Mua sắm' },
   { id: 'ACTIVITY', label: 'Hoạt động' },
@@ -66,7 +68,7 @@ export function ManualPlannerPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const save = useSaveItinerary()
-  const [step, setStep] = useState<'details' | 'builder'>('details')
+  const [step, setStep] = useState<'details' | 'builder' | 'hotel'>('details')
   const [startDate, setStartDate] = useState(defaultDate)
   const [days, setDays] = useState(3)
   const [adults, setAdults] = useState(2)
@@ -75,7 +77,14 @@ export function ManualPlannerPage() {
   const [activeDay, setActiveDay] = useState(0)
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [filter, setFilter] = useState<CategoryFilter>('ALL')
+  const [params] = useSearchParams()
+  const [hotelSlug, setHotelSlug] = useState(params.get('hotel') ?? '')
+  const [filter, setFilter] = useState<CategoryFilter>(hotelSlug ? 'HOTEL' : 'ALL')
+  const hotelQuery = useQuery({ ...placeQuery(hotelSlug), enabled: !!hotelSlug })
+  const hotel = hotelQuery.data?.category === 'HOTEL' ? hotelQuery.data : null
+  const rate = hotel?.prices.find(p => p.type === 'ROOM_PER_NIGHT')?.maxVnd
+  const rooms = Math.ceil(adults / 2)
+  const lodgingCost = (rate ?? 0) * rooms * (days - 1)
   const [itemsByDay, setItemsByDay] = useState<ManualItem[][]>([[], [], []])
   const [freeOpen, setFreeOpen] = useState(false)
   const [freeTitle, setFreeTitle] = useState('')
@@ -88,15 +97,19 @@ export function ManualPlannerPage() {
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const places = useQuery({
-    queryKey: ['manual-planner', 'places'],
-    queryFn: () => api<Page<PlaceCard>>('/places?size=30'),
+    queryKey: ['manual-planner', 'places', filter, debouncedQuery],
+    queryFn: () => {
+      const query = new URLSearchParams({ size: '50' })
+      if (filter !== 'ALL') query.set('category', filter)
+      if (debouncedQuery.trim().length >= 2) query.set('q', debouncedQuery.trim())
+      return api<Page<PlaceCard>>(`/places?${query}`)
+    },
     staleTime: 60_000,
   })
-  const search = usePlaceSearch(debouncedQuery)
-  const found = debouncedQuery.trim().length >= 2 ? search.data?.items : places.data?.items
-  const visiblePlaces = useMemo(() => (found ?? []).filter((p) => filter === 'ALL' || p.category === filter), [found, filter])
+  const visiblePlaces = places.data?.items ?? []
   const allItems = itemsByDay.flat()
-  const totalCost = allItems.reduce((sum, item) => sum + item.cost * (item.type === 'FREE' ? (item.cost > 0 ? 1 : 0) : adults + children), 0)
+  const activityCost = allItems.reduce((sum, item) => sum + item.cost * (item.type === 'FREE' ? (item.cost > 0 ? 1 : 0) : adults + children), 0)
+  const totalCost = activityCost + lodgingCost
   const budgetRatio = budget > 0 ? Math.min(100, Math.round((totalCost / budget) * 100)) : 0
   const daysArray = Array.from({ length: days }, (_, i) => i)
 
@@ -109,11 +122,17 @@ export function ManualPlannerPage() {
   function changeDays(value: number) {
     const next = Math.max(1, Math.min(5, value))
     setDays(next)
+    if (next === 1) setHotelSlug('')
     setItemsByDay((old) => Array.from({ length: next }, (_, i) => old[i] ?? []))
     setActiveDay((old) => Math.min(old, next - 1))
   }
 
   function addPlace(place: PlaceCard, day = activeDay, slot: Slot = 'MORNING') {
+    if (place.category === 'HOTEL') {
+      if (days > 1) setHotelSlug(place.slug)
+      setFormError(days === 1 ? 'Chọn chuyến đi từ 2 ngày để thêm khách sạn.' : '')
+      return
+    }
     const type: ManualItem['type'] = place.category === 'FOOD' ? 'MEAL' : 'VISIT'
     setItemsByDay((old) => old.map((list, i) => i === day ? [...list, {
       key: crypto.randomUUID(), type, slot, place, title: place.name, address: place.area.name,
@@ -125,7 +144,6 @@ export function ManualPlannerPage() {
     event.preventDefault()
     const id = Number(event.dataTransfer.getData('text/place-id'))
     const place = (places.data?.items ?? []).find((p) => p.id === id)
-      ?? search.data?.items.find((p) => p.id === id)
     if (place) addPlace(place, day, slot)
   }
 
@@ -150,7 +168,18 @@ export function ManualPlannerPage() {
     setItemsByDay((old) => old.map((list, i) => i === day ? list.filter((item) => item.key !== key) : list))
   }
 
+  function reviewHotel() {
+    if (days === 1) return saveTrip()
+    setFormError('')
+    setStep('hotel')
+    window.scrollTo(0, 0)
+  }
+
   function saveTrip() {
+    if (hotelSlug && (!hotel || rate == null)) {
+      setFormError('Hãy kiểm tra lại giá phòng trước khi lưu.')
+      return
+    }
     if (!user) {
       navigate('/login', { state: { from: '/planner/manual' } })
       return
@@ -164,7 +193,7 @@ export function ManualPlannerPage() {
       mode: 'MANUAL', startDate, days, adults, children,
       ...(budget > 0 ? { budgetVnd: budget } : {}),
       spendLevel: 'STANDARD', interests: [], pace: 'NORMAL', transport: 'WALK_GRAB',
-      lodging: { mode: 'NONE' }, mustInclude: [], exclude: [],
+      lodging: hotel ? { mode: 'PLACE', placeId: hotel.id } : { mode: 'NONE' }, mustInclude: [], exclude: [],
     }
     const plan: RecomputeBody = {
       request,
@@ -254,6 +283,27 @@ export function ManualPlannerPage() {
               </div>
             </div>
           </section>
+        ) : step === 'hotel' ? (
+          <section className="mx-auto mt-8 max-w-2xl rounded-3xl border bg-white p-6 shadow-card sm:p-9">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Bước 3 · Lưu trú</p>
+            <h1 className="mt-2 text-2xl font-bold">Chọn khách sạn</h1>
+            <p className="mb-6 mt-2 text-sm text-muted-foreground">{days} ngày · {days - 1} đêm · {adults + children} khách. Có thể bỏ qua nếu đã có nơi ở.</p>
+            <HotelPicker nights={days - 1} adults={adults} selected={hotel}
+              onSelect={h => { setHotelSlug(h?.slug ?? ''); setFormError('') }} />
+            {hotelSlug && <button type="button" className="mt-3 text-sm font-semibold text-primary" onClick={() => { setHotelSlug(''); setFormError('') }}>Bỏ chọn khách sạn</button>}
+            <div className="my-6 space-y-2 rounded-2xl bg-primary/5 p-5">
+              <CostRow label="Hoạt động" value={formatVnd(activityCost)} />
+              <CostRow label="Lưu trú" value={hotelSlug && rate == null ? 'Chưa có giá' : formatVnd(lodgingCost)} />
+              <CostRow label="Tổng dự kiến" value={formatVnd(totalCost)} />
+              {budget > 0 && totalCost > budget && <p className="text-sm text-destructive">Vượt ngân sách {formatVnd(totalCost - budget)}</p>}
+            </div>
+            {formError && <p role="alert" className="mb-3 text-destructive">{formError}</p>}
+            <div className="flex flex-wrap justify-between gap-3">
+              <button type="button" onClick={() => { setStep('builder'); setFormError('') }} className="font-semibold text-primary">Quay lại lịch trình</button>
+              <button type="button" onClick={saveTrip} disabled={save.isPending || (!!hotelSlug && hotelQuery.isPending)}
+                className="rounded-full bg-sunset px-6 py-3 font-bold text-white">{save.isPending ? 'Đang lưu…' : !user ? 'Đăng nhập để lưu' : hotelSlug ? 'Lưu lịch trình' : 'Lưu không kèm khách sạn'}</button>
+            </div>
+          </section>
         ) : (
           <section className="pt-5">
             <header className="flex flex-wrap items-start justify-between gap-4">
@@ -264,9 +314,9 @@ export function ManualPlannerPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setStep('details')} className="rounded-full border bg-white px-4 py-2.5 text-sm font-semibold hover:bg-muted">Sửa thông tin</button>
-                <button type="button" onClick={saveTrip} disabled={save.isPending}
+                <button type="button" onClick={reviewHotel} disabled={save.isPending}
                   className="rounded-full bg-sunset px-5 py-2.5 text-sm font-bold text-white shadow-btn transition hover:brightness-105 disabled:opacity-60">
-                  {save.isPending ? 'Đang lưu…' : user ? 'Lưu lịch trình' : 'Đăng nhập để lưu'}
+                  {days > 1 ? 'Tiếp tục chọn khách sạn' : save.isPending ? 'Đang lưu…' : user ? 'Lưu lịch trình' : 'Đăng nhập để lưu'}
                 </button>
               </div>
             </header>
@@ -283,10 +333,17 @@ export function ManualPlannerPage() {
 
             <div className="mt-5 grid items-start gap-4 xl:grid-cols-[270px_minmax(420px,1fr)_290px]">
               <PlacePicker query={query} onQuery={changeQuery} filter={filter} onFilter={setFilter}
-                places={visiblePlaces} loading={debouncedQuery ? search.isFetching : places.isPending}
-                error={debouncedQuery ? search.isError : places.isError} onAdd={(p) => addPlace(p)} />
+                places={visiblePlaces} loading={places.isPending}
+                error={places.isError} onAdd={(p) => addPlace(p)} />
 
               <div className="min-w-0 rounded-3xl border bg-white p-4 shadow-card sm:p-5">
+                {hotelSlug && <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-primary/5 p-4 text-sm" role="status">
+                  <div>
+                    <strong>{hotel?.name ?? (hotelQuery.isPending ? 'Đang tải khách sạn…' : 'Không tìm thấy khách sạn')}</strong>
+                    {hotel && <p>{rate == null ? 'Chưa có giá phòng' : `Dự trù ${rooms} phòng × ${days - 1} đêm × ${formatVnd(rate)} = ${formatVnd(lodgingCost)}`}</p>}
+                  </div>
+                  <button type="button" className="font-semibold text-primary" onClick={() => { setHotelSlug(''); setFormError('') }}>Bỏ chọn</button>
+                </div>}
                 <div role="tablist" aria-label="Chọn ngày trong lịch trình" className="flex gap-2 overflow-x-auto pb-1">
                   {daysArray.map((day) => {
                     const iso = addDays(startDate, day)
@@ -342,8 +399,8 @@ export function ManualPlannerPage() {
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#e8eff2]"><div className={`h-full rounded-full ${totalCost > budget ? 'bg-sunset' : 'bg-turquoise'}`} style={{ width: `${budgetRatio}%` }} /></div>
                   <p className="mt-2 text-xs text-muted-foreground">{budget > 0 ? `${budgetRatio}% ngân sách` : 'Chưa đặt ngân sách'}</p>
                   <div className="mt-4 space-y-2 border-t pt-3 text-xs">
-                    <CostRow label="Tham quan & ăn uống" value={formatVnd(totalCost)} />
-                    <CostRow label="Lưu trú" value="Chưa thêm" />
+                    <CostRow label="Tham quan & ăn uống" value={formatVnd(activityCost)} />
+                    <CostRow label="Lưu trú" value={rate != null ? formatVnd(lodgingCost) : 'Chưa thêm'} />
                     <CostRow label="Di chuyển" value="Ước tính sau khi lưu" />
                   </div>
                 </section>
@@ -351,9 +408,9 @@ export function ManualPlannerPage() {
                   selectedNames={(itemsByDay[activeDay] ?? []).map((item) => item.title)}
                   onSelectDay={setActiveDay} onAdd={(place, day, slot) => addPlace(place, day, slot)} />
                 {formError && <p role="alert" className="rounded-2xl border border-destructive/20 bg-red-50 p-3 text-sm text-destructive">{formError}</p>}
-                <button type="button" onClick={saveTrip} disabled={save.isPending}
+                <button type="button" onClick={reviewHotel} disabled={save.isPending}
                   className="w-full rounded-full bg-sunset px-5 py-3.5 text-sm font-bold text-white shadow-btn transition hover:brightness-105 disabled:opacity-60">
-                  {save.isPending ? 'Đang lưu lịch trình…' : user ? 'Lưu lịch trình' : 'Đăng nhập để lưu'}
+                  {days > 1 ? 'Tiếp tục chọn khách sạn' : save.isPending ? 'Đang lưu lịch trình…' : user ? 'Lưu lịch trình' : 'Đăng nhập để lưu'}
                 </button>
                 {!user && <p className="text-center text-xs text-muted-foreground">Lịch trình sẽ được lưu vào tài khoản của bạn.</p>}
               </aside>
@@ -385,8 +442,8 @@ function PlacePicker({ query, onQuery, filter, onFilter, places, loading, error,
     <div className="border-b p-4">
       <div><h2 className="font-extrabold">Địa điểm gợi ý</h2><p className="mt-1 text-xs text-muted-foreground">Kéo thả hoặc bấm thêm vào ngày đang chọn</p></div>
       <input className={fieldClass()} value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Tìm địa điểm…" aria-label="Tìm địa điểm" />
-      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Lọc loại địa điểm">
-        {FILTERS.map((item) => <button type="button" key={item.id} onClick={() => onFilter(item.id)}
+      <div className="mt-3 flex flex-wrap gap-1.5 pb-1" role="group" aria-label="Lọc loại địa điểm">
+        {FILTERS.map((item) => <button type="button" key={item.id} aria-pressed={item.id === filter} onClick={() => onFilter(item.id)}
           className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold ${filter === item.id ? 'bg-primary text-white' : 'bg-[#f2f6f8] text-muted-foreground hover:text-primary'}`}>{item.label}</button>)}
       </div>
     </div>
@@ -400,7 +457,7 @@ function PlacePicker({ query, onQuery, filter, onFilter, places, loading, error,
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 text-xs font-bold leading-4">{place.name}</h3>
           <p className="mt-1 truncate text-[10px] text-muted-foreground">{place.area.name} · ★ {place.avgRating.toFixed(1)}</p>
-          <p className="mt-1 text-[10px] font-semibold text-primary">{place.priceFrom ? `Từ ${formatVnd(place.priceFrom)}` : 'Miễn phí'}</p>
+          <p className="mt-1 text-[10px] font-semibold text-primary">{place.priceFrom ? `Từ ${formatVnd(place.priceFrom)}${place.category === 'HOTEL' ? '/đêm' : ''}` : place.category === 'HOTEL' ? 'Liên hệ' : 'Miễn phí'}</p>
         </div>
         <button type="button" onClick={() => onAdd(place)} aria-label={`Thêm ${place.name}`} className="grid size-7 shrink-0 place-items-center self-center rounded-full border text-lg text-primary transition hover:bg-primary hover:text-white">+</button>
       </article>)}

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi as vitest } from 'vitest'
 import { addDays, DRAFT_KEY, emptyDraft, isoDate, saveDraft } from '@/features/planner/draft'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import { AiPlannerPage } from '@/features/planner/pages/AiPlannerPage'
+import { ManualPlannerPage } from '@/features/planner/pages/ManualPlannerPage'
 import { PENDING_SAVE_KEY, RESULT_KEY } from '@/features/planner/result'
 import { PlannerChoosePage } from '@/features/planner/pages/PlannerChoosePage'
 import type { TripPlan } from '@/shared/api/types'
@@ -63,7 +64,12 @@ function setup(path: string, generate: Handler = () => json(200, plan),
       return Promise.resolve((opts.save ?? ((_u, i) => json(201, saved(JSON.parse(String(i?.body))))))(url, init))
     }
     if (url.includes('/places/cau-rong')) return Promise.resolve(json(200, place(7, 'cau-rong', 'Cầu Rồng')))
-    if (url.includes('/places/novotel')) return Promise.resolve(json(200, place(9, 'novotel', 'Novotel', 'HOTEL')))
+    const hotels = [place(9, 'novotel', 'Novotel', 'HOTEL'), place(10, 'continent', 'Continent', 'HOTEL')]
+    if (url.includes('/places?size=50')) return Promise.resolve(json(200, { items: hotels }))
+    const hotel = hotels.find(h => url.endsWith('/places/' + h.slug))
+    if (hotel) return Promise.resolve(json(200, { ...hotel, prices: [
+      { type: 'ROOM_PER_NIGHT', maxVnd: hotel.id === 9 ? 3500000 : 910000 },
+    ] }))
     return Promise.resolve(json(404, {}))
   }))
   const router = createMemoryRouter([{
@@ -71,6 +77,7 @@ function setup(path: string, generate: Handler = () => json(200, plan),
     children: [
       { path: '/planner', element: <PlannerChoosePage /> },
       { path: '/planner/ai', element: <AiPlannerPage /> },
+      { path: '/planner/manual', element: <ManualPlannerPage /> },
       { path: '/login', element: <p>Trang đăng nhập</p> },
       { path: '/itineraries/:id', element: <p>Trang lộ trình</p> },
     ],
@@ -93,6 +100,24 @@ async function fillToStep4() {
   next()
   await screen.findByRole('heading', { name: 'Di chuyển & ghi chú' })
 }
+
+it('tự lập lịch: chọn, đổi và bỏ khách sạn theo số đêm, không thêm thành điểm tham quan', async () => {
+  const { calls } = setup('/planner/manual')
+  fireEvent.click(await screen.findByRole('button', { name: /Bắt đầu lên lịch/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Khách sạn' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Thêm Novotel' }))
+  expect(await screen.findByText(/1 phòng × 2 đêm/)).toHaveTextContent('7.000.000')
+  expect(calls.some(c => c.url.includes('category=HOTEL'))).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Thêm Continent' }))
+  expect(await screen.findByText(/1 phòng × 2 đêm/)).toHaveTextContent('1.820.000')
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }))
+  expect(screen.queryByText(/1 phòng × 2 đêm/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Sửa thông tin' }))
+  fireEvent.change(screen.getByLabelText('Số ngày'), { target: { value: '1' } })
+  fireEvent.click(screen.getByRole('button', { name: /Bắt đầu lên lịch/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Thêm Novotel' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('từ 2 ngày')
+})
 
 afterEach(() => {
   localStorage.clear()

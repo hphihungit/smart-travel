@@ -90,6 +90,7 @@ export const vi = {
         { key: 'culture', label: 'Văn hóa & Tâm linh', tags: ['van-hoa', 'tam-linh', 'lich-su'] },
         { key: 'nature', label: 'Thiên nhiên', tags: ['thien-nhien'] },
         { key: 'food', label: 'Ẩm thực', tags: ['am-thuc'] },
+        { key: 'hotel', label: 'Khách sạn', tags: [] },
         { key: 'fun', label: 'Vui chơi giải trí', tags: ['gia-dinh', 'mao-hiem'] },
         { key: 'night', label: 'Về đêm', tags: ['ve-dem'] },
       ],
