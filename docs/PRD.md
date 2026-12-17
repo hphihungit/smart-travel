@@ -19,7 +19,7 @@
 | E8 Gói AI (chỉ giao diện) | Trang `/pricing` Free/Plus/Premium + bảng so sánh; chọn gói chỉ mở hộp thoại "Thanh toán sẽ ra mắt sớm". **Không thanh toán, không giới hạn theo gói** |
 
 ### 1.2 Ngoài phạm vi (không làm trong đồ án)
-Đa tỉnh; upload ảnh; **đa ngôn ngữ (chỉ tiếng Việt)**; đăng nhập Google thật (nút chỉ hiển thị, bị khoá); xác thực email; thanh toán/đặt chỗ thật; hạn mức theo gói; PDF render phía server; SSR/SEO; CI/CD tự động deploy; Prometheus/k6; audit log; import CSV qua UI; thông báo/email; trang `/map` riêng; chat widget nổi ở mọi trang.
+Đa tỉnh; upload ảnh; **đa ngôn ngữ (chỉ tiếng Việt)**; xác thực email; thanh toán/đặt chỗ thật; hạn mức theo gói; PDF render phía server; SSR/SEO; CI/CD tự động deploy; Prometheus/k6; audit log; import CSV qua UI; thông báo/email; trang `/map` riêng; chat widget nổi ở mọi trang.
 
 ### 1.3 Điểm Figma có nhưng không làm theo
 - Nút VI/EN/KR ở header và chọn ngôn ngữ ở trang Tài khoản: **ẩn** (chỉ tiếng Việt).
@@ -41,7 +41,7 @@
 ## 2. User stories & tiêu chí nghiệm thu (AC)
 
 **E1 — Tài khoản**
-- **US1.1 Đăng ký**: email hợp lệ, mật khẩu ≥ 8 ký tự gồm chữ và số, tên hiển thị 2–50 ký tự, tick đồng ý điều khoản. AC: email trùng thì báo "Email đã được sử dụng" (409 `EMAIL_TAKEN`); thành công thì tự đăng nhập và quay về trang trước đó. Có thanh độ mạnh mật khẩu. Nút "Tiếp tục với Google" bị khoá, nhãn "Sắp ra mắt".
+- **US1.1 Đăng ký**: email hợp lệ, mật khẩu ≥ 8 ký tự gồm chữ và số, tên hiển thị 2–50 ký tự, tick đồng ý điều khoản. AC: email trùng thì báo "Email đã được sử dụng" (409 `EMAIL_TAKEN`); thành công thì tự đăng nhập và quay về trang trước đó. Có thanh độ mạnh mật khẩu. Nút "Tiếp tục với Google" (Google Identity Services, `POST /auth/google`); chưa cấu hình Client ID thì nút bị khoá, nhãn "Sắp ra mắt".
 - **US1.2 Đăng nhập/đăng xuất**: sai thông tin thì báo chung "Email hoặc mật khẩu không đúng" (không tiết lộ email có tồn tại không); quá 5 lần/phút thì 429. Reload trang vẫn giữ đăng nhập (refresh cookie 7 ngày). Đăng xuất thì thu hồi refresh token. Trang đăng nhập/đăng ký dạng chia đôi (ảnh + form) theo Figma.
 - **US1.3 Phân quyền**: chưa đăng nhập mà vào trang cần đăng nhập thì chuyển tới `/login?next=...`. USER vào `/admin` thì thấy trang 403.
 - **US1.4 Tài khoản** (`/account`, cần đăng nhập): xem avatar chữ cái, tên, email (không sửa được), ngày tham gia, gói "Free"; sửa tên hiển thị (2–50 ký tự); xem lượt dùng: số câu chat trong giờ hiện tại / hạn mức, số lộ trình đã lưu, số địa điểm yêu thích; nút "Xem các gói"; "Xoá lịch sử trò chuyện" có hộp thoại xác nhận. Header khi đã đăng nhập: avatar + menu (Tài khoản, Lộ trình của tôi, Admin nếu là ADMIN, Đăng xuất).

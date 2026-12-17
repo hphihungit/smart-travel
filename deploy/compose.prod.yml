@@ -34,6 +34,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (>= 32 bytes)}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Đăng nhập Google: phải trùng Client ID đã build vào image FE (deploy/ship.sh); trống → nút Google bị khoá
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       COOKIE_SECURE: "true"
       # cloudflared → nginx → backend: tin X-Forwarded-For/Proto để rate limit theo IP thật và cookie Secure
       FORWARD_HEADERS_STRATEGY: native

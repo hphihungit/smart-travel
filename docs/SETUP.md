@@ -10,9 +10,10 @@
   - Frontend: `npm run dev` (Vite proxy `/api` → 8080)
   - Backend gọi Ollama tại `http://localhost:11434`
 - **Đăng nhập Google (tùy chọn)**:
-  - Trong Google Cloud Console, tạo OAuth Client ID loại **Web application** và thêm Authorized JavaScript origins `http://localhost:5173` (dev) và `http://localhost:8081` (Docker demo). Không cần Authorized redirect URI cho luồng này.
+  - Trong Google Cloud Console, tạo OAuth Client ID loại **Web application** và thêm Authorized JavaScript origins `http://localhost:5173` (dev), `http://localhost:8081` (Docker demo) và `https://danangtravel.id.vn` (VPS). Mở bằng `127.0.0.1` thay `localhost` thì Google từ chối (origin không khớp). Không cần Authorized redirect URI cho luồng này.
   - Đặt Client ID trong `backend/src/main/resources/application-local.yml` dưới `app.auth.google.client-id`, hoặc biến môi trường backend `GOOGLE_CLIENT_ID`.
   - Tạo `frontend/.env.local` với `VITE_GOOGLE_CLIENT_ID=<Client ID>` rồi khởi động lại Vite. Với `docker compose --profile full`, đặt `GOOGLE_CLIENT_ID` trong `.env` trước khi build.
+  - VPS: `GOOGLE_CLIENT_ID=<Client ID> bash deploy/ship.sh` — build Client ID vào FE và ghi `GOOGLE_CLIENT_ID` vào `/opt/smart-travel/stack.vars` cho backend (hai bên phải trùng). Chạy ship không đặt biến này thì FE build lại với nút khoá.
   - Ứng dụng xác minh Google ID token tại backend; **không cần Client Secret**. Không đưa Client Secret vào frontend. Email Google đã xác minh được dùng để đăng nhập tài khoản trùng email hoặc tự tạo tài khoản mới; tài khoản bị khóa vẫn bị từ chối.
 - **Chạy demo có link công khai** (từ thư mục chính, nơi có `.env`; Git Bash):
   - Cần: Docker Desktop đang chạy, Ollama đang chạy trên máy (đủ 3 biến ở mục Model), `cloudflared` bản chính thức (máy dev: `D:\DevCache\cloudflared\cloudflared.exe`, không cần tài khoản Cloudflare).
