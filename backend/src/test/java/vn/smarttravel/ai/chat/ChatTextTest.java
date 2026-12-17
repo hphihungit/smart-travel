@@ -10,6 +10,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ChatTextTest {
 
     @Test
+    void citedPlaceIdsInOrderOfFirstMentionIncludingGroupedCitations() {
+        assertThat(ChatText.citedPlaceIds("Bánh xèo [P9]. Mì Quảng [P8, G22]; lại bánh xèo [P9] và [ G3 ; P12 ].")).containsExactly(9L, 8L, 12L);
+        assertThat(ChatText.citedPlaceIds("Không trích dẫn, chỉ có P5 và [G3] và [P] và [P7 dở")).isEmpty();
+        assertThat(ChatText.citedPlaceIds(null)).isEmpty();
+    }
+
+    @Test
     void plainRemovesAccentsPunctuationAndAppliesAliases() {
         assertThat(ChatText.plain("Giá vé Bà Nà Hills bao nhiêu?")).isEqualTo("gia ve ba na hills bao nhieu");
         assertThat(ChatText.plain("ĐI BANA mấy ngày")).isEqualTo("di ba na may ngay");

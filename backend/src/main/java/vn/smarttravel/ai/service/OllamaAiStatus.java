@@ -25,7 +25,7 @@ import java.util.function.LongSupplier;
  * chưa quá {@code app.ai.status-busy-grace} thì vẫn coi là online; bị từ chối kết nối / lỗi HTTP thì offline ngay.
  */
 @Component
-@Profile("!ai-fake")
+@Profile("ollama & !ai-fake")
 public class OllamaAiStatus implements AiStatus {
 
     private static final Logger log = LoggerFactory.getLogger(OllamaAiStatus.class);
